@@ -106,10 +106,10 @@
     return '<button type="button" class="claude-copy-btn" data-claude-id="'+esc(o.task_id)+
       '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy Claude prompt for '+esc(o.name)+'">Copy Claude prompt</button>';
   }
-  function tinyOrder(o, allowReview) {
+  function tinyOrder(o) {
     return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
       '<div class="order-sub">'+esc(client(o))+' · '+esc(o.status)+' · Waiting on '+esc(o.waiting_on||'not set')+'</div>'+
-      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+(allowReview?reviewControl(o,'custom'):'')+'</div>'+dueBox(o)+'</article>';
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+(o.is_parked?'':reviewControl(o,'custom'))+'</div>'+dueBox(o)+'</article>';
   }
   function empty(title, detail) {
     return '<div class="empty"><strong>'+esc(title)+'</strong>'+esc(detail||'')+'</div>';
@@ -152,7 +152,7 @@
   function drawMyMove() {
     const rows=stageOrders(state.board.my_move).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');});
     txt('my-move-count',rows.length);
-    byId('my-move').innerHTML=rows.length?rows.map(function(o){return tinyOrder(o,true);}).join(''):
+    byId('my-move').innerHTML=rows.length?rows.map(tinyOrder).join(''):
       empty('Your queue is clear','Nothing needing your move in this view.');
   }
   function copyText(value) {
@@ -231,7 +231,8 @@
     const health=byId('health-filter').value;
     const who=byId('waiting-filter').value;
     return sortedOrders(stageOrders(state.board.orders).filter(function (o) {
-      if (o.health==='green' || !isVisible(o,'custom')) return false;
+      if (o.health==='green') return false;
+       if (!isVisible(o,'custom')) return false;
       if (health!=='all' && o.health!==health) return false;
       if (who==='blank' && o.waiting_on) return false;
       if (who!=='all' && who!=='blank' && o.waiting_on!==who) return false;
