@@ -34,13 +34,16 @@ try {
   const moldOrders=moldFeed.tasks.map(task=>mold.scoreTask_(
     mold.normalizeTask_(task,stamp,moldFeed.definitions),today));
   moldOrders.sort(mold.rank_);
-  const roadmapBoard=roadmap.assemble(roadmapSource.tasks,stamp,today);
+  const roadmapBoard=roadmap.assemble(roadmapSource.tasks,stamp,today,roadmapSource.definitions);
   const workstreams={
     adhoc:work.assemble_(adhocFeed.tasks.map(task=>
       work.scoreTask_(work.normalizeTask_(task,'adhoc',stamp,adhocFeed.definitions),today)),'adhoc'),
     improvements:work.assemble_(improvementFeed.tasks.map(task=>
       work.scoreTask_(work.normalizeTask_(task,'improvements',stamp,improvementFeed.definitions),today)),'improvements')
   };
+  console.log('Roadmap source diagnostics:',JSON.stringify(roadmapBoard.source_diagnostics),
+    'groups:',JSON.stringify(roadmapBoard.counts),
+    'warnings:',roadmapBoard.source_warnings.length);
   const changes=core.makeChanges_(previous,orders,stamp);
   const changeLog=[...(old.changes||[]),...changes].slice(-1200);
   const syncLog=[...(old.sync_log||[]),{started_at:stamp,duration_ms:Date.now()-started,tasks_read:tasks.length+moldFeed.tasks.length+adhocFeed.tasks.length+improvementFeed.tasks.length+roadmapSource.tasks.length,api_calls:calls+moldFeed.calls+adhocFeed.calls+improvementFeed.calls+roadmapSource.calls,result:'ok',error_text:''}].slice(-500);

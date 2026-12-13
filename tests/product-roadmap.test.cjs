@@ -70,3 +70,26 @@ test('Status cancel and hold cannot become actionable; milestones with children 
   const out=road.assemble([root,phase,a,b,c],stamp,day);
   assert.deepEqual(out.orders.map(x=>x.task_id),['a3']);
 });
+
+test('Dropdown value IDs and numeric option indices resolve from live ClickUp definitions',()=>{
+  const defs={
+    launch:{id:'field-launch',name:'Target Launch',type_config:{options:[
+      {id:'park-id',name:'Parking Lot',orderindex:0},
+      {id:'q1-id',name:'Q1 2027',orderindex:7},
+      {id:'q2-id',name:'Q2 2027',orderindex:8}
+    ]}}
+  };
+  const one=p('root1','Scheduled by ID','',10);
+  const two=p('root2','Scheduled by index','',20);
+  const three=p('root3','Parked','',0);
+  for(const [t,value] of [[one,'q1-id'],[two,8],[three,'park-id']]){
+    t.custom_fields=t.custom_fields.filter(f=>f.name!=='Target Launch');
+    t.custom_fields.push({id:'field-launch',name:'Target Launch',value});
+  }
+  const a=road.assemble([one,t('a','Task','root1'),two,t('b','Task','root2'),
+    three,t('c','Task','root3')],stamp,day,defs);
+  assert.deepEqual(a.products.map(x=>x.name),['Scheduled by ID','Scheduled by index']);
+  assert.deepEqual(a.orders.map(x=>x.task_id),['a','b']);
+  assert.equal(a.parking.length,1);
+  assert.equal(a.source_diagnostics.roots,3);
+});
