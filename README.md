@@ -252,3 +252,22 @@ view, weekly and monthly management digests, and possibly an evidence ledger.
 A separate authorization and approval of source/destination and distribution
 are required before any Google Sheet update or digest automation. See
 docs/NEXT_PHASES.md.
+
+## Phase 4: Gmail pointers in Custom Orders
+
+Open **Custom Orders > Gmail links**. Choose a visible order, paste its exact
+Gmail thread link or API ID, assign a category and manually select Needs review,
+Reply needed, Waiting, or Informational. The app stores only task/thread pointers
+and user-entered action status in Firebase under the approved user's private
+collection. Unlinking does not delete anything in Gmail.
+
+**Optional separate Google consent:** The Connect Gmail metadata button requests
+gmail.metadata through Firebase Google reauthentication. It does not scan the
+mailbox. Clicking Check metadata reads only an already-linked thread, and shows
+the subject, message count, last date and direction in temporary browser memory.
+No Gmail headers, message bodies, API tokens or email addresses are persisted.
+Gmail API access requires company configuration and restricted-scope approval.
+If access is unavailable, manual thread links still work.
+
+No automatic subject matching, scheduled sends, ClickUp writes, decision
+approvals, mailbox scans or messages to Drew are implemented here.

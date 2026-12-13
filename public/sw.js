@@ -1,9 +1,10 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261214-dark-contrast';
+const VERSION='nf-focus-shell-20261214-phase4-gmail';
 const FILES=['./','./index.html','./styles.css','./dark-mode.css',
   './focus-companion.css','./roadmap.css','./trends.css','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
   './focus-queue.js','./overview-core.js','./board-app.js','./auth.js',
+  './gmail-core.js','./gmail-map.js','./gmail-map.css',
   './cloud-gateway.js','./pomodoro-app.js','./manifest.webmanifest',
   './icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{

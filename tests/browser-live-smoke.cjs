@@ -73,9 +73,15 @@ const fakeAuth=[
  "(function(){",
  "window.__qaCalls=[];",
  "window.__qaPrefs={legacyMigrated:true,spotifyEnabled:false,alarmEnabled:false};",
- "window.__qaReviews={};window.__qaActions={};window.__qaFocus=null;",
+ "window.__qaReviews={};window.__qaActions={};window.__qaFocus=null;window.__qaGmailLinks={};",
  "window.boardBridge={",
  "getViewerId:()=> '123456789',",
+ "getViewerEmail:()=> 'questmaster@norsefoundry.com',",
+ "subscribeGmailLinks:(cb)=>{window.__qaGmailCallback=cb;cb(window.__qaGmailLinks,false);return ()=>{};},",
+ "saveGmailLink:async record=>{window.__qaCalls.push(['saveGmailLink',record]);window.__qaGmailLinks[record.taskId+':'+record.threadId]=record;window.__qaGmailCallback?.(window.__qaGmailLinks,false);},",
+ "deleteGmailLink:async (task,thread)=>{window.__qaCalls.push(['deleteGmailLink',task,thread]);delete window.__qaGmailLinks[task+':'+thread];window.__qaGmailCallback?.(window.__qaGmailLinks,false);},",
+ "authorizeGmailMetadata:async()=>{window.__qaCalls.push(['authorizeGmailMetadata']);return {email:'questmaster@norsefoundry.com',scope:'metadata-only'};},",
+ "readLinkedGmailMetadata:async id=>{window.__qaCalls.push(['readLinkedGmailMetadata',id]);return {subject:'QA synthetic subject',messageCount:3,direction:'received',lastActivity:'2026-12-14T10:00:00.000Z',threadId:id};},",
  "getBoard:async()=>{window.__qaCalls.push(['getBoard']);return structuredClone(window.__qaBoard);},",
  "readPersonal:async()=>({prefs:window.__qaPrefs,actions:window.__qaActions,reviews:window.__qaReviews}),",
  "subscribePersonal:(cb)=>{window.__qaPersonal=cb;return ()=>{};},",
@@ -100,6 +106,7 @@ async function syntheticContext(viewport) {
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
     'review-state.js','overview-core.js','action-state.js','cloud-model.js',
+    'gmail-map.css','gmail-core.js','gmail-map.js',
     'pomodoro-core.js','action-core.js','focus-queue.js','claude-prompts.js',
     'trend-view.js','board-app.js','pomodoro-app.js','theme.js'
   ];
@@ -274,6 +281,41 @@ async function main(){
     assert.equal(await page.locator('#history-kpis').isVisible(),true);
     await page.locator('[data-custom-tab="ontrack"]').click();
     assert.match(await page.locator('#ontrack-orders').innerText(),/QA Custom Green/);
+    await page.locator('[data-custom-tab="today"]').click();
+    assert.match(await page.locator('#all-orders').innerText(),/QA Custom Red/);
+  });
+  await check('Gmail link mapping persists only task/thread pointers in private cloud',async()=>{
+    await page.locator('[data-workspace="custom"]').first().click();
+    await page.locator('[data-custom-tab="gmail"]').click();
+    assert.equal(await page.locator('#gmail-panel').isVisible(),true);
+    await page.locator('#gmail-task').selectOption('qa-custom-red');
+    await page.locator('#gmail-thread').fill('https://mail.google.com/mail/u/0/#inbox/19a8b7c6d5e4f3aa');
+    await page.locator('#gmail-action').selectOption('reply');
+    await page.locator('#gmail-add-form button[type="submit"]').click();
+    await page.waitForFunction(()=>document.querySelectorAll('#gmail-links-list .gmail-link-card').length===1);
+    const docs=await page.evaluate(()=>window.__qaGmailLinks);
+    const item=Object.values(docs)[0];
+    assert.equal(item.taskId,'qa-custom-red');
+    assert.equal(item.action,'reply');
+    assert(!Object.keys(item).some(x=>/body|subject|token|from|message|snippet/i.test(x)));
+    assert.match(await page.locator('#gmail-links-list').innerText(),/QA Custom Red/);
+    await page.locator('#gmail-connect').click();
+    await page.locator('[data-gmail-check]').first().click();
+    await page.waitForFunction(()=>document.querySelector('#gmail-links-list')?.textContent.includes('QA synthetic subject'));
+    const calls=await page.evaluate(()=>window.__qaCalls);
+    assert(calls.some(c=>c[0]==='authorizeGmailMetadata'));
+    assert(calls.some(c=>c[0]==='readLinkedGmailMetadata'));
+    assert(!calls.some(c=>c[0]==='sendMail'));
+  });
+  await check('Gmail link status updates and unlink never touch ClickUp or Gmail mailboxes',async()=>{
+    await page.locator('#gmail-links-list [data-gmail-action]').first().selectOption('waiting');
+    await page.waitForFunction(()=>Object.values(window.__qaGmailLinks)[0]?.action==='waiting');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#gmail-links-list [data-gmail-remove]').click();
+    await page.waitForFunction(()=>Object.keys(window.__qaGmailLinks).length===0);
+    const calls=await page.evaluate(()=>window.__qaCalls);
+    assert(calls.some(c=>c[0]==='deleteGmailLink'));
+    assert(!calls.some(c=>c[0]==='sendMail'||c[0]==='changeClickUp'));
     await page.locator('[data-custom-tab="today"]').click();
     assert.match(await page.locator('#all-orders').innerText(),/QA Custom Red/);
   });
