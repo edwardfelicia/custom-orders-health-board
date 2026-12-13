@@ -1,0 +1,28 @@
+# Development log | NF Operations Health Board
+
+This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
+
+## 2026-12-14: Make GitHub documentation the cross-chat handoff
+- **Decision:** New ChatGPT or Claude conversations should bootstrap from `PROJECT_CONTEXT.md`, `AI_HANDOFF.md`, `NEXT_PHASES.md`, this log, latest commits and actual checks, rather than depending on a previous conversation window.
+- **Implementation:** Added durable project context, development log, current handoff, and an authoring checklist in the repo. Added a README entry point.
+- **Verification:** Documentation-only change; cross-chat recall requires the new conversation to read the repository.
+- **Follow-up:** After each significant development change, update the handoff and this log in the **same change**. Do not report deployment or tests as passed unless actually observed.
+
+## 2026-12-14: Remove Gmail links in favor of AI-chat investigation
+- **Decision:** Manual Gmail thread mapping is unnecessary. Copy prompt should guide the AI to search and inspect the relevant Gmail correspondence inside its own authorized conversation.
+- **Implemented in:** `f63e0bf5b3fe5f05dcfbcd7e340f789f0376ef77`. Removed Gmail links UI, mapper, CSV importer, client storage methods, associated rules, tests and PWA references. Updated `public/claude-prompts.js` and docs.
+- **Verified:** Commit is on `main`; GitHub Pages and Firebase deployment runs for that revision were reported successful as of this log review. This does not prove all browser behavior or every regression test passed.
+- **Caveat:** Historical `gmailLinks` Firestore records were not deleted by the source change.
+
+## 2026-12-14: Sync cadence and Google API scope decisions
+- **Implemented in:** `e9bdf65`. ClickUp workflow cron is `:13` and `:43` each hour; scheduled GitHub events are best-effort and require actual run verification.
+- **Decision:** Gmail metadata OAuth/lookup was paused after Google permission denial, then superseded by full removal in `f63e0bf5`.
+- **Caveat:** A successful manual sync is not proof every future scheduled trigger will fire.
+
+## 2026-12-13 / 2026-12-14: Roadmap, trends, and cloud action state
+- **Implemented in:** `1d8f7d93` dependency-aware Product Roadmap adapter; `31542f17` Target Launch dropdown resolution; `025245f6` rolling weekly health trends and source diagnostics; `fb30defc` cloud personal state and mobile Focus Companion.
+- **Constraints:** Roadmap only treats verified dependency-ready leaf actions as actionable; progress is the original ClickUp field. Trend data requires complete successful sync baselines and cannot prove individual ROI or historical outcomes.
+- **Verification gap:** `NEXT_PHASES.md` explicitly describes Phase 3 as implemented in code with deployment verification pending. Confirm live trend data and source coverage before claiming production validation.
+
+## Future work (not complete)
+- Drew's distinct, least-privilege executive view and weekly/monthly evidence-based digests are planning only, not implemented. No automation, recipient access, or external storage has been authorized merely by documenting them.

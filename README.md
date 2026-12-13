@@ -1,5 +1,11 @@
 # NF Operations Health Board
 
+## Continue development across AI conversation limits
+
+**Start here in a new ChatGPT or Claude conversation:** read [Project context](docs/PROJECT_CONTEXT.md), [AI handoff](docs/AI_HANDOFF.md), [Development log](docs/DEVELOPMENT_LOG.md), and [Detailed next phases](docs/NEXT_PHASES.md), then inspect the **latest main-branch code and commits**. The handoff is a checkpoint, not a substitute for actual code, tests or deployment verification.
+
+For significant changes, update `docs/AI_HANDOFF.md` and append any important decision to `docs/DEVELOPMENT_LOG.md` **in the same commit**. See [change checklist](.github/pull_request_template.md). No prior chat transcript is required to reconstruct durable decisions, provided the previous conversation recorded them here. Never copy customer messages, credentials or private account data into these public documents.
+
 Read-only dashboard for Norse Foundry custom orders and The Guild Mold & Sample Tracker. The static website is hosted using **GitHub Pages**, with **Firebase Authentication + Firestore** as the protected backend and **GitHub Actions** for read-only ClickUp synchronization.
 
 ## Deployment state

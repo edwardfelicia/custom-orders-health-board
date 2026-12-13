@@ -1,5 +1,7 @@
 # NF Operations Health Board | Current delivery and future development plan
 
+> **Cross-chat continuity:** Start with [AI_HANDOFF.md](AI_HANDOFF.md), [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) and [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md). This detailed plan includes historical phase wording and is not a substitute for current source/CI verification.
+
 Updated: 2026-12-14. The currently authorized workstreams are The Guild, Custom Orders, Product Roadmap, Improvement Initiatives and Ad Hoc Tasks. The portfolio Overview, personal cloud/action state, Focus Companion and Product Roadmap launch triage are implemented. Phase 3 weekly health trends are implemented in code and subject to deployment verification. The Drew executive view and digests remain future phases. Gmail mapping has been removed in favor of chat-based source investigation. ClickUp integration remains read-only.
 
 ## Implemented workstreams
