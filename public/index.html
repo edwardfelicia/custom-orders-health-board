@@ -88,6 +88,10 @@
       </nav>
       <div id="today-panel">
         <p class="copy-claude-note">Review items one by one. Check <strong>Reviewed</strong> to temporarily clear an alert from this browser. Unresolved alerts return after the next successful ClickUp sync. Nothing is changed in ClickUp.</p>
+          <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
+            <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
+          </div>
         <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
         <div class="two-col">
           <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" class="list-panel"></div></section>
@@ -105,10 +109,6 @@
           
         </section>
         <section class="section all-section" id="all-active-orders-section" tabindex="-1"><div class="section-heading"><div><div class="eyebrow">STEP 05 / THE ATTENTION QUEUE</div><h2>Orders needing attention <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
-          <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
-            <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
-          </div>
           <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
           <div id="all-orders"></div>
         </section>
