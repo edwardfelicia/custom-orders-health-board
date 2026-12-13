@@ -12,7 +12,7 @@ on:
   # GitHub schedule is best effort. If no event is created, an account owner
   # must re-save the cron from their GitHub session or contact GitHub Support.
   schedule:
-    - cron: "13,43 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
