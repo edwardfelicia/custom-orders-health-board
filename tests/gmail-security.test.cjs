@@ -4,17 +4,13 @@ const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const rule=read('firestore.rules'),auth=read('public/auth.js'),gateway=read('public/cloud-gateway.js');
 const html=read('public/index.html'),app=read('public/board-app.js');
-test('Gmail is manual, only explicit metadata OAuth and linked-thread GET are supported',()=>{
- assert(auth.includes("https://www.googleapis.com/auth/gmail.metadata"));
- assert(auth.includes('reauthenticateWithPopup(signed,metadataProvider)'));
- assert(auth.includes("const response=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/threads/'"));
- assert(auth.includes("method:'GET'"));
- assert(!auth.includes('gmail.modify'));
+test('Gmail metadata authorization is paused while manual links remain available',()=>{
+ assert(!auth.includes('gmail.metadata'));
+ assert(!auth.includes('reauthenticateWithPopup'));
+ assert(!auth.includes('gmail.googleapis.com'));
+ assert(!auth.includes('authorizeGmailMetadata'));
  assert(!auth.includes('gmail.send'));
- assert(!auth.includes('gmail.readonly'));
- assert(!auth.includes('/messages/list'));
- assert(!auth.includes('users/me/threads?'));
- assert(!auth.includes('localStorage.setItem'));
+ assert(!auth.includes('gmail.modify'));
  assert(!auth.includes('setDoc('));
 });
 test('Firestore only permits per-user bounded task/thread pointers',()=>{
@@ -43,4 +39,12 @@ test('No Gmail API call occurs from ordinary snapshot rendering or sync',()=>{
  assert(!js.includes('mailboxSearch'));
  assert(!js.includes('fetch('));
  assert(!read('scripts/sync.mjs').includes('Gmail'));
+});
+test('Paused Gmail API controls are not shown or called, but links are preserved',()=>{
+ const map=read('public/gmail-map.js');
+ assert(!html.includes('id="gmail-connect"'));
+ assert(!map.includes('data-gmail-check'));
+ assert(!map.includes('readLinkedGmailMetadata'));
+ assert(map.includes('saveGmailLink(record)'));
+ assert(map.includes('deleteGmailLink(doc.taskId,doc.threadId)'));
 });

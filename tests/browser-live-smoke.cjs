@@ -312,12 +312,11 @@ async function main(){
     assert.equal(item.action,'reply');
     assert(!Object.keys(item).some(x=>/body|subject|token|from|message|snippet/i.test(x)));
     assert.match(await page.locator('#gmail-links-list').innerText(),/QA Custom Red/);
-    await page.locator('#gmail-connect').click();
-    await page.locator('[data-gmail-check]').first().click();
-    await page.waitForFunction(()=>document.querySelector('#gmail-links-list')?.textContent.includes('QA synthetic subject'));
+    assert.equal(await page.locator('#gmail-connect').count(),0);
+    assert.equal(await page.locator('[data-gmail-check]').count(),0);
+    assert.match(await page.locator('#gmail-links-list').innerText(),/Linked manually/);
     const calls=await page.evaluate(()=>window.__qaCalls);
-    assert(calls.some(c=>c[0]==='authorizeGmailMetadata'));
-    assert(calls.some(c=>c[0]==='readLinkedGmailMetadata'));
+    assert(!calls.some(c=>c[0]==='authorizeGmailMetadata'||c[0]==='readLinkedGmailMetadata'));
     assert(!calls.some(c=>c[0]==='sendMail'));
   });
   await check('Gmail link status updates and unlink never touch ClickUp or Gmail mailboxes',async()=>{
