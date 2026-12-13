@@ -387,6 +387,16 @@
             </div>
             <button type="submit" class="button button-primary gmail-add">Save thread link</button>
           </form>
+          <div class="gmail-import">
+            <h3>Import verified Gmail matches</h3>
+            <p class="hint">No need to match conversations one at a time. Upload the five-column CSV from the Gmail + ClickUp scan. The file is validated in your browser, existing links are preserved, and imported actions default to Informational.</p>
+            <div class="gmail-import-row">
+              <label for="gmail-import-file">Verified CSV</label>
+              <input id="gmail-import-file" type="file" accept=".csv,text/csv" aria-describedby="gmail-import-preview">
+              <button id="gmail-import-apply" type="button" class="button" disabled>Import verified links</button>
+            </div>
+            <p id="gmail-import-preview" class="hint" role="status" aria-live="polite">Select the CSV to preview. Nothing is saved before you click Import.</p>
+          </div>
           <div class="gmail-toolbar">
             <input type="search" id="gmail-filter-search" aria-label="Search linked Gmail threads" placeholder="Search linked orders">
             <select id="gmail-action-filter" aria-label="Filter Gmail links by action">
