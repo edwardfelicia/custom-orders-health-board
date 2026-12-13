@@ -98,13 +98,19 @@ async function main(){
     assert.equal(await unauth.locator('#auth-overlay').isVisible(),true);
   });
   await check('Deployed PWA assets and manifest are available',async()=>{
-    const missing=[];
-    for(const file of ['manifest.webmanifest','sw.js','board-app.js','roadmap.css']){
-      const res=await ctx.request.get(base+file,{timeout:20000});
-      console.log('DEPLOYED ASSET '+file+': HTTP '+res.status()+' '+res.url());
-      if(res.status()!==200)missing.push(file+':'+res.status());
-    }
-    assert.deepEqual(missing,[]);
+    // Browser-origin fetch is authoritative here: some GitHub Pages edges reject
+    // Playwright's separate APIRequestContext user agent for static assets.
+    const statuses=await unauth.evaluate(async()=>{
+      const paths=['manifest.webmanifest','sw.js','board-app.js','roadmap.css'];
+      const output=[];
+      for(const file of paths){
+        const res=await fetch('./'+file,{cache:'no-store'});
+        output.push({file,status:res.status,url:res.url});
+      }
+      return output;
+    });
+    for(const z of statuses)console.log('BROWSER ASSET '+z.file+': HTTP '+z.status+' '+z.url);
+    assert.deepEqual(statuses.filter(z=>z.status!==200),[]);
   });
   await ctx.close();
   const {ctx:authed,p:page,errors}=await syntheticContext({width:1440,height:900});
