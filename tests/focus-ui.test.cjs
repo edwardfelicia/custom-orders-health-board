@@ -69,7 +69,10 @@ test('Scheduling future date removes only immediate focus, not health score',()=
  assert.equal(f.nodes['focus-position'].textContent,'1 of 3');
  assert.notEqual(f.nodes['focus-card'].innerHTML,first);
  assert.equal(portfolio.build(f.state.board).totals.red,3);
- f.nodes['focus-queue-filter'].value='all';f.methods.drawFocus();
+ f.nodes['focus-queue-filter'].value='all';
+ // A real change event resets the cursor when changing queue mode.
+ f.state.focusIndex=0;f.state.focusKey='';
+ f.methods.drawFocus();
  assert.equal(f.nodes['focus-position'].textContent,'1 of 4');
 });
 test('Reviewed removes from immediate queue until next sync but not red count',()=>{

@@ -645,7 +645,7 @@
     const reviewText=action.nextReview?
       '<span class="focus-review-source">'+esc(action.nextReview)+' · '+esc(action.reviewSource)+'</span>':
       '<span class="focus-review-source">No next review scheduled</span>';
-    const flagged=Array.isArray(o.flags)&&o.flags.length?o.flags.slice(0,5):[];
+    const flagged=Array.isArray(o.flags)&&o.flags.length?o.flags:[];
     return '<article class="focus-task">'+
       '<div class="focus-task-meta"><span class="overview-severity '+esc(o.health)+'">'+esc(o.health)+'</span>'+
         '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
