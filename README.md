@@ -223,3 +223,32 @@ Missing dependency data must result in an explicit source warning, not
 false green. Firestore stores only the existing authorized user-private action
 and Reviewed information. GitHub's read-only ClickUp sync publishes the
 roadmap summary, not task descriptions, comments, email, files or secrets.
+
+
+## Phase 3 weekly health trends (current)
+
+The Overview panel now contains **Weekly health trends**, collapsed until
+opened. It starts with the first successful five-source read following Phase 3
+deployment; prior weeks cannot be inferred. The last 12 Monday-start Manila
+calendar weeks show newly flagged red/amber tasks, warnings cleared while
+active, clears without ClickUp status changes, observed Complete/Done transitions,
+warnings persisting for seven or more calendar days, roadmap dependency-blocked
+task counts, and persistent dependencies.
+
+A health warning turning green is not verified manufacturing progress, return
+on investment, or evidence of an individual contribution. Cancelled, paused,
+parked, removed, and unverified tasks never get automatically credited as
+resolved. The source-coverage section shows each successful list read, the number
+of tasks inspected, API calls, and any data-quality warning.
+
+Server-side Firestore holds only compact task IDs and observed states; the
+published authenticated snapshot contains aggregate weekly totals without
+raw task history. Weekly totals retain the latest 12 calendar weeks. Failed
+source reads do not publish partial snapshots or trend movement. The app
+remains read-only toward ClickUp.
+
+Future items, deliberately **not yet implemented**, are a role-specific Drew
+view, weekly and monthly management digests, and possibly an evidence ledger.
+A separate authorization and approval of source/destination and distribution
+are required before any Google Sheet update or digest automation. See
+docs/NEXT_PHASES.md.
