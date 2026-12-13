@@ -50,11 +50,13 @@ if (!configured) {
   provider.setCustomParameters({hd:domain});
   const cloudGateway=createCloudGateway(db,()=>allowed(ready.user)?ready.user:null);
   const gmailScope='https://www.googleapis.com/auth/gmail.metadata';
+  const gmailAccount='questmaster@norsefoundry.com';
   let gmailAccessToken='';
   async function authorizeGmailMetadata(){
     await readyPromise;
     const signed=ready.user;
-    if(!allowed(signed))throw new Error('Sign in to the approved NF account first.');
+    if(!allowed(signed)||String(signed.email||'').toLowerCase()!==gmailAccount)
+      throw new Error('Gmail metadata is limited to the board-approved company account.');
     const metadataProvider=new GoogleAuthProvider();
     metadataProvider.addScope(gmailScope);
     metadataProvider.setCustomParameters({hd:domain,prompt:'consent'});
@@ -73,7 +75,8 @@ if (!configured) {
     if(!gmailAccessToken)throw new Error('Click Connect Gmail metadata first.');
     if(!window.NFGmailCore)throw new Error('Gmail link parser is unavailable');
     const email=String(ready.user?.email||'').toLowerCase();
-    if(!allowed(ready.user))throw new Error('The approved Gmail session is no longer active');
+    if(!allowed(ready.user)||email!==gmailAccount)
+      throw new Error('The approved Gmail session is no longer active');
     const id=String(threadId||'');
     // Parse validates characters, but never fetches arbitrary mailbox messages.
     window.NFGmailCore.canonical(id,email);

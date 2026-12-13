@@ -12,7 +12,7 @@
  const ACTIONS=['review','reply','waiting','reference'];
  const ID=/^[A-Za-z0-9_-]{8,100}$/;
  const TASK_ID=/^[A-Za-z0-9_-]{1,90}$/;
- const ACCOUNT=/^[a-z0-9._%+-]+@norsefoundry\.com$/i;
+ const ACCOUNT=/^questmaster@norsefoundry\.com$/i;
  const VALID_USER_URL=/^https:\/\/mail\.google\.com\/mail\/u\/[^/]+\/#all\/[A-Za-z0-9_-]{8,100}$/;
  function canonical(id,account){
    if(!ID.test(id))throw new Error('Enter a valid Gmail thread reference (8–100 letters, digits, - or _).');
