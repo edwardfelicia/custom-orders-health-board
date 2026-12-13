@@ -2,7 +2,13 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const prompts=require('../public/claude-prompts.js');
+const vm=require('node:vm');
+const promptSource=fs.readFileSync(path.join(__dirname,'../public/claude-prompts.js'),'utf8');
+// Browser assets are ESM-scoped by package.json; evaluate the classic script
+// with a CommonJS-style module object, matching the browser's UMD path.
+const sandbox={module:{exports:{}},window:{}};
+vm.runInNewContext(promptSource,sandbox,{filename:'public/claude-prompts.js'});
+const prompts=sandbox.module.exports;
 
 const sample={
   task_id:'86ak-test',name:'Sample Customer Order',
@@ -48,6 +54,12 @@ test('Mold tracker prompt uses The Guild context, not custom order rules',()=>{
 test('Guard against missing task identifiers',()=>{
   assert.throws(()=>prompts.order({}),/Missing order ID/);
   assert.throws(()=>prompts.mold({}),/Missing tracker task ID/);
+});
+test('Prompt script also exposes its builders in the real browser global',()=>{
+  const browser={window:{}};
+  vm.runInNewContext(promptSource,browser,{filename:'public/claude-prompts.js'});
+  assert.equal(typeof browser.window.claudePrompts.order,'function');
+  assert.equal(typeof browser.window.claudePrompts.mold,'function');
 });
 test('UI wires Claude prompts into My Move, chase, closeout, table and mold tracker',()=>{
   const ui=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
