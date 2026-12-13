@@ -59,7 +59,7 @@ test('Last workspace is stored without storing order data',()=>{
              {dataset:{workspace:'improvements'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
              {dataset:{workspace:'adhoc'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}}];
  const saved=[];
- const ctx={state:{workspace:'guild'},
+ const ctx={state:{workspace:'guild'},personalReady:false,
   window:{localStorage:{getItem:()=> 'custom',setItem:(...a)=>saved.push(a)}},
   byId:id=>elems[id],updateCounterShortcuts:()=>{},document:{querySelectorAll:()=>tabs}};
  vm.createContext(ctx);vm.runInContext(source,ctx);

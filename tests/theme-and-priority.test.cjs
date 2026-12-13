@@ -110,7 +110,7 @@ test('Guild outranks Custom, Roadmap, Improvements, Ad Hoc, with launch-aware ro
  assert.deepEqual(result.items.map(x=>x.order.task_id),out.priorities.map(x=>x.order.task_id));
  const mine=actions.build(board,'77',{entries:{}},'2026-12-13');
  assert.deepEqual(mine.groups.mine.map(x=>x.order.task_id),
-   ['guild-amber','custom-red','improve-red','adhoc-red']);
+   ['guild-amber','custom-red','roadmap-red','improve-red','adhoc-red']);
  assert.equal(mine.total,5);
 });
 test('Within the same workstream red precedes amber, then due date',()=>{

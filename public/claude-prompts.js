@@ -141,7 +141,7 @@
       'Draft any necessary internal questions, including Drew questions when required, but hold all posting and ClickUp changes until explicitly approved.',
       'Do not copy Custom Orders payment or factory timing assumptions into this roadmap.',
       'Do not write into the Playbook unless the user separately requests that edit.'
-    ].join('\\n');
+    ].join(String.fromCharCode(10));
   }
   function adhoc(o){return workstream(o,'adhoc');}
   function improvements(o){return workstream(o,'improvements');}
