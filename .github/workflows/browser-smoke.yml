@@ -7,6 +7,11 @@ on:
       - .github/workflows/browser-smoke.yml
       - public/board-app.js
       - public/action-core.js
+      - public/index.html
+      - public/trend-view.js
+      - public/trends.css
+      - src/trend-health.cjs
+      - scripts/sync.mjs
       - tests/action-queue.test.cjs
       - tests/overview-navigation.test.cjs
   workflow_dispatch:
@@ -25,5 +30,5 @@ jobs:
         run: npm install --no-save --no-audit --no-fund --no-package-lock playwright@1.57.0
       - name: Install Chromium
         run: npx playwright install chromium
-      - name: Test deployed shell with PR scripts and synthetic auth
+      - name: Test candidate public shell with synthetic auth (production availability checked)
         run: node tests/browser-live-smoke.cjs
