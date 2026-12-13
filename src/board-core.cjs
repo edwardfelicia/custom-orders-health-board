@@ -4,24 +4,32 @@ const BOARD_LIST_ID = '901327795187';
 const BOARD_DOMAIN = 'norsefoundry.com';
 const BOARD_SHEET_NAMES = ['Config', 'Orders', 'ChangeLog', 'SyncLog'];
 const TERMINAL_STATUSES = ['abandoned', 'cancelled', 'complete'];
-const STAGE_ORDER = ['Inquiry', 'Quote', 'Sample', 'Deposit', 'Artwork', 'Pre-production', 'Production', 'Final payment', 'Shipping', 'Delivered'];
+// Pipeline labels mirror the Dec 13 Playbook (R99, R100). Legacy ClickUp
+// statuses map to their replacement stages until list configuration is migrated.
+// Mold and non-mold orders may visit stages in different sequences.
+const STAGE_ORDER = ['Inquiry','Quote sent','Sample','Client approval','Awaiting deposit',
+  'Production','Final payment','In shipping','Issue','Delivered'];
 const STATUS_STAGES = {
-  'paused': 'Parked',
-  'inquiry': 'Inquiry',
-  'quote sent': 'Quote',
-  'sample invoiced': 'Sample',
-  'sample shipped': 'Sample',
-  'awaiting deposit': 'Deposit',
-  'artwork: in progress': 'Artwork',
-  'artwork: for approval': 'Artwork',
-  'pre-production confirm': 'Pre-production',
-  'in production': 'Production',
-  'final payment': 'Final payment',
-  'in shipping': 'Shipping',
-  'delivered': 'Delivered',
-  'abandoned': 'Closed',
-  'cancelled': 'Closed',
-  'complete': 'Closed'
+  'paused':'Parked',
+  'inquiry':'Inquiry',
+  'quote sent':'Quote sent',
+  'sample':'Sample',
+  'sample invoiced':'Sample', // legacy
+  'sample shipped':'Sample',  // legacy
+  'client approval':'Client approval',
+  'artwork: in progress':'Client approval', // legacy
+  'artwork: for approval':'Client approval', // legacy
+  'awaiting deposit':'Awaiting deposit',
+  'production':'Production',
+  'pre-production confirm':'Production', // legacy
+  'in production':'Production', // legacy
+  'final payment':'Final payment',
+  'in shipping':'In shipping',
+  'issue':'Issue',
+  'delivered':'Delivered',
+  'abandoned':'Closed',
+  'cancelled':'Closed',
+  'complete':'Closed'
 };
 const BOARD_FIELD_IDS = {
   waiting_on: '91e265d2-9556-4ad8-8f69-1a18082d7484',
@@ -37,7 +45,8 @@ const ORDER_COLUMNS = [
   'task_id','name','url','status','stage','waiting_on','payment_status',
   'due_date','production_eta','company','customer_name','order_no',
   'date_created','date_updated','date_closed','status_since','status_since_source',
-  'waiting_since','health','flags_json','synced_at'
+  'waiting_since','delivered_on','issue_type','delivered_on_field_exists','issue_type_field_exists',
+  'health','flags_json','synced_at'
 ];
 const CHANGE_COLUMNS = ['detected_at','task_id','field','old_value','new_value'];
 const SYNC_COLUMNS = ['started_at','duration_ms','tasks_read','api_calls','result','error_text'];
@@ -62,8 +71,8 @@ const CONFIG_DEFAULTS = [
   ['chase_customer_payment_red', '10', 'H5, proposed'],
   ['chase_customer_other_amber', '7', 'H5, proposed'],
   ['chase_customer_other_red', '14', 'H5, proposed'],
-  ['closeout_days', '7', 'H8'],
-  ['abandon_days', '33', 'H11'],
+  ['closeout_days', '30', 'R100: Delivered On starts the 30-day watch.'],
+  ['abandon_days', '30', 'R66: review possible no-reply, verify actual NF email and all payments first.'],
   ['stale_sync_hours', '2', 'Last healthy sync older than this warns on the page.'],
   ['allowed_viewers', '', 'Optional comma-separated NF account emails. Empty means domain viewers.']
 ];
@@ -123,6 +132,15 @@ function fieldText_(task, fieldId, fieldDefs, asDropdown) {
   if (val && typeof val === 'object' && val.name) return String(val.name);
   return 'Unknown option: ' + String(val);
 }
+function fieldDefinitionByName_(defs, name) {
+  return Object.values(defs || {}).find(function (f) {
+    return String(f.name || '').trim().toLowerCase() === name.toLowerCase();
+  }) || null;
+}
+function namedFieldText_(task, defs, name, asDropdown) {
+  const def=fieldDefinitionByName_(defs,name);
+  return def ? fieldText_(task,String(def.id),defs,asDropdown) : '';
+}
 function normalizeTask_(task, defs, prev, stamp) {
   const id = String(task.id || '');
   if (!id) throw new Error('ClickUp returned a task without an id.');
@@ -146,6 +164,12 @@ function normalizeTask_(task, defs, prev, stamp) {
     status:status, stage:getStage_(status), waiting_on:waiting, payment_status:pay,
     due_date:dayISO_(task.due_date),
     production_eta:dayISO_(fieldText_(task, BOARD_FIELD_IDS.production_eta, defs, false)),
+    // These are optional while EJ completes the ClickUp setup. Never fill a
+    // receipt date from status or task date; only an explicit field counts.
+    delivered_on:dayISO_(namedFieldText_(task,defs,'Delivered On',false)),
+    issue_type:namedFieldText_(task,defs,'Issue Type',true),
+    delivered_on_field_exists:Boolean(fieldDefinitionByName_(defs,'Delivered On')),
+    issue_type_field_exists:Boolean(fieldDefinitionByName_(defs,'Issue Type')),
     company:company, customer_name:fieldText_(task, BOARD_FIELD_IDS.customer_name, defs, false),
     order_no:orderNo, date_created:dateTimeISO_(task.date_created),
     date_updated:dateTimeISO_(task.date_updated), date_closed:dateTimeISO_(task.date_closed),
@@ -438,7 +462,7 @@ function makeChanges_(oldRows,newRows,stamp) {
   const changed=[];
   for(const next of newRows){
     const older=prev[next.task_id];
-    for(const field of ['status','waiting_on','payment_status','due_date']) {
+    for(const field of ['status','waiting_on','payment_status','due_date','delivered_on','issue_type']) {
       const from=older ? String(older[field]||'') : '(baseline)';
       const to=String(next[field]||'');
       if(!older || from!==to) changed.push({detected_at:stamp,task_id:next.task_id,
