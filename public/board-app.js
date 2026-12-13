@@ -45,10 +45,14 @@
     const overdue = o.flags && o.flags.some(function (f) {return f.id==='H1';});
     return '<div class="due-box '+(overdue?'over':'')+'">DUE<strong>'+esc(fmtDay(o.due_date))+'</strong></div>';
   }
+  function claudeButton(o, kind) {
+    return '<button type="button" class="claude-copy-btn" data-claude-id="'+esc(o.task_id)+
+      '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy Claude prompt for '+esc(o.name)+'">Copy Claude prompt</button>';
+  }
   function tinyOrder(o) {
     return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
       '<div class="order-sub">'+esc(client(o))+' · '+esc(o.status)+' · Waiting on '+esc(o.waiting_on||'not set')+'</div>'+
-      '<div class="badges">'+flagHtml(o)+'</div></div>'+dueBox(o)+'</article>';
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+'</div>'+dueBox(o)+'</article>';
   }
   function empty(title, detail) {
     return '<div class="empty"><strong>'+esc(title)+'</strong>'+esc(detail||'')+'</div>';
@@ -100,6 +104,30 @@
       catch(e) {reject(e);} finally {area.remove();}
     });
   }
+  function copyClaudePrompt(button) {
+    const id=button.dataset.claudeId;
+    const kind=button.dataset.claudeKind;
+    const board=state.board;
+    if (!board || !id) return;
+    const rows=kind==='mold' ? (board.mold_tracker && board.mold_tracker.orders || []) :
+      [].concat(board.orders||[],board.closeout||[],board.parked||[]);
+    const item=rows.find(function(o){return String(o.task_id)===String(id);});
+    if (!item || !window.claudePrompts || typeof window.claudePrompts[kind] !== 'function') {
+      setNotice('Unable to build this task prompt. Reload the dashboard and try again.','error');
+      return;
+    }
+    let prompt;
+    try { prompt=window.claudePrompts[kind](item); }
+    catch(e) {setNotice('The task prompt could not be prepared.','error');return;}
+    const label=button.textContent;
+    copyText(prompt).then(function(){
+      button.textContent='Copied!';
+      setNotice('Claude prompt copied for "'+item.name+'". Paste it into the matching approved Claude project. No messages or tasks were changed.');
+      setTimeout(function(){if(button.isConnected)button.textContent=label;},2500);
+    }).catch(function(){
+      setNotice('Clipboard access failed. Use HTTPS, allow clipboard permission and try again.','error');
+    });
+  }
   function copyChase(name, button) {
     const group=state.board.chase.find(function (g) {return g.name===name;});
     if (!group) return;
@@ -122,7 +150,7 @@
     byId('chase').innerHTML=groups.length?groups.map(function (g) {
       return '<div class="chase-group"><div class="chase-head"><div class="chase-name">'+esc(g.name)+
         '<span class="count-pill">'+g.orders.length+'</span></div><button class="copy-button" data-copy="'+esc(g.name)+'">Copy list</button></div>'+
-        g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div>';}).join('')+'</div>';
+        g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'<br>'+claudeButton(o)+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div';}).join('')+'</div>';
     }).join(''):empty('No follow-ups here','Nothing waiting on others in this view.');
     byId('chase').querySelectorAll('[data-copy]').forEach(function (b) {
       b.addEventListener('click',function () {copyChase(this.dataset.copy,this);});
@@ -152,14 +180,14 @@
   }
   function tableOrder(o) {
     return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td><td class="order-cell">'+link(o)+
-      '<div class="cell-secondary">'+esc(client(o))+'</div></td><td>'+esc(o.status)+'</td><td>'+esc(o.waiting_on||'Not set')+'</td>'+
+      '<div class="cell-secondary">'+esc(client(o))+'</div>'+claudeButton(o)+'</td><td>'+esc(o.status)+'</td><td>'+esc(o.waiting_on||'Not set')+'</td>'+
       '<td>'+esc(waitText(o))+(o.status_since_source==='estimate'?' <span title="Estimated from date updated">~</span>':'')+'</td><td>'+esc(fmtDay(o.due_date))+'</td>'+
       '<td>'+esc(fmtDay(o.production_eta))+'</td><td>'+esc(o.payment_status||'Not set')+'</td><td class="small-flags">'+flagHtml(o)+'</td></tr>';
   }
   function mobileOrder(o) {
     return '<article class="mobile-order-card"><div class="mobile-top">'+dots(o)+'<div>'+link(o)+'<div class="order-sub">'+esc(client(o))+'</div></div></div>'+
       '<div class="mobile-meta"><span>'+esc(o.status)+'</span><span>Waiting: '+esc(o.waiting_on||'Not set')+'</span><span>'+esc(waitText(o))+'</span><span>Due: '+esc(fmtDay(o.due_date))+'</span></div>'+
-      '<div class="badges">'+flagHtml(o)+'</div></article>';
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+'</article>';
   }
   function renderTable(orders) {
     if (!orders.length) return empty('Nothing matches','Try clearing a filter or searching for a different name.');
@@ -188,7 +216,7 @@
     return '<article class="order-row closeout-row">'+dots(o)+
       '<div class="order-main">'+link(o)+
       '<div class="order-sub">Payment: '+esc(o.payment_status||'Not marked')+' · '+esc(time)+'</div>'+
-      '<div class="badges">'+flagHtml(o)+'</div></div>'+
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+'</div>'+
       '<span class="closeout-status">Delivered</span></article>';
   }
   function drawCloseout() {
@@ -213,7 +241,7 @@
   }
   function moldCell(o) {
     return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td>'+
-      '<td class="order-cell">'+link(o)+'</td><td>'+esc(o.status)+'</td>'+
+      '<td class="order-cell">'+link(o)+'<div class="mold-row-action">'+claudeButton(o,'mold')+'</div></td><td>'+esc(o.status)+'</td>'+
       '<td>'+esc(fmtDay(o.due_date))+'</td>'+
       '<td>'+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+'</td>'+
       '<td>'+esc(o.priority||'Normal')+'</td><td class="small-flags">'+flagHtml(o)+'</td></tr>';
@@ -223,7 +251,7 @@
       '<div class="mobile-meta"><span>'+esc(o.status)+'</span><span>Due: '+esc(fmtDay(o.due_date))+
       '</span><span>Updated: '+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+
       '</span><span>Priority: '+esc(o.priority||'Normal')+'</span></div>'+
-      '<div class="badges">'+flagHtml(o)+'</div></article>';
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o,'mold')+'</article>';
   }
   function drawMold() {
     const tracker=state.board.mold_tracker||{};
@@ -318,6 +346,11 @@
   function boot() {
     txt('today-date',manilaDayNow());
     byId('sync-btn').addEventListener('click',syncBoard);
+    // One delegated handler remains active after filters and refreshes re-render the cards.
+    byId('today-panel').addEventListener('click',function(event){
+      const button=event.target.closest('[data-claude-id]');
+      if(button && byId('today-panel').contains(button))copyClaudePrompt(button);
+    });
     byId('clear-stage').addEventListener('click',function () {state.stage='';renderToday();});
     byId('parked-toggle').addEventListener('click',function () {state.parkedOpen=!state.parkedOpen;drawParked();});
     ['search','health-filter','waiting-filter','sort-select'].forEach(function(id){
