@@ -196,6 +196,8 @@
   }
   function drawAll() {
     const rows=filteredOrders();txt('order-count',rows.length);
+    byId('show-on-track').setAttribute('aria-pressed',String(byId('health-filter').value==='green'));
+
     const defaultCollapse=byId('health-filter').value==='all' && !state.healthyOpen;
     const shown=defaultCollapse?rows.filter(function(o){return o.health!=='green';}):rows;
     const hidden=rows.length-shown.length;
@@ -334,6 +336,23 @@
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }
+  function showOnTrackOrders() {
+    if (!state.board) return;
+    // A single click must show ALL green active orders, even when an earlier
+    // stage, search term, or Waiting On filter was restricting the table.
+    selectTab('today');
+    state.stage='';
+    state.healthyOpen=true;
+    byId('search').value='';
+    byId('health-filter').value='green';
+    byId('waiting-filter').value='all';
+    byId('sort-select').value='health';
+    renderToday();
+    const destination=byId('all-active-orders-section');
+    const reducedMotion=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    destination.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});
+    destination.focus({preventScroll:true});
+  }
   function selectTab(tab) {
     state.tab=tab;
     byId('today-panel').hidden=tab!=='today';byId('history-panel').hidden=tab!=='history';
@@ -346,6 +365,7 @@
   function boot() {
     txt('today-date',manilaDayNow());
     byId('sync-btn').addEventListener('click',syncBoard);
+    byId('show-on-track').addEventListener('click',showOnTrackOrders);
     // One delegated handler remains active after filters and refreshes re-render the cards.
     byId('today-panel').addEventListener('click',function(event){
       const button=event.target.closest('[data-claude-id]');
