@@ -98,10 +98,13 @@ async function main(){
     assert.equal(await unauth.locator('#auth-overlay').isVisible(),true);
   });
   await check('Deployed PWA assets and manifest are available',async()=>{
+    const missing=[];
     for(const file of ['manifest.webmanifest','sw.js','board-app.js','roadmap.css']){
       const res=await ctx.request.get(base+file,{timeout:20000});
-      assert.equal(res.status(),200,file+' HTTP '+res.status());
+      console.log('DEPLOYED ASSET '+file+': HTTP '+res.status()+' '+res.url());
+      if(res.status()!==200)missing.push(file+':'+res.status());
     }
+    assert.deepEqual(missing,[]);
   });
   await ctx.close();
   const {ctx:authed,p:page,errors}=await syntheticContext({width:1440,height:900});
@@ -151,8 +154,13 @@ async function main(){
     await page.locator('#roadmap-filter').selectOption('all');
   });
   await check('Reviewed alert hides temporarily, Undo restores without changing health',async()=>{
-    const checkbox=page.locator('#roadmap-alert-list [data-review-kind="roadmap"]').first();
-    await checkbox.check();
+    // Re-render removes a checked alert immediately. Playwright .check()
+    // retries the next checkbox after detachment and could review both.
+    await page.evaluate(()=>{
+      const checkbox=document.querySelector('#roadmap-alert-list [data-review-kind="roadmap"]');
+      checkbox.checked=true;
+      checkbox.dispatchEvent(new Event('change',{bubbles:true}));
+    });
     assert.equal(await page.locator('#roadmap-alert-list .roadmap-product').count(),1);
     assert.equal((await page.locator('#roadmap-attention-count').innerText()).trim(),'2');
     await page.locator('#roadmap-reviewed-bar [data-undo-reviews]').click();
