@@ -1,6 +1,7 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'guild'};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false};
+  const portfolio=window.NFOverview;
   const reviews = window.NFReviewState;
   let reviewStorage = null;
   try { reviewStorage = window.localStorage; } catch (_) { /* In-memory reviews still work. */ }
@@ -180,8 +181,14 @@
       });
     });
   }
+  // A health filter chosen from a red/amber summary applies to all Custom
+  // Orders attention subqueues, not just the final active-order table.
+  function matchesCustomHealth(o) {
+    const health=byId('health-filter').value;
+    return health==='all'||o.health===health;
+  }
   function drawMyMove() {
-    const rows=stageOrders(state.board.my_move).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');});
+    const rows=stageOrders(state.board.my_move).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom')&&matchesCustomHealth(o);});
     txt('my-move-count',rows.length);
     byId('my-move').innerHTML=rows.length?rows.map(tinyOrder).join(''):
       empty('Your queue is clear','Nothing needing your move in this view.');
@@ -224,7 +231,7 @@
   function copyChase(name, button) {
     const group=state.board.chase.find(function (g) {return g.name===name;});
     if (!group) return;
-    const rows=stageOrders(group.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');});
+    const rows=stageOrders(group.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom')&&matchesCustomHealth(o);});
     const lines=['Follow-up for '+name,''];
     rows.forEach(function (o,i) {
       lines.push((i+1)+'. '+o.name+' | '+o.status+' | '+waitText(o)+
@@ -238,7 +245,7 @@
     }).catch(function () {setNotice('Clipboard access is unavailable in this browser. Try a current HTTPS browser.','error');});
   }
   function drawChase() {
-    const groups=state.board.chase.map(function (g) {return {name:g.name,orders:stageOrders(g.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');})};})
+    const groups=state.board.chase.map(function (g) {return {name:g.name,orders:stageOrders(g.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom')&&matchesCustomHealth(o);})};})
       .filter(function (g) {return g.orders.length;});
     byId('chase').innerHTML=groups.length?groups.map(function (g) {
       return '<div class="chase-group"><div class="chase-head"><div class="chase-name">'+esc(g.name)+
@@ -305,7 +312,7 @@
   }
   function drawCloseout() {
     const delivered=state.board.closeout||[];
-    const actionable=delivered.filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');});
+    const actionable=delivered.filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom')&&matchesCustomHealth(o);});
     txt('closeout-count',actionable.length);
     const red=actionable.filter(function(o){return o.health==='red';}).length;
     const amber=actionable.filter(function(o){return o.health==='amber';}).length;
@@ -491,6 +498,7 @@
       if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
     byId('show-'+kind+'-on-track').setAttribute('aria-pressed',String(tab==='ontrack'));
+    updateCounterShortcuts();
   }
   function showWorkstreamOntrack(kind) {
     if(!state.board)return;
@@ -500,6 +508,76 @@
     selectWorkstreamTab(kind,'ontrack');
     drawWorkstreamOntrack(kind);
     scrollToPanel(kind+'-ontrack-panel');
+  }
+  function priorityReasonText(item) {
+    return String(item.reason||'Verify the reason in the ClickUp task.');
+  }
+  function overviewCard(stream) {
+    const key=stream.key;
+    const label=esc(stream.label);
+    const controls=stream.available?
+      '<div class="overview-card-counts">'+
+        '<button type="button" class="overview-color-pill red" data-overview-target="'+esc(key)+'" data-overview-health="red" aria-label="Open '+label+' red tasks">'+esc(stream.red)+' red</button>'+
+        '<button type="button" class="overview-color-pill amber" data-overview-target="'+esc(key)+'" data-overview-health="amber" aria-label="Open '+label+' amber tasks">'+esc(stream.amber)+' amber</button>'+
+        '<span class="overview-color-pill green">'+esc(stream.green)+' green</span>'+
+      '</div>':
+      '<div class="overview-unavailable" role="status">Source not available in the current snapshot</div>';
+    return '<article class="overview-stream-card'+(stream.available?'':' unavailable')+'">'+
+      '<div class="overview-stream-heading"><h3>'+label+'</h3>'+
+      (stream.available?'<span>'+esc(stream.active)+' active</span>':'<span>Not synced</span>')+'</div>'+
+      controls+
+      (stream.available?'<div class="overview-stream-footer">'+
+        (stream.reviewed?'<small>'+esc(stream.reviewed)+' reviewed this sync</small>':'<small>All current warnings shown</small>')+
+        '<button type="button" class="overview-open" data-overview-target="'+esc(key)+'" data-overview-health="all">View workspace →</button></div>':
+        '<div class="overview-stream-footer"><button type="button" class="overview-open" data-overview-target="'+esc(key)+'" data-overview-health="all">Open workspace →</button></div>')+
+      '</article>';
+  }
+  function overviewTaskCard(item) {
+    const order=item.order;
+    const promptKind=item.key==='custom'?'order':item.key==='guild'?'mold':item.key;
+    const date=order.due_date?'Due / review '+fmtDay(order.due_date):'No ClickUp due date';
+    return '<article class="overview-priority-card">'+
+      '<div class="overview-task-meta"><span class="overview-severity '+esc(item.health)+'">'+esc(item.health)+'</span>'+
+      '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
+      '<span class="overview-task-due">'+esc(date)+'</span></div>'+
+      '<div class="overview-task-title">'+link(order)+'</div>'+
+      '<p class="overview-task-reason">'+esc(priorityReasonText(item))+'</p>'+
+      '<div class="overview-task-actions">'+
+        '<button type="button" class="overview-open" data-overview-target="'+esc(item.key)+'" data-overview-health="'+esc(item.health)+'">View queue →</button>'+
+        claudeButton(order,promptKind)+reviewControl(order,item.reviewKind)+'</div>'+
+      '</article>';
+  }
+  function drawOverview() {
+    if (!state.board || !portfolio || typeof portfolio.build!=='function')return;
+    const model=portfolio.build(state.board,function(kind,taskId) {
+      return reviews.isHidden(reviewed,kind,taskId,syncId());
+    });
+    const totals=model.totals;
+    for(const health of ['red','amber','green','active','reviewed'])
+      txt('overview-count-'+health,totals[health]);
+    txt('overview-source-state',totals.available+'/4 sources reporting'+
+      (totals.unavailable?' · '+totals.unavailable+' unavailable':'')+
+      (totals.unscored?' · '+totals.unscored+' unscored tasks':''));
+    txt('overview-parked-info',totals.parked?totals.parked+' Custom Orders parked separately.':'');
+    byId('overview-sources').innerHTML=model.sources.map(overviewCard).join('');
+    const query=byId('overview-search').value.trim().toLowerCase();
+    const scope=byId('overview-workspace-filter').value;
+    const health=byId('overview-health-filter').value;
+    const matches=model.priorities.filter(function(item){
+      if(scope!=='all'&&item.key!==scope)return false;
+      if(health!=='all'&&item.health!==health)return false;
+      return !query||[item.label,item.order.name,item.order.status,
+        item.order.owner,item.order.waiting_on,item.reason].join(' ').toLowerCase().includes(query);
+    });
+    txt('overview-priority-count',matches.length);
+    const show=state.overviewShowAll?matches:matches.slice(0,12);
+    byId('overview-priority-list').innerHTML=show.length?show.map(overviewTaskCard).join(''):
+      empty(totals.unavailable===4?'No sources available':model.priorities.length?'No matching priority tasks':'No unreviewed red or amber alerts',
+        totals.unavailable===4?'The synced ClickUp snapshot is unavailable.':
+          model.priorities.length?'Try clearing search or filters.':'Green items are in their individual On-track tabs. Reviewed alerts will return if unresolved after the next sync.');
+    const toggle=byId('overview-show-more');
+    toggle.hidden=matches.length<=12;
+    toggle.textContent=state.overviewShowAll?'Show top 12 ↑':'Show all '+matches.length+' matching tasks ↓';
   }
   function renderToday() {if(!state.board)return;drawPipeline();drawMyMove();drawChase();drawCloseout();drawMold();drawAll();drawParked();}
   function drawHistory() {
@@ -536,11 +614,14 @@
       if (pending.length) setup.textContent='ClickUp workflow setup pending: '+pending.join('; ')+
         '. Legacy stages are interpreted by the updated Playbook. No ClickUp fields are changed by the board.';
     }
-    const visibleOrders=(board.orders||[]).filter(function(o){return isVisible(o,'custom');});
-    const parkedAmber=(board.parked||[]).filter(function(o){return o.health==='amber';}).length;
+    // Include Delivered closeout warnings in the Custom Orders health cards.
+    // Parked items are shown separately and are not immediate Today alerts.
+    const customTasks=[].concat(board.orders||[],board.closeout||[]);
+    const visibleOrders=customTasks.filter(function(o){return isVisible(o,'custom');});
     txt('count-red',visibleOrders.filter(function(o){return o.health==='red';}).length);
-    txt('count-amber',visibleOrders.filter(function(o){return o.health==='amber';}).length+parkedAmber);
-    txt('count-green',board.counts.green);txt('count-active',board.counts.active);
+    txt('count-amber',visibleOrders.filter(function(o){return o.health==='amber';}).length);
+    txt('count-green',customTasks.filter(function(o){return o.health==='green';}).length);
+    txt('count-active',board.counts.active);
     txt('count-parked',board.counts.parked);txt('count-closeout',board.counts.closeout||0);txt('today-date',manilaDayNow());
     const guild=board.mold_tracker&&board.mold_tracker.counts||{};
     const visibleGuild=((board.mold_tracker&&board.mold_tracker.orders)||[]).filter(function(o){return isVisible(o,'mold');});
@@ -548,7 +629,7 @@
     txt('guild-count-amber',visibleGuild.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
+    drawOverview();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -565,6 +646,42 @@
       updateSnapshot(data);setNotice('',null);
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
+  }
+  function openAttentionQueue(kind,health) {
+    if(!state.board || !['guild','custom','improvements','adhoc'].includes(kind))return;
+    if(!['all','red','amber'].includes(health))health='all';
+    selectWorkspace(kind);
+    if(kind==='custom') {
+      selectTab('today');
+      state.stage='';
+      byId('search').value='';
+      byId('waiting-filter').value='all';
+      byId('health-filter').value=health;
+      renderToday();
+      scrollToPanel('today-panel');
+    } else if(kind==='guild') {
+      selectGuildTab('today');
+      byId('mold-search').value='';
+      byId('mold-filter').value=health;
+      drawMold();
+      scrollToPanel('guild-today-panel');
+    } else {
+      selectWorkstreamTab(kind,'today');
+      byId(kind+'-search').value='';
+      byId(kind+'-filter').value=health;
+      drawWorkstream(kind);
+      scrollToPanel(kind+'-today-panel');
+    }
+    updateCounterShortcuts();
+  }
+  function updateCounterShortcuts() {
+    for(const kind of ['guild','custom','improvements','adhoc']) {
+      const filter=byId(kind==='custom'?'health-filter':kind==='guild'?'mold-filter':kind+'-filter').value;
+      const today=!byId(kind==='custom'?'today-panel':kind+'-today-panel').hidden;
+      for(const h of ['red','amber'])
+        byId('show-'+kind+'-'+h).setAttribute('aria-pressed',
+          String(state.workspace===kind&&today&&filter===h));
+    }
   }
   function scrollToPanel(id) {
     const destination=byId(id);
@@ -602,6 +719,7 @@
       if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
     byId('show-on-track').setAttribute('aria-pressed',String(tab==='ontrack'));
+    updateCounterShortcuts();
   }
   function selectGuildTab(tab) {
     if(!['today','ontrack'].includes(tab))tab='today';
@@ -614,23 +732,27 @@
       if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
     byId('show-guild-on-track').setAttribute('aria-pressed',String(tab==='ontrack'));
+    updateCounterShortcuts();
   }
   function readStoredWorkspace() {
-    try { const value=window.localStorage&&window.localStorage.getItem('nf-dashboard-workspace-v1');
-      return ['guild','custom','improvements','adhoc'].includes(value)?value:'guild'; }
-    catch(e) {return 'guild';}
+    // A new preference key makes Overview the first screen after upgrade.
+    // Later visits remember the last workspace without carrying over old v1 defaults.
+    try { const value=window.localStorage&&window.localStorage.getItem('nf-dashboard-workspace-v2');
+      return ['overview','guild','custom','improvements','adhoc'].includes(value)?value:'overview'; }
+    catch(e) {return 'overview';}
   }
   function selectWorkspace(workspace, save) {
-    if(!['guild','custom','improvements','adhoc'].includes(workspace))workspace='guild';
+    if(!['overview','guild','custom','improvements','adhoc'].includes(workspace))workspace='overview';
     state.workspace=workspace;
-    for(const name of ['guild','custom','improvements','adhoc'])
+    for(const name of ['overview','guild','custom','improvements','adhoc'])
       byId(name+'-workspace').hidden=workspace!==name;
     document.querySelectorAll('[data-workspace]').forEach(function(button){
       const active=button.dataset.workspace===workspace;
       button.classList.toggle('active',active);
       if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
-    if(save!==false){try {if(window.localStorage)window.localStorage.setItem('nf-dashboard-workspace-v1',workspace);}catch(e){}}
+    if(save!==false){try {if(window.localStorage)window.localStorage.setItem('nf-dashboard-workspace-v2',workspace);}catch(e){}}
+    updateCounterShortcuts();
   }
   function boot() {
     txt('today-date',manilaDayNow());
@@ -639,12 +761,43 @@
     selectGuildTab('today');
     for(const kind of ['improvements','adhoc'])selectWorkstreamTab(kind,'today');
     byId('sync-btn').addEventListener('click',syncBoard);
+    // Portfolio controls reuse the same per-task read-only copy/review actions.
+    ['overview-search','overview-workspace-filter','overview-health-filter'].forEach(function(id){
+      byId(id).addEventListener(id==='overview-search'?'input':'change',function(){
+        state.overviewShowAll=false;
+        drawOverview();
+      });
+    });
+    for(const health of ['red','amber']) {
+      byId('overview-show-'+health).addEventListener('click',function(){
+        byId('overview-health-filter').value=health;
+        byId('overview-workspace-filter').value='all';
+        byId('overview-search').value='';
+        state.overviewShowAll=false;
+        drawOverview();
+        scrollToPanel('overview-priority-list');
+      });
+    }
+    byId('overview-show-more').addEventListener('click',function(){
+      state.overviewShowAll=!state.overviewShowAll;
+      drawOverview();
+    });
+    for(const kind of ['guild','custom','improvements','adhoc'])
+      for(const health of ['red','amber'])
+        byId('show-'+kind+'-'+health).addEventListener('click',function(){
+          openAttentionQueue(kind,health);
+        });
+    byId('overview-workspace').addEventListener('click',function(event){
+      const target=event.target.closest('[data-overview-target]');
+      if(target&&byId('overview-workspace').contains(target))
+        openAttentionQueue(target.dataset.overviewTarget,target.dataset.overviewHealth);
+    });
     byId('show-on-track').addEventListener('click',showOnTrackOrders);
     byId('show-guild-on-track').addEventListener('click',showGuildOnTrack);
     for(const kind of ['improvements','adhoc'])
       byId('show-'+kind+'-on-track').addEventListener('click',()=>showWorkstreamOntrack(kind));
     // Delegate per-task actions over the whole workstream to support hidden tabs.
-    ['custom-workspace','guild-workspace','improvements-workspace','adhoc-workspace'].forEach(function(id){
+    ['overview-workspace','custom-workspace','guild-workspace','improvements-workspace','adhoc-workspace'].forEach(function(id){
       byId(id).addEventListener('click',function(event){
         const button=event.target.closest('[data-claude-id]');
         if(button&&byId(id).contains(button))copyClaudePrompt(button);
@@ -662,8 +815,12 @@
       bar.querySelector('[data-undo-reviews]').addEventListener('click',function(){undoReviews(kind);});
     }
     byId('parked-toggle').addEventListener('click',function(){state.parkedOpen=!state.parkedOpen;drawParked();});
-    ['search','health-filter','waiting-filter','sort-select'].forEach(function(id){
+    ['search','waiting-filter','sort-select'].forEach(function(id){
       byId(id).addEventListener(id==='search'?'input':'change',drawAll);
+    });
+    byId('health-filter').addEventListener('change',function(){
+      renderToday();
+      updateCounterShortcuts();
     });
     byId('history-period').addEventListener('change',drawHistory);
     byId('mold-search').addEventListener('input',drawMold);

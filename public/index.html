@@ -27,15 +27,68 @@
       </section>
       <div id="notice" class="notice" role="alert" hidden></div>
       <nav class="workspace-tabs" aria-label="Operations workspaces">
-        <button type="button" class="workspace-tab active" data-workspace="guild" aria-current="page">The Guild</button>
+        <button type="button" class="workspace-tab active" data-workspace="overview" aria-current="page">Overview</button>
+        <button type="button" class="workspace-tab" data-workspace="guild">The Guild</button>
         <button type="button" class="workspace-tab" data-workspace="custom">Custom Orders</button>
         <button type="button" class="workspace-tab" data-workspace="improvements">Improvement Initiatives</button>
         <button type="button" class="workspace-tab" data-workspace="adhoc">Ad Hoc Tasks</button>
       </nav>
-      <section id="guild-workspace" class="workspace-panel" aria-label="The Guild dashboard">
+
+      <section id="overview-workspace" class="workspace-panel" tabindex="-1" aria-label="Operations portfolio overview">
+        <section class="section overview-section" aria-labelledby="overview-title">
+          <div class="section-heading">
+            <div><div class="eyebrow">OPERATIONS / FOUR CONNECTED WORKSTREAMS</div>
+              <h2 id="overview-title">Portfolio health</h2></div>
+            <span class="section-subtle" id="overview-source-state">Reading saved ClickUp snapshot</span>
+          </div>
+          <p class="hint">Live snapshot of your four existing workstreams. Red and amber show unreviewed alerts; green means no current warning, not completed. Each pipeline uses its own health rules.</p>
+          <div class="overview-stats">
+            <button type="button" id="overview-show-red" class="overview-stat overview-stat-red" aria-controls="overview-priority-list" aria-label="Show all red alerts in the priority list">
+              <span class="overview-stat-label">🔴 Needs attention</span><strong id="overview-count-red">0</strong><span>Unreviewed red</span>
+            </button>
+            <button type="button" id="overview-show-amber" class="overview-stat overview-stat-amber" aria-controls="overview-priority-list" aria-label="Show all amber alerts in the priority list">
+              <span class="overview-stat-label">🟡 Watch closely</span><strong id="overview-count-amber">0</strong><span>Unreviewed amber</span>
+            </button>
+            <div class="overview-stat overview-stat-green">
+              <span class="overview-stat-label">🟢 On track</span><strong id="overview-count-green">0</strong><span>Green, still active</span>
+            </div>
+            <div class="overview-stat overview-stat-total">
+              <span class="overview-stat-label">▣ Active tasks</span><strong id="overview-count-active">0</strong><span>Across available sources</span>
+            </div>
+          </div>
+          <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed alerts temporarily hidden until the next successful sync. <span id="overview-parked-info"></span></p>
+          <div id="overview-sources" class="overview-sources" aria-label="Per-workstream health breakdown"></div>
+        </section>
+        <section class="section overview-priorities" aria-labelledby="overview-priority-title">
+          <div class="section-heading">
+            <div><div class="eyebrow">TODAY / CROSS-WORKSTREAM EXCEPTIONS</div>
+              <h2 id="overview-priority-title">Priority signals <span id="overview-priority-count" class="heading-counter">0</span></h2></div>
+            <span class="section-subtle">Red first, then amber; earliest ClickUp checkpoint first</span>
+          </div>
+          <p class="hint">Each item appears once. These are ClickUp health signals, not verified operational failures or guaranteed actions for you. Open the task to confirm responsibility and supporting evidence.</p>
+          <div class="filters overview-filters">
+            <label class="search-box"><span>⌕</span><input id="overview-search" type="search" placeholder="Search priority tasks" aria-label="Search priority tasks across workstreams"></label>
+            <label><span>Workstream</span><select id="overview-workspace-filter" aria-label="Filter priority tasks by workstream">
+              <option value="all">All workstreams</option>
+              <option value="guild">The Guild</option>
+              <option value="custom">Custom Orders</option>
+              <option value="improvements">Improvement Initiatives</option>
+              <option value="adhoc">Ad Hoc Tasks</option>
+            </select></label>
+            <label><span>Health</span><select id="overview-health-filter" aria-label="Filter priority tasks by health">
+              <option value="all">Red + Amber</option>
+              <option value="red">Red only</option>
+              <option value="amber">Amber only</option>
+            </select></label>
+          </div>
+          <div id="overview-priority-list" class="overview-priority-list"></div>
+          <button type="button" id="overview-show-more" class="secondary-toggle overview-show-more" hidden>Show all priority tasks</button>
+        </section>
+      </section>
+      <section id="guild-workspace" class="workspace-panel" aria-label="The Guild dashboard" hidden>
       <section class="stats" aria-label="The Guild health summary">
-        <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="guild-count-red">0</div><div class="stat-note">Urgent mold &amp; sample work</div></div>
-        <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="guild-count-amber">0</div><div class="stat-note">Upcoming or stale</div></div>
+        <button type="button" id="show-guild-red" class="stat-card stat-red stat-action" aria-controls="guild-today-panel" aria-pressed="false" aria-label="View red The Guild alerts"><span class="stat-label"><span class="stat-indicator"></span> Needs attention</span><span class="stat-value" id="guild-count-red">0</span><span class="stat-note">Urgent mold &amp; sample work · View tasks →</span></button>
+        <button type="button" id="show-guild-amber" class="stat-card stat-amber stat-action" aria-controls="guild-today-panel" aria-pressed="false" aria-label="View amber The Guild alerts"><span class="stat-label"><span class="stat-indicator"></span> Watch closely</span><span class="stat-value" id="guild-count-amber">0</span><span class="stat-note">Upcoming or stale · View tasks →</span></button>
         <button type="button" class="stat-card stat-green stat-action" id="show-guild-on-track" aria-controls="guild-ontrack-panel" aria-pressed="false" title="Open The Guild On-track tab"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="guild-count-green">0</span><span class="stat-note">Green · View on-track →</span></button>
         <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> Active work</div><div class="stat-value" id="guild-count-active">0</div><div class="stat-note"><span id="guild-count-complete">0</span> complete</div></div>
       </section>
@@ -44,7 +97,7 @@
         <button type="button" class="tab" data-guild-tab="ontrack">On-track</button>
         <span class="tab-caption">THE GUILD · MOLD &amp; SAMPLE TRACKER</span>
       </nav>
-      <div id="guild-today-panel">
+      <div id="guild-today-panel" tabindex="-1">
         <p class="copy-claude-note">Use <strong>Copy prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to temporarily clear an alert; unresolved issues return after the next successful sync. No ClickUp changes are sent.</p>
         <section class="section mold-section" aria-label="The Guild mold and sample work">
           <div class="section-heading">
@@ -83,8 +136,8 @@
       <section id="custom-workspace" class="workspace-panel" aria-label="Custom Orders dashboard" hidden>
       <div id="custom-setup-notice" class="workflow-setup-note" role="status" hidden></div>
       <section class="stats" aria-label="Custom Orders health summary">
-        <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="count-red">0</div><div class="stat-note">Red, urgent</div></div>
-        <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="count-amber">0</div><div class="stat-note">Amber, follow up</div></div>
+        <button type="button" id="show-custom-red" class="stat-card stat-red stat-action" aria-controls="today-panel" aria-pressed="false" aria-label="View red Custom Orders alerts"><span class="stat-label"><span class="stat-indicator"></span> Needs attention</span><span class="stat-value" id="count-red">0</span><span class="stat-note">Red, urgent · View tasks →</span></button>
+        <button type="button" id="show-custom-amber" class="stat-card stat-amber stat-action" aria-controls="today-panel" aria-pressed="false" aria-label="View amber Custom Orders alerts"><span class="stat-label"><span class="stat-indicator"></span> Watch closely</span><span class="stat-value" id="count-amber">0</span><span class="stat-note">Amber, follow up · View tasks →</span></button>
         <button type="button" class="stat-card stat-green stat-action" id="show-on-track" aria-controls="ontrack-panel" aria-pressed="false" title="Open the Custom Orders On-track tab"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="count-green">0</span><span class="stat-note">Green · View on-track →</span></button>
         <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> In motion</div><div class="stat-value" id="count-active">0</div><div class="stat-note"><span id="count-closeout">0</span> closeout · <span id="count-parked">0</span> parked</div></div>
       </section>
@@ -94,7 +147,7 @@
         <button type="button" class="tab" data-custom-tab="ontrack">On-track</button>
         <span class="tab-caption">CUSTOM ORDERS · READ-ONLY</span>
       </nav>
-      <div id="today-panel">
+      <div id="today-panel" tabindex="-1">
         <p class="copy-claude-note"><strong>Flags are signals, not verified facts.</strong> Use the order's actual ClickUp comments and email to resolve them. Check <strong>Reviewed</strong> to temporarily clear a task from this browser; unresolved alerts return at the next successful sync. The board cannot verify customer email or factory promises.</p>
           <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
             <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
@@ -146,8 +199,8 @@
       </section>
       <section id="improvements-workspace" class="workspace-panel" aria-label="Improvement Initiatives dashboard" hidden>
         <section class="stats" aria-label="Improvement Initiatives health summary">
-          <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="improvements-count-red">0</div><div class="stat-note">Overdue checkpoint / stale</div></div>
-          <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="improvements-count-amber">0</div><div class="stat-note">Due soon / verify details</div></div>
+          <button type="button" id="show-improvements-red" class="stat-card stat-red stat-action" aria-controls="improvements-today-panel" aria-pressed="false" aria-label="View red Improvement Initiatives alerts"><span class="stat-label"><span class="stat-indicator"></span> Needs attention</span><span class="stat-value" id="improvements-count-red">0</span><span class="stat-note">Overdue checkpoint / stale · View tasks →</span></button>
+          <button type="button" id="show-improvements-amber" class="stat-card stat-amber stat-action" aria-controls="improvements-today-panel" aria-pressed="false" aria-label="View amber Improvement Initiatives alerts"><span class="stat-label"><span class="stat-indicator"></span> Watch closely</span><span class="stat-value" id="improvements-count-amber">0</span><span class="stat-note">Due soon / verify details · View tasks →</span></button>
           <button type="button" class="stat-card stat-green stat-action" id="show-improvements-on-track" aria-controls="improvements-ontrack-panel" aria-pressed="false"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="improvements-count-green">0</span><span class="stat-note">Green · View on-track →</span></button>
           <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> Active tasks</div><div class="stat-value" id="improvements-count-active">0</div><div class="stat-note"><span id="improvements-count-complete">0</span> complete</div></div>
         </section>
@@ -156,7 +209,7 @@
           <button type="button" class="tab" data-improvements-tab="ontrack">On-track</button>
           <span class="tab-caption">IMPROVEMENTS · CLICKUP</span>
         </nav>
-        <div id="improvements-today-panel">
+        <div id="improvements-today-panel" tabindex="-1">
           <div class="section-heading workstream-heading">
             <div><div class="eyebrow">OPERATIONS / IMPROVEMENTS</div><h2>Improvement Initiatives <span class="heading-counter" id="improvements-attention-count">0</span></h2></div>
             <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-1400670000001914-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
@@ -186,8 +239,8 @@
       </section>
       <section id="adhoc-workspace" class="workspace-panel" aria-label="Ad Hoc Tasks dashboard" hidden>
         <section class="stats" aria-label="Ad Hoc Tasks health summary">
-          <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="adhoc-count-red">0</div><div class="stat-note">Overdue checkpoint / stale</div></div>
-          <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="adhoc-count-amber">0</div><div class="stat-note">Due soon / verify details</div></div>
+          <button type="button" id="show-adhoc-red" class="stat-card stat-red stat-action" aria-controls="adhoc-today-panel" aria-pressed="false" aria-label="View red Ad Hoc Tasks alerts"><span class="stat-label"><span class="stat-indicator"></span> Needs attention</span><span class="stat-value" id="adhoc-count-red">0</span><span class="stat-note">Overdue checkpoint / stale · View tasks →</span></button>
+          <button type="button" id="show-adhoc-amber" class="stat-card stat-amber stat-action" aria-controls="adhoc-today-panel" aria-pressed="false" aria-label="View amber Ad Hoc Tasks alerts"><span class="stat-label"><span class="stat-indicator"></span> Watch closely</span><span class="stat-value" id="adhoc-count-amber">0</span><span class="stat-note">Due soon / verify details · View tasks →</span></button>
           <button type="button" class="stat-card stat-green stat-action" id="show-adhoc-on-track" aria-controls="adhoc-ontrack-panel" aria-pressed="false"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="adhoc-count-green">0</span><span class="stat-note">Green · View on-track →</span></button>
           <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> Active tasks</div><div class="stat-value" id="adhoc-count-active">0</div><div class="stat-note"><span id="adhoc-count-complete">0</span> complete</div></div>
         </section>
@@ -196,7 +249,7 @@
           <button type="button" class="tab" data-adhoc-tab="ontrack">On-track</button>
           <span class="tab-caption">AD HOC · CLICKUP</span>
         </nav>
-        <div id="adhoc-today-panel">
+        <div id="adhoc-today-panel" tabindex="-1">
           <div class="section-heading workstream-heading">
             <div><div class="eyebrow">OPERATIONS / AD HOC</div><h2>Ad Hoc Tasks <span class="heading-counter" id="adhoc-attention-count">0</span></h2></div>
             <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-901327827443-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
@@ -237,6 +290,7 @@
   </aside>
   <script src="./review-state.js"></script>
   <script type="module" src="./auth.js"></script>
+  <script src="./overview-core.js"></script>
   <script src="./claude-prompts.js"></script>
   <script type="module" src="./board-app.js"></script>
 </body>

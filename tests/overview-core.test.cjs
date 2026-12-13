@@ -1,0 +1,87 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../public/overview-core.js'),'utf8');
+const env={module:{exports:{}},window:{}};
+vm.runInNewContext(source,env,{filename:'public/overview-core.js'});
+const overview=env.module.exports;
+const row=(id,health,extra={})=>({task_id:id,name:'Task '+id,health,
+  due_date:'2026-12-20',flags:health==='green'?[]:[{id:'H1',severity:health,reason:'Verify checkpoint'}],...extra});
+function snapshot(){
+ return {
+  orders:[row('c1','red'),row('c2','green')],
+  closeout:[row('c3','amber',{status:'delivered'})],
+  parked:[row('p1','amber',{is_parked:true})],
+  mold_tracker:{orders:[row('g1','amber'),row('g2','green')],counts:{active:2}},
+  workstreams:{
+   adhoc:{orders:[row('a1','red'),row('a2','green')]},
+   improvements:{orders:[row('i1','red'),row('i2','amber')]}
+  }
+ };
+}
+test('All four workstreams appear and custom closeout is part of health, not parked',()=>{
+ const out=overview.build(snapshot());
+ assert.equal(out.sources.length,4);
+ assert.equal(out.totals.active,9);
+ assert.equal(out.totals.parked,1);
+ assert.equal(out.totals.red,3);
+ assert.equal(out.totals.amber,3);
+ assert.equal(out.totals.green,3);
+ assert.equal(out.priorities.length,6);
+ assert.equal(out.sources.find(s=>s.key==='custom').active,3);
+ assert.equal(out.sources.find(s=>s.key==='custom').amber,1);
+});
+test('Reviewed suppresses working alerts but not active or green totals',()=>{
+ const out=overview.build(snapshot(),(kind,id)=>kind==='custom'&&id==='c1');
+ assert.equal(out.totals.red,2);
+ assert.equal(out.totals.reviewed,1);
+ assert.equal(out.totals.active,9);
+ assert.equal(out.sources.find(s=>s.key==='custom').reviewed,1);
+ assert(!out.priorities.some(p=>p.order.task_id==='c1'));
+});
+test('Missing source must be unavailable, not falsely zero and healthy',()=>{
+ const b=snapshot();delete b.workstreams.improvements;
+ const out=overview.build(b);
+ const s=out.sources.find(x=>x.key==='improvements');
+ assert.equal(s.available,false);
+ assert.equal(out.totals.available,3);
+ assert.equal(out.totals.unavailable,1);
+ assert(!out.priorities.some(p=>p.key==='improvements'));
+});
+test('Same order in active and closeout is counted only once',()=>{
+ const b=snapshot();
+ b.closeout.push(b.orders[0]);
+ const out=overview.build(b);
+ assert.equal(out.sources.find(s=>s.key==='custom').active,3);
+ assert.equal(out.totals.active,9);
+});
+test('Tasks are sorted red first, then amber, then earliest due date',()=>{
+ const b=snapshot();
+ b.mold_tracker.orders[0].due_date='2026-12-10';
+ b.workstreams.improvements.orders[0].due_date='2026-12-01';
+ const out=overview.build(b);
+ assert.equal(out.priorities[0].order.task_id,'i1');
+ assert(out.priorities.slice(0,3).every(p=>p.health==='red'));
+ assert(out.priorities.slice(3).every(p=>p.health==='amber'));
+ assert.equal(out.priorities[3].order.task_id,'g1');
+});
+test('Completed and parked entries are not counted in active work',()=>{
+ const b=snapshot();
+ b.workstreams.adhoc.orders.push(row('a3','closed',{is_terminal:true}));
+ b.mold_tracker.orders.push(row('g3','amber',{is_parked:true}));
+ const out=overview.build(b);
+ assert.equal(out.totals.active,9);
+});
+test('Unscored tasks are not silently classified as green',()=>{
+ const b=snapshot();b.workstreams.adhoc.orders.push(row('missing','unknown'));
+ const out=overview.build(b);
+ assert.equal(out.totals.green,3);
+ assert.equal(out.totals.unscored,1);
+});
+test('UMD helper is exposed to authenticated page without importing task data',()=>{
+ const b={window:{}};
+ vm.runInNewContext(source,b,{filename:'public/overview-core.js'});
+ assert.equal(typeof b.window.NFOverview.build,'function');
+});
