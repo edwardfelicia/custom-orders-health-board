@@ -70,6 +70,14 @@ After an **authorized, verified Norse Foundry Google sign-in**, the header displ
 
 All task queues label their clipboard action **Copy prompt**, suitable for ChatGPT or Claude in the appropriate authorized project. Copying doesn't send messages or change tasks. Prompts still require actual evidence, Playbook access, explicit approval for any writes, and verification after the next sync.
 
+## Phase 2: separate task risk from your next move
+
+Overview now includes an action-control section with five queues: **My next move**, **Waiting on others**, **Scheduled reviews**, **Owner to verify**, and **Reviewed this sync**. The action owner comes from verified ClickUp Waiting On or assignee IDs, or an explicitly selected browser-only override. The dashboard never guesses who the signed-in user is in ClickUp; choose your ClickUp assignee from the available names and numeric IDs.
+
+Set an optional **Next review** date on a task in Overview. Dates saved here are **browser-local for the signed-in Firebase account**, do not update ClickUp, and do not sync across devices. If a ClickUp custom field named **Next Review Date** of type Date exists, the dashboard reads it; no new ClickUp fields were created.
+
+Scheduled review dates move items out of the immediate My next move list until due, but red/amber health counters remain unchanged. Reviewed temporarily hides a task from Today until the next successful sync, but it never changes task health. Scheduled comments and Gmail messages are not treated as sent.
+
 ## Current navigation
 
 Five dashboard views are available: **Overview** plus four independently scored workspaces. Overview opens by default on the first visit after this update; later visits remember the last selected workspace in the browser.

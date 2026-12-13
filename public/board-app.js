@@ -2,6 +2,28 @@
   'use strict';
   const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false};
   const portfolio=window.NFOverview;
+  const actionCore=window.NFActionCore;
+  const actionStore=window.NFActionState;
+  let actionStorage=null;
+  try{actionStorage=window.localStorage;}catch(e){}
+  let actionViewer='',actionPlan=actionStore.initial();
+  const actionExpanded={mine:false,waiting:false,planned:false,verify:false,reviewed:false};
+  function ensureActionViewer(){
+    const id=window.boardBridge&&typeof window.boardBridge.getViewerId==='function'?
+      String(window.boardBridge.getViewerId()||''):'';
+    if(id!==actionViewer){actionViewer=id;actionPlan=actionStore.load(actionStorage,id);}
+  }
+  function persistActionPlan(){
+    if(!actionStore.save(actionStorage,actionViewer,actionPlan)){
+      setNotice('Action plan kept in this session only. Sign in with your approved account and enable browser storage to persist it.','error');
+    }
+  }
+  function manilaISO(){
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',
+      year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const part=type=>parts.find(p=>p.type===type).value;
+    return part('year')+'-'+part('month')+'-'+part('day');
+  }
   const reviews = window.NFReviewState;
   let reviewStorage = null;
   try { reviewStorage = window.localStorage; } catch (_) { /* In-memory reviews still work. */ }
@@ -454,8 +476,8 @@
     const stream=tracker||{orders:[],counts:{active:0,red:0,amber:0,green:0,complete:0}};
     const all=stream.orders||[],counts=stream.counts||{};
     const visible=all.filter(o=>isVisible(o,kind));
-    txt(kind+'-count-red',visible.filter(o=>o.health==='red').length);
-    txt(kind+'-count-amber',visible.filter(o=>o.health==='amber').length);
+    txt(kind+'-count-red',all.filter(o=>o.health==='red').length);
+    txt(kind+'-count-amber',all.filter(o=>o.health==='amber').length);
     txt(kind+'-count-green',counts.green||0);
     txt(kind+'-count-active',counts.active||0);
     txt(kind+'-count-complete',counts.complete||0);
@@ -512,6 +534,80 @@
   function priorityReasonText(item) {
     return String(item.reason||'Verify the reason in the ClickUp task.');
   }
+  function actionWorkItem(item){
+    const o=item.order;
+    const existing=actionStore.get(actionPlan,item.key,o.task_id);
+    const review=o.next_review_on||'';
+    const reviewTag=item.nextReview?
+      '<span class="action-review-label">'+esc(item.nextReview)+' · '+esc(item.reviewSource)+'</span>':
+      '<span class="action-review-label">No next review date</span>';
+    const promptKind=item.key==='custom'?'order':item.key==='guild'?'mold':item.key;
+    const ownerChoices=[
+      ['','Use verified ClickUp owner'],['me','My next move'],['other','Waiting on others'],
+      ['verify','Owner to verify']
+    ];
+    return '<article class="action-task">'+
+      '<div class="action-task-top"><span class="overview-severity '+esc(o.health)+'">'+esc(o.health)+'</span>'+
+      '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
+      (item.dueReview?'<span class="action-due">Follow-up due</span>':'')+
+      '</div><div class="action-task-title">'+link(o)+'</div>'+
+      '<p class="action-evidence">'+esc(item.evidence)+'</p>'+
+      '<div class="action-task-fields">'+
+      '<label>Next review (this browser)<input type="date" data-action-edit="review" data-action-kind="'+
+       esc(item.key)+'" data-action-id="'+esc(o.task_id)+'" aria-label="Next review date for '+esc(o.name)+
+       '" value="'+esc(existing.review||'')+'"></label>'+
+      '<label>Action owner<select data-action-edit="owner" data-action-kind="'+esc(item.key)+
+       '" data-action-id="'+esc(o.task_id)+'" aria-label="Action owner for '+esc(o.name)+'">'+
+       ownerChoices.map(([id,label])=>'<option value="'+id+'"'+(existing.owner===id?' selected':'')+'>'+esc(label)+'</option>').join('')+
+      '</select></label></div>'+
+      '<div class="action-task-footer">'+reviewTag+
+      (item.reviewed?'<span class="action-reviewed-label">Reviewed this sync</span>':'')+
+      claudeButton(o,promptKind)+'</div></article>';
+  }
+  function drawActionFocus(){
+    if(!state.board||!actionCore)return;
+    const model=actionCore.build(state.board,actionPlan.personId,actionPlan,manilaISO(),
+      (kind,id)=>reviews.isHidden(reviewed,kind==='guild'?'mold':kind,id,syncId()));
+    const picker=byId('action-person');
+    const selection=actionPlan.personId;
+    picker.innerHTML='<option value="">Not selected · verify ownership</option>'+
+      model.assignees.map(a=>'<option value="'+esc(a.id)+'"'+
+        (selection===a.id?' selected':'')+'>'+esc(a.name)+' · #'+esc(a.id)+'</option>').join('');
+    if(selection&&!model.assignees.some(a=>a.id===selection)){
+      picker.innerHTML+='<option value="'+esc(selection)+'" selected>Previous ClickUp ID '+esc(selection)+' (not in current tasks)</option>';
+    }
+    for(const key of ['mine','waiting','planned','verify','reviewed']){
+      const rows=model.groups[key]||[];
+      txt('action-count-'+key,rows.length);
+      const show=actionExpanded[key]?rows:rows.slice(0,key==='mine'?8:6);
+      byId('action-list-'+key).innerHTML=show.length?show.map(actionWorkItem).join(''):
+        empty(key==='mine'?'No immediate actions':key==='waiting'?'Nobody explicitly waiting':
+          key==='planned'?'No future reviews scheduled':key==='verify'?'No owners to verify':'No reviewed alerts',
+          key==='verify'?'Choose your ClickUp account or set an owner on a task.':
+          key==='planned'?'Set the next review date on a task to schedule a follow-up.':
+          'Tasks will appear here as ClickUp and your plan change.');
+      const toggle=byId('action-toggle-'+key);
+      toggle.hidden=rows.length<=(key==='mine'?8:6);
+      toggle.textContent=actionExpanded[key]?'Show fewer ↑':'Show all '+rows.length+' ↓';
+    }
+  }
+  function editActionPlan(control){
+    if(!state.board)return;
+    const kind=control.dataset.actionKind,id=control.dataset.actionId,field=control.dataset.actionEdit;
+    if(!actionStore.key(kind,id))return;
+    const value=control.value;
+    if(field==='review'){
+      if(value&&!actionStore.validDay(value)){
+        setNotice('Choose a valid calendar date for the next review.','error');return;
+      }
+      actionPlan=actionStore.change(actionPlan,kind,id,{review:value});
+    }else if(field==='owner'){
+      if(value&&!['me','other','verify'].includes(value))return;
+      actionPlan=actionStore.change(actionPlan,kind,id,{owner:value});
+    }else return;
+    persistActionPlan();
+    render();
+  }
   function overviewCard(stream) {
     const key=stream.key;
     const label=esc(stream.label);
@@ -544,7 +640,9 @@
       '<p class="overview-task-reason">'+esc(priorityReasonText(item))+'</p>'+
       '<div class="overview-task-actions">'+
         '<button type="button" class="overview-open" data-overview-target="'+esc(item.key)+'" data-overview-health="'+esc(item.health)+'">View queue →</button>'+
-        claudeButton(order,promptKind)+reviewControl(order,item.reviewKind)+'</div>'+
+        claudeButton(order,promptKind)+(item.reviewed?
+          '<span class="action-reviewed-label">Reviewed this sync</span>':
+          reviewControl(order,item.reviewKind))+'</div>'+
       '</article>';
   }
   function drawOverview() {
@@ -572,7 +670,7 @@
     txt('overview-priority-count',matches.length);
     const show=state.overviewShowAll?matches:matches.slice(0,12);
     byId('overview-priority-list').innerHTML=show.length?show.map(overviewTaskCard).join(''):
-      empty(totals.unavailable===4?'No sources available':model.priorities.length?'No matching priority tasks':'No unreviewed red or amber alerts',
+      empty(totals.unavailable===4?'No sources available':model.priorities.length?'No matching priority tasks':'No red or amber alerts',
         totals.unavailable===4?'The synced ClickUp snapshot is unavailable.':
           model.priorities.length?'Try clearing search or filters.':'Green items are in their individual On-track tabs. Reviewed alerts will return if unresolved after the next sync.');
     const toggle=byId('overview-show-more');
@@ -605,6 +703,7 @@
   }
   function render() {
     if (!state.board) return;
+    ensureActionViewer();
     const board=state.board;
     updateHeader(board.meta);
     const setup=byId('custom-setup-notice');
@@ -617,19 +716,18 @@
     // Include Delivered closeout warnings in the Custom Orders health cards.
     // Parked items are shown separately and are not immediate Today alerts.
     const customTasks=[].concat(board.orders||[],board.closeout||[]);
-    const visibleOrders=customTasks.filter(function(o){return isVisible(o,'custom');});
-    txt('count-red',visibleOrders.filter(function(o){return o.health==='red';}).length);
-    txt('count-amber',visibleOrders.filter(function(o){return o.health==='amber';}).length);
+    txt('count-red',customTasks.filter(function(o){return o.health==='red';}).length);
+    txt('count-amber',customTasks.filter(function(o){return o.health==='amber';}).length);
     txt('count-green',customTasks.filter(function(o){return o.health==='green';}).length);
     txt('count-active',board.counts.active);
     txt('count-parked',board.counts.parked);txt('count-closeout',board.counts.closeout||0);txt('today-date',manilaDayNow());
     const guild=board.mold_tracker&&board.mold_tracker.counts||{};
-    const visibleGuild=((board.mold_tracker&&board.mold_tracker.orders)||[]).filter(function(o){return isVisible(o,'mold');});
-    txt('guild-count-red',visibleGuild.filter(function(o){return o.health==='red';}).length);
-    txt('guild-count-amber',visibleGuild.filter(function(o){return o.health==='amber';}).length);
+    const guildOrders=(board.mold_tracker&&board.mold_tracker.orders)||[];
+    txt('guild-count-red',guildOrders.filter(function(o){return o.health==='red';}).length);
+    txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
+    drawOverview();drawActionFocus();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -765,6 +863,26 @@
     selectGuildTab('today');
     for(const kind of ['improvements','adhoc'])selectWorkstreamTab(kind,'today');
     byId('sync-btn').addEventListener('click',syncBoard);
+    byId('action-person').addEventListener('change',function(){
+      const value=this.value;
+      const options=actionCore.options(state.board);
+      if(value&&!options.some(p=>p.id===value))return;
+      actionPlan=actionStore.withPerson(actionPlan,value);
+      persistActionPlan();render();
+    });
+    for(const group of ['mine','waiting','planned','verify','reviewed']){
+      byId('action-toggle-'+group).addEventListener('click',function(){
+        actionExpanded[group]=!actionExpanded[group];drawActionFocus();
+      });
+    }
+    byId('overview-workspace').addEventListener('click',function(event){
+      const jump=event.target.closest('[data-action-jump]');
+      if(jump){scrollToPanel('action-group-'+jump.dataset.actionJump);}
+    });
+    byId('overview-workspace').addEventListener('change',function(event){
+      const edit=event.target.closest('[data-action-edit]');
+      if(edit)editActionPlan(edit);
+    });
     // Portfolio controls reuse the same per-task read-only copy/review actions.
     ['overview-search','overview-workspace-filter','overview-health-filter'].forEach(function(id){
       byId(id).addEventListener(id==='overview-search'?'input':'change',function(){

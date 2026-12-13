@@ -425,3 +425,72 @@ button.overview-color-pill:hover{filter:brightness(.975);text-decoration:underli
 #my-move,#all-orders,#closeout-orders,#mold-orders,#adhoc-orders,#improvements-orders{
   scroll-margin-top:24px;outline:none
 }
+
+/* Phase 2: a separate action control layer; existing health colors unchanged. */
+.action-section{margin-top:32px;border-top:1px solid #dce4ee;padding-top:26px}
+.action-section .hint{margin:0 0 16px;color:#738296}
+.action-identity{display:flex;align-items:center;justify-content:space-between;
+  gap:15px;flex-wrap:wrap;padding:16px 18px;border:1px solid #d5e2f1;
+  border-radius:12px;background:#f0f5fc;margin-bottom:9px}
+.action-identity label{display:flex;flex-direction:column;gap:3px;flex:1 1 280px}
+.action-identity label strong{font-size:12px;color:#2e4d72}
+.action-identity label span{color:#657b93;font-size:11px;line-height:1.5}
+.action-identity select{max-width:310px;min-width:200px;flex:1;border:1px solid #cbd9e9;
+  border-radius:9px;padding:10px 12px;background:white;color:#334864;font-size:11px}
+.action-data-note{color:#64758e;background:#f7f9fc;border-left:3px solid #a6bdd5;
+  padding:10px 13px;margin:0 0 16px;font-size:11px;line-height:1.65}
+.action-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.action-summary-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+  text-align:left;padding:13px 15px;border:1px solid var(--line);border-radius:11px;
+  background:white;min-height:92px;font-weight:760;color:#536681;cursor:pointer}
+.action-summary-card>span{font-size:11px}
+.action-summary-card strong{font-size:26px;line-height:1.1;color:#213b5e}
+.action-summary-card:hover{background:#f3f8ff;border-color:#b2cbe7}
+.action-summary-card:focus-visible{outline:3px solid #3866b1;outline-offset:2px}
+.action-summary-card.action-mine{border-top:3px solid #3a74b5}
+.action-summary-card.action-waiting{border-top:3px solid #e1ad52}
+.action-summary-card.action-planned{border-top:3px solid #75ba9a}
+.action-summary-card.action-verify{border-top:3px solid #959eaf}
+.action-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.action-group{min-width:0;scroll-margin-top:22px;outline:none}
+.action-group .section-heading{border-bottom:1px solid #e6ebf3;
+  align-items:center;margin-bottom:10px;padding:0 0 9px}
+.action-group h3{font-family:Georgia,'Times New Roman',serif;
+  font-weight:600;font-size:19px;margin:0;color:#304967}
+.action-group .section-heading>span{font-size:10px;color:#92a0ae;text-align:right;max-width:195px}
+.action-group .empty{background:white;border:1px solid #e8edf4;border-radius:10px;min-height:93px}
+.action-group .secondary-toggle{margin-top:10px}
+.action-group:last-child{grid-column:1/-1}
+.action-list{display:grid;gap:9px}
+.action-task{padding:13px 14px;border:1px solid #e3eaf3;border-radius:11px;
+  background:#fff;box-shadow:0 4px 16px rgba(20,37,63,.025)}
+.action-task-top{display:flex;align-items:center;gap:7px;margin-bottom:7px;flex-wrap:wrap}
+.action-due{font-size:10px;font-weight:800;color:#a8660c;background:#fff4df;border-radius:5px;padding:3px 7px}
+.action-task-title .order-title{font-size:12px;line-height:1.4}
+.action-evidence{font-size:10.5px;color:#75859a;line-height:1.5;margin:5px 0 10px}
+.action-task-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:9px;align-items:end}
+.action-task-fields label{display:flex;flex-direction:column;gap:4px;
+  color:#5e6e83;font-size:10px;font-weight:750}
+.action-task-fields input,.action-task-fields select{width:100%;min-width:0;
+  min-height:36px;padding:6px 8px;border-radius:7px;background:#fbfcfe;
+  border:1px solid #d6e0eb;color:#31475f;font-size:11px}
+.action-task-fields input:focus-visible,.action-task-fields select:focus-visible{
+  outline:3px solid #b8d3f0;outline-offset:1px}
+.action-task-footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.action-task-footer .claude-copy-btn{margin:0}
+.action-review-label{font-size:10px;color:#46765e}
+.action-reviewed-label{font-size:10px;color:#9a762b;background:#fff8e6;border-radius:5px;padding:4px 7px}
+@media(max-width:1040px){
+ .action-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .action-groups{grid-template-columns:1fr}
+ .action-group:last-child{grid-column:auto}
+}
+@media(max-width:650px){
+ .action-identity select{max-width:none;min-width:0;width:100%}
+ .action-summary{gap:8px}
+ .action-summary-card{padding:12px;min-height:83px}
+ .action-summary-card strong{font-size:23px}
+ .action-task-fields{grid-template-columns:1fr}
+ .action-group .section-heading{align-items:flex-start}
+}

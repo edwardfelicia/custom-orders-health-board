@@ -30,13 +30,13 @@ try {
   const orders=tasks.map(task=>core.scoreOrder_(core.normalizeTask_(task,definitions,previousMap[String(task.id)],stamp),core.CONFIG,today));
   orders.sort(core.prioritySort_);
   const moldOrders=moldFeed.tasks.map(task=>mold.scoreTask_(
-    mold.normalizeTask_(task,stamp),today));
+    mold.normalizeTask_(task,stamp,moldFeed.definitions),today));
   moldOrders.sort(mold.rank_);
   const workstreams={
     adhoc:work.assemble_(adhocFeed.tasks.map(task=>
-      work.scoreTask_(work.normalizeTask_(task,'adhoc',stamp),today)),'adhoc'),
+      work.scoreTask_(work.normalizeTask_(task,'adhoc',stamp,adhocFeed.definitions),today)),'adhoc'),
     improvements:work.assemble_(improvementFeed.tasks.map(task=>
-      work.scoreTask_(work.normalizeTask_(task,'improvements',stamp),today)),'improvements')
+      work.scoreTask_(work.normalizeTask_(task,'improvements',stamp,improvementFeed.definitions),today)),'improvements')
   };
   const changes=core.makeChanges_(previous,orders,stamp);
   const changeLog=[...(old.changes||[]),...changes].slice(-1200);

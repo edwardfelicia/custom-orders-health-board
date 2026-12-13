@@ -4,6 +4,7 @@
  * No comments, descriptions, customer records, emails, attachments or credentials.
  */
 const core=require('./board-core.cjs');
+const actions=require('./action-metadata.cjs');
 const TRACKERS=Object.freeze({
   adhoc:Object.freeze({
     key:'adhoc',list_id:'901327827443',name:'Ad Hoc Tasks',
@@ -21,7 +22,7 @@ function tracker_(kind) {
     throw new Error('Unknown workstream key');
   return TRACKERS[kind];
 }
-function normalizeTask_(task,kind,stamp) {
+function normalizeTask_(task,kind,stamp,definitions) {
   tracker_(kind);
   if(!task || !task.id)throw new Error('Workstream task is missing an ID');
   const status=String(task.status&&task.status.status||'').trim().toLowerCase();
@@ -36,6 +37,7 @@ function normalizeTask_(task,kind,stamp) {
     url:/^https:\/\/app\.clickup\.com\//.test(url)?url:
       'https://app.clickup.com/t/'+encodeURIComponent(String(task.id)),
     status,priority,owner:names.join(', '),due_date:core.dayISO_(task.due_date),
+    ...actions.decorate_(task,definitions),
     updated_at:core.dateTimeISO_(task.date_updated),
     is_terminal:status==='complete',synced_at:stamp
   };

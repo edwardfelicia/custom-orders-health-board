@@ -41,13 +41,13 @@
               <h2 id="overview-title">Portfolio health</h2></div>
             <span class="section-subtle" id="overview-source-state">Reading saved ClickUp snapshot</span>
           </div>
-          <p class="hint">Live snapshot of your four existing workstreams. Red and amber show unreviewed alerts; green means no current warning, not completed. Each pipeline uses its own health rules.</p>
+          <p class="hint">Live snapshot of your four existing workstreams. Red and amber count all unresolved health flags, including reviewed or scheduled items; green means no current warning, not completed. Each pipeline uses its own health rules.</p>
           <div class="overview-stats">
             <button type="button" id="overview-show-red" class="overview-stat overview-stat-red" aria-controls="overview-priority-list" aria-label="Show all red alerts in the priority list">
-              <span class="overview-stat-label">🔴 Needs attention</span><strong id="overview-count-red">0</strong><span>Unreviewed red</span>
+              <span class="overview-stat-label">🔴 Needs attention</span><strong id="overview-count-red">0</strong><span>All red flags</span>
             </button>
             <button type="button" id="overview-show-amber" class="overview-stat overview-stat-amber" aria-controls="overview-priority-list" aria-label="Show all amber alerts in the priority list">
-              <span class="overview-stat-label">🟡 Watch closely</span><strong id="overview-count-amber">0</strong><span>Unreviewed amber</span>
+              <span class="overview-stat-label">🟡 Watch closely</span><strong id="overview-count-amber">0</strong><span>All amber flags</span>
             </button>
             <div class="overview-stat overview-stat-green">
               <span class="overview-stat-label">🟢 On track</span><strong id="overview-count-green">0</strong><span>Green, still active</span>
@@ -56,8 +56,55 @@
               <span class="overview-stat-label">▣ Active tasks</span><strong id="overview-count-active">0</strong><span>Across available sources</span>
             </div>
           </div>
-          <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed alerts temporarily hidden until the next successful sync. <span id="overview-parked-info"></span></p>
+          <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed alerts temporarily hidden from Today queues until the next successful sync, but still included in health totals. <span id="overview-parked-info"></span></p>
           <div id="overview-sources" class="overview-sources" aria-label="Per-workstream health breakdown"></div>
+        </section>
+
+        <section class="section action-section" aria-labelledby="action-title">
+          <div class="section-heading">
+            <div><div class="eyebrow">PHASE 2 / ACTION CONTROL</div>
+              <h2 id="action-title">My next move &amp; follow-ups</h2></div>
+            <span class="section-subtle">Separate your action from the task's actual health</span>
+          </div>
+          <p class="hint">A red order can remain red while its follow-up is scheduled. Setting a next review date moves it out of the immediate-action queue until that date, without changing its ClickUp status or risk.</p>
+          <div class="action-identity">
+            <label for="action-person"><strong>My ClickUp assignee</strong><span>Choose the exact ClickUp account that represents you. Other workstreams use verified task assignments; Custom Orders uses its Waiting On field.</span></label>
+            <select id="action-person" aria-label="Choose which ClickUp assignee represents you"><option value="">Not selected · verify ownership</option></select>
+          </div>
+          <p class="action-data-note">Next review and manual owner selections are saved <strong>only in this browser for your signed-in account</strong>. They don't edit ClickUp, follow you to other devices, confirm a message was sent, or change red/amber health. An explicit ClickUp <em>Next Review Date</em> field is read when available.</p>
+          <div class="action-summary" role="group" aria-label="Action classification counts">
+            <button type="button" data-action-jump="mine" class="action-summary-card action-mine"><span>My next move</span><strong id="action-count-mine">0</strong></button>
+            <button type="button" data-action-jump="waiting" class="action-summary-card action-waiting"><span>Waiting on others</span><strong id="action-count-waiting">0</strong></button>
+            <button type="button" data-action-jump="planned" class="action-summary-card action-planned"><span>Scheduled review</span><strong id="action-count-planned">0</strong></button>
+            <button type="button" data-action-jump="verify" class="action-summary-card action-verify"><span>Owner to verify</span><strong id="action-count-verify">0</strong></button>
+          </div>
+          <div id="action-groups" class="action-groups">
+            <div class="action-group" id="action-group-mine" tabindex="-1">
+              <div class="section-heading"><h3>My next move</h3><span>Assigned to you or an internal review is due</span></div>
+              <div id="action-list-mine" class="action-list"></div>
+              <button type="button" id="action-toggle-mine" class="secondary-toggle" data-action-more="mine" hidden>Show all</button>
+            </div>
+            <div class="action-group" id="action-group-waiting" tabindex="-1">
+              <div class="section-heading"><h3>Waiting on others</h3><span>Next action assigned elsewhere; review date not yet due</span></div>
+              <div id="action-list-waiting" class="action-list"></div>
+              <button type="button" id="action-toggle-waiting" class="secondary-toggle" data-action-more="waiting" hidden>Show all</button>
+            </div>
+            <div class="action-group" id="action-group-planned" tabindex="-1">
+              <div class="section-heading"><h3>Scheduled reviews</h3><span>Follow-up not yet due; red/amber risks remain visible above</span></div>
+              <div id="action-list-planned" class="action-list"></div>
+              <button type="button" id="action-toggle-planned" class="secondary-toggle" data-action-more="planned" hidden>Show all</button>
+            </div>
+            <div class="action-group" id="action-group-verify" tabindex="-1">
+              <div class="section-heading"><h3>Ownership to verify</h3><span>No clear owner, shared assignment or unselected ClickUp identity</span></div>
+              <div id="action-list-verify" class="action-list"></div>
+              <button type="button" id="action-toggle-verify" class="secondary-toggle" data-action-more="verify" hidden>Show all</button>
+            </div>
+            <div class="action-group" id="action-group-reviewed" tabindex="-1">
+              <div class="section-heading"><h3>Reviewed this sync</h3><span>Not cleared or green; returns when next successful sync occurs</span></div>
+              <div id="action-list-reviewed" class="action-list"></div>
+              <button type="button" id="action-toggle-reviewed" class="secondary-toggle" data-action-more="reviewed" hidden>Show all</button>
+            </div>
+          </div>
         </section>
         <section class="section overview-priorities" aria-labelledby="overview-priority-title">
           <div class="section-heading">
@@ -291,6 +338,8 @@
   <script src="./review-state.js"></script>
   <script type="module" src="./auth.js"></script>
   <script src="./overview-core.js"></script>
+  <script src="./action-state.js"></script>
+  <script src="./action-core.js"></script>
   <script src="./claude-prompts.js"></script>
   <script type="module" src="./board-app.js"></script>
 </body>

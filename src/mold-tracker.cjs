@@ -4,10 +4,11 @@
  * Copy only task metadata, never descriptions, comments, files or contacts.
  */
 const core=require('./board-core.cjs');
+const actions=require('./action-metadata.cjs');
 const LIST_ID='901329093756';
 const STATUSES=['not yet started','in progress','complete'];
 const HEALTH_RANK={red:0,amber:1,green:2,closed:3};
-function normalizeTask_(task,stamp){
+function normalizeTask_(task,stamp,definitions){
   if (!task || !task.id) throw new Error('Mold & Sample task is missing its ID');
   const url=String(task.url||'');
   const status=String(task.status?.status||'').trim().toLowerCase();
@@ -19,6 +20,7 @@ function normalizeTask_(task,stamp){
     due_date:core.dayISO_(task.due_date),
     updated_at:core.dateTimeISO_(task.date_updated),
     priority:String(task.priority?.priority||''),
+    ...actions.decorate_(task,definitions),
     is_terminal:status==='complete',
     synced_at:stamp
   };

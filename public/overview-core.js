@@ -65,16 +65,15 @@
         const health=item.health;
         if(health==='green')status.green++;
         else if(health==='red'||health==='amber'){
-          if(hide(src.reviewKind,String(item.task_id),item))status.reviewed++;
-          else {
-            status[health]++;
-            priorities.push({key:src.key,label:src.label,reviewKind:src.reviewKind,
-              order:item,health,priority:item.priority||'',
+          status[health]++;
+          const reviewed=Boolean(hide(src.reviewKind,String(item.task_id),item));
+          if(reviewed)status.reviewed++;
+          priorities.push({key:src.key,label:src.label,reviewKind:src.reviewKind,
+              order:item,health,reviewed,priority:item.priority||'',
               due_date:item.due_date||'',reason:(item.flags||[])
                 .filter(f=>f&&f.severity===health).map(f=>f.reason).filter(Boolean)[0]||
                 (item.flags||[]).map(f=>f&&f.reason).filter(Boolean)[0]||
                 'Check the live ClickUp task to verify the warning.'});
-          }
         } else status.unscored++;
       }
       for(const key of ['red','amber','green','active','reviewed','unscored'])totals[key]+=status[key];

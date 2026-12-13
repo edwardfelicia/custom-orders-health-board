@@ -161,12 +161,18 @@ function normalizeTask_(task, defs, prev, stamp) {
     (prev ? stamp : statusSince);
   return {
     task_id:id, name:String(task.name || '(untitled)'), url:safeTaskUrl_(task),
+    assignees:(Array.isArray(task.assignees)?task.assignees:[])
+      .filter(a=>a&&/^\d{1,30}$/.test(String(a.id||'')))
+      .slice(0,12).map(a=>({id:String(a.id),name:String(a.username||'').includes('@')?
+        'ClickUp member '+String(a.id):String(a.username||('ClickUp member '+a.id)).slice(0,75)})),
     status:status, stage:getStage_(status), waiting_on:waiting, payment_status:pay,
     due_date:dayISO_(task.due_date),
     production_eta:dayISO_(fieldText_(task, BOARD_FIELD_IDS.production_eta, defs, false)),
     // These are optional while EJ completes the ClickUp setup. Never fill a
     // receipt date from status or task date; only an explicit field counts.
     delivered_on:dayISO_(namedFieldText_(task,defs,'Delivered On',false)),
+    // Explicit Next Review Date, if configured in ClickUp; never infer from due_date.
+    next_review_on:(fieldDefinitionByName_(defs,'Next Review Date')?.type==='date')?dayISO_(namedFieldText_(task,defs,'Next Review Date',false)):'',
     issue_type:namedFieldText_(task,defs,'Issue Type',true),
     delivered_on_field_exists:Boolean(fieldDefinitionByName_(defs,'Delivered On')),
     issue_type_field_exists:Boolean(fieldDefinitionByName_(defs,'Issue Type')),

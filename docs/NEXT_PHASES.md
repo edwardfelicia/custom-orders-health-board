@@ -1,6 +1,6 @@
 # NF Operations Health Board | Current delivery and future development plan
 
-Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custom Orders, Improvement Initiatives, and Ad Hoc Tasks**. **Phase 1 Operations Overview is implemented.** Product Roadmap, action-owner/follow-up improvements and Gmail mapping remain future phases. The board is read-only.
+Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custom Orders, Improvement Initiatives, and Ad Hoc Tasks**. **Phase 1 Operations Overview is implemented.** Product Roadmap, cross-device follow-up syncing and Gmail mapping remain future phases. The board is read-only.
 
 ## Implemented workstreams
 
@@ -15,9 +15,9 @@ The provided saved list views showed **8 Improvement Initiatives and 17 Ad Hoc T
 
 All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, workspace-specific health counters, clickable task links, a provider-neutral Copy prompt handoff for authorized ChatGPT or Claude projects, a Firebase-verified signed-in account indicator, and browser-local Reviewed controls.
 
-**Overview** is the default view on first load after this update. It combines the existing protected snapshot into four independent health summaries and one deduplicated cross-workstream priority list. Red and amber counts are **unreviewed** alerts. Reviewed alerts are counted separately and return after the next successful sync if unresolved. Overview includes Delivered closeout warnings and excludes deliberately parked Custom Orders from immediate alerts. Unavailable sources are labeled unavailable, not falsely shown as healthy. Red/amber counters drill down to filtered Today queues. The first 12 priority signals are shown with search, workspace/health filters and Show all. Signals are sorted by health severity, then ClickUp due/review date, not by verified business risk.
+**Overview** is the default view on first load after this update. It combines the existing protected snapshot into four independent health summaries and one deduplicated cross-workstream priority list. Red and amber counts represent **all unresolved health alerts, including Reviewed and Scheduled**. Reviewed alerts are also counted separately in the action layer and return to immediate attention after the next successful sync if unresolved. Overview includes Delivered closeout warnings and excludes deliberately parked Custom Orders from immediate alerts. Unavailable sources are labeled unavailable, not falsely shown as healthy. Red/amber counters drill down to filtered Today queues. The first 12 priority signals are shown with search, workspace/health filters and Show all. Signals are sorted by health severity, then ClickUp due/review date, not by verified business risk.
 
-**Today** shows red/amber work, **On-track** shows green work. Reviewed suppresses an alert in the same browser until the next successful sync; unresolved alerts return. It does not mark ClickUp tasks complete, change risk, or sync across devices.
+**Today** shows red/amber work, **On-track** shows green work. Reviewed hides a task in Today until the next successful sync but does **not** erase the health risk or remove it from health counts. Scheduled action dates are managed separately in Phase 2. Neither Reviewed nor planning edits ClickUp or syncs across devices.
 
 ### New Ad Hoc and Improvement Initiative health checks
 
@@ -76,13 +76,16 @@ E. ✅ Four-source Overview cards, red/amber drill-downs and the cross-workstrea
 F. Audit counters, privacy, accessibility and mobile layout. No automatic task changes, messages or invoices.
 
 
-## Planned Phase 2: action ownership and next follow-up date
+## Implemented Phase 2: action ownership and next follow-up date
 
-- Separate "My next move" from "Waiting on others" across workstreams using verified ownership, not title or comment guesses.
-- Distinguish the next internal review date from external contractual deadlines and production ETA.
-- Keep the genuine red/amber health classification visible even when the user's next follow-up is scheduled later.
-- Improve the Reviewed experience so scheduled actions do not repeatedly surface as immediate work until due.
-- Never treat a scheduled ClickUp comment or Gmail message as actually sent before confirming it.
+**My next move / Waiting on others / Scheduled reviews / Owner to verify** now appear in the Overview, separate from the red/amber task health. A task can remain red while the user's next follow-up is planned for a later date.
+
+- **Ownership:** Custom Orders uses its explicit `Waiting On` field. The Guild, Ad Hoc Tasks and Improvement Initiatives use numeric IDs and display names from ClickUp assignees. The user must **select their exact ClickUp assignee** in the dashboard; no one is silently identified as them. Shared, missing or ambiguous assignments go to **Owner to verify**. An optional manual owner selection is explicitly browser-local, not a ClickUp edit.
+- **Next review date:** Reads only an explicitly named ClickUp date field `Next Review Date` when present (none existed on the four lists when verified at implementation). An optional browser-local date overrides the display for this user/browser. It is **never inferred from ClickUp due date, production ETA, comments, Gmail or scheduled sends**.
+- **Action buckets:** A future review date places an item in Scheduled. When that date arrives, it returns to My next move for a follow-up, even if the operational task remains with another owner. With no date, verified "me" ownership goes to My next move; verified external ownership goes to Waiting; uncertain ownership goes to Verify.
+- **Reviewed:** Existing checkbox remains a short-lived action suppression until the next successful sync. Items marked Reviewed this sync are shown in a separate action group. Red/amber counters and health priorities now **continue to reflect the genuine health warning**, even when Reviewed or Scheduled; only immediate action placement changes. No false green counts.
+- **Storage/privacy:** Only account-specific, browser-local `task_id`, `workstream`, optional `YYYY-MM-DD`, optional manual owner category, and chosen ClickUp user ID are saved. The storage is namespaced by the verified Firebase UID and isn't shared across browsers or devices. The dashboard doesn't save customer emails, comments or messages.
+- **Approval and delivery:** No ClickUp writes, Gmail access, email sends or scheduled-comment reads were added. To make next reviews cross-device, a separately approved ClickUp `Next Review Date` custom field can be created and populated later. Current deployment reads such a field if it exists but does not create it.
 
 ## Planned Phase 3: weekly health trends
 

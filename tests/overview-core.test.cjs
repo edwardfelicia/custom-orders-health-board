@@ -33,13 +33,13 @@ test('All four workstreams appear and custom closeout is part of health, not par
  assert.equal(out.sources.find(s=>s.key==='custom').active,3);
  assert.equal(out.sources.find(s=>s.key==='custom').amber,1);
 });
-test('Reviewed suppresses working alerts but not active or green totals',()=>{
+test('Reviewed is action state, not a cleared red health warning',()=>{
  const out=overview.build(snapshot(),(kind,id)=>kind==='custom'&&id==='c1');
- assert.equal(out.totals.red,2);
+ assert.equal(out.totals.red,3);
  assert.equal(out.totals.reviewed,1);
  assert.equal(out.totals.active,9);
  assert.equal(out.sources.find(s=>s.key==='custom').reviewed,1);
- assert(!out.priorities.some(p=>p.order.task_id==='c1'));
+ assert(out.priorities.some(p=>p.order.task_id==='c1'&&p.reviewed));
 });
 test('Missing source must be unavailable, not falsely zero and healthy',()=>{
  const b=snapshot();delete b.workstreams.improvements;

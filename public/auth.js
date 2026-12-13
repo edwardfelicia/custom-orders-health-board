@@ -41,13 +41,14 @@ const configured = !!(firebaseConfig.projectId && !firebaseConfig.projectId.incl
   && firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('REPLACE_'));
 if (!configured) {
   show('Firebase configuration is not filled in. See README.md.',false,false);
-  window.boardBridge={getBoard:async()=>{throw new Error('Firebase not configured.');}};
+  window.boardBridge={getViewerId:()=>'',getBoard:async()=>{throw new Error('Firebase not configured.');}};
 } else {
   const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
   const provider=new GoogleAuthProvider();
   // hd is only a login hint; Firestore rules enforce the actual domain restriction.
   provider.setCustomParameters({hd:domain});
   window.boardBridge={
+    getViewerId:()=>allowed(ready.user)?String(ready.user.uid||''):'',
     getBoard: async () => {
       await readyPromise;
       if(!allowed(ready.user)) throw new Error('Sign in with an approved Norse Foundry Google account.');
