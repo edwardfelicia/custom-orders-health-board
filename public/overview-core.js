@@ -15,6 +15,8 @@
     {key:'improvements',label:'Improvement Initiatives',reviewKind:'improvements'},
     {key:'adhoc',label:'Ad Hoc Tasks',reviewKind:'adhoc'}
   ];
+  // Roadmap is reserved at rank 2 but has no connected data or alerts yet.
+  const workstreamRank={guild:0,custom:1,roadmap:2,improvements:3,adhoc:4};
   const weight={red:0,amber:1,green:2};
   const priorityRank={urgent:0,high:1,normal:2,low:3};
   function uniqueActive_(rows) {
@@ -39,6 +41,8 @@
     return s&&Array.isArray(s.orders)?uniqueActive_(s.orders):null;
   }
   function comparePriority_(a,b) {
+    const stream=(workstreamRank[a.key]??99)-(workstreamRank[b.key]??99);
+    if(stream)return stream;
     const h=(weight[a.health]??99)-(weight[b.health]??99);
     if(h)return h;
     const due=(a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31');

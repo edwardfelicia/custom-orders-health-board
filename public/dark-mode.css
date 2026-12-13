@@ -1,3 +1,24 @@
+/* Theme control and reserved priority slot in both color modes. */
+.theme-picker{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:0 0 auto;
+  color:#cad7e9;font-size:10px;font-weight:800;letter-spacing:.2px}
+.theme-picker select{min-height:34px;min-width:84px;padding:5px 8px;border:1px solid #5a6c85;
+  border-radius:8px;background:#27374d;color:#f5f8ff;font-size:11px;font-weight:700;
+  color-scheme:dark;cursor:pointer}
+.theme-picker select:focus-visible{outline:2px solid #e1b75b;outline-offset:2px}
+.workspace-tab-planned{flex:1 1 165px;min-height:47px;padding:10px 13px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:1px dashed #c4cfdd;border-radius:10px;background:rgba(255,255,255,.42);
+  color:#7b899c;font-size:12px;font-weight:770;text-align:center}
+.workspace-tab-planned small{font-size:9px;letter-spacing:.2px;font-weight:750;color:#947244}
+.focus-priority-note{margin:-1px 0 12px;font-size:10px;line-height:1.5;color:#70819a}
+.focus-priority-note strong{color:#2f5a85}
+.focus-priority-note em{font-style:normal;color:#8e7b63}
+html[data-theme="dark"] .focus-priority-note{color:#adbed4}
+html[data-theme="dark"] .focus-priority-note strong{color:#c9e0ff}
+html[data-theme="dark"] .focus-priority-note em{color:#d6b883}
+@media(max-width:860px){.theme-picker{margin-left:auto}}
+@media(max-width:500px){.workspace-tab-planned{flex:1 1 150px}.theme-picker select{min-width:92px}}
+
 /* NF Operations dark palette. Overrides are scoped to dark mode only.
  * The original light presentation is unchanged when Light is selected.
  */

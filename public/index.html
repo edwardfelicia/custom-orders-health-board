@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NF Operations Health Board</title>
+  <script src="./theme.js"></script>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./dark-mode.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -16,6 +18,13 @@
           <strong id="account-identity" class="account-identity"></strong>
           <button id="account-signout" class="account-signout" type="button">Sign out</button>
         </div>
+        <label class="theme-picker" for="theme-select"><span>Theme</span>
+          <select id="theme-select" aria-label="Color theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
         <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small></div>
         <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh view</button>
       </div>
@@ -30,6 +39,7 @@
         <button type="button" class="workspace-tab active" data-workspace="overview" aria-current="page">Overview</button>
         <button type="button" class="workspace-tab" data-workspace="guild">The Guild</button>
         <button type="button" class="workspace-tab" data-workspace="custom">Custom Orders</button>
+        <span class="workspace-tab workspace-tab-planned" role="note" aria-label="Product Roadmap is planned for later and is not connected">Product Roadmap <small>Later</small></span>
         <button type="button" class="workspace-tab" data-workspace="improvements">Improvement Initiatives</button>
         <button type="button" class="workspace-tab" data-workspace="adhoc">Ad Hoc Tasks</button>
       </nav>
@@ -89,11 +99,13 @@
                 <option value="all">All four</option>
                 <option value="guild">The Guild</option>
                 <option value="custom">Custom Orders</option>
+                <option value="roadmap" disabled>Product Roadmap (later)</option>
                 <option value="improvements">Improvement Initiatives</option>
                 <option value="adhoc">Ad Hoc Tasks</option>
               </select>
             </label>
           </div>
+          <p class="focus-priority-note">Workstream priority: <strong>The Guild</strong> → Custom Orders → <em>Product Roadmap (later)</em> → Improvement Initiatives → Ad Hoc Tasks. Within each, red before amber.</p>
                     <div class="action-identity">
             <label for="action-person"><strong>My ClickUp assignee</strong><span>Choose the exact ClickUp account that represents you. Other workstreams use verified task assignments; Custom Orders uses its Waiting On field.</span></label>
             <select id="action-person" aria-label="Choose which ClickUp assignee represents you"><option value="">Not selected · verify ownership</option></select>
@@ -165,7 +177,7 @@
           <div class="section-heading">
             <div><div class="eyebrow">TODAY / CROSS-WORKSTREAM EXCEPTIONS</div>
               <h2 id="overview-priority-title">Priority signals <span id="overview-priority-count" class="heading-counter">0</span></h2></div>
-            <span class="section-subtle">Red first, then amber; earliest ClickUp checkpoint first</span>
+            <span class="section-subtle">Workstream priority first; red then amber within each</span>
           </div>
           <p class="hint">Each item appears once. These are ClickUp health signals, not verified operational failures or guaranteed actions for you. Open the task to confirm responsibility and supporting evidence.</p>
           <div class="filters overview-filters">

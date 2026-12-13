@@ -6,6 +6,8 @@
  'use strict';
  const SOURCES=[{key:'guild',name:'The Guild'},{key:'custom',name:'Custom Orders'},
   {key:'improvements',name:'Improvement Initiatives'},{key:'adhoc',name:'Ad Hoc Tasks'}];
+ // Rank 2 is reserved for Product Roadmap, which is not connected yet.
+ const WORKSTREAM_RANK={guild:0,custom:1,roadmap:2,improvements:3,adhoc:4};
  const SEV={red:0,amber:1,green:2,parked:3};
  function entries(board){
    const out=[],seen=new Set();
@@ -68,6 +70,8 @@
      else groups[item.group].push(item);
    }
    const sort=(a,b)=>{
+     const rank=(WORKSTREAM_RANK[a.key]??99)-(WORKSTREAM_RANK[b.key]??99);
+     if(rank)return rank;
      const diff=(SEV[a.order.health]??9)-(SEV[b.order.health]??9);
      if(diff)return diff;
      const next=(a.nextReview||'9999-12-31').localeCompare(b.nextReview||'9999-12-31');

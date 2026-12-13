@@ -47,12 +47,12 @@ function fixture(){
   const methods=make(...Object.values(deps));
   return {nodes,state,reviewed,plan:actionPlan,methods};
 }
-test('Focus uses one card, sorted red first; Next only navigates',()=>{
+test('Focus shows Guild work first, then Custom Orders, with Next only navigating',()=>{
  const f=fixture();
  f.methods.drawFocus();
  assert.equal(f.nodes['focus-position'].textContent,'1 of 4');
  const first=f.nodes['focus-card'].innerHTML;
- assert(['adhoc-red','custom-red','guild-red'].includes(first));
+ assert.equal(first,'guild-red');
  f.methods.moveFocus(1);
  assert.equal(f.nodes['focus-position'].textContent,'2 of 4');
  assert.notEqual(f.nodes['focus-card'].innerHTML,first);

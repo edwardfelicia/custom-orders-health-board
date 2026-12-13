@@ -57,15 +57,17 @@ test('Same order in active and closeout is counted only once',()=>{
  assert.equal(out.sources.find(s=>s.key==='custom').active,3);
  assert.equal(out.totals.active,9);
 });
-test('Tasks are sorted red first, then amber, then earliest due date',()=>{
+test('Priority follows Guild, Custom Orders, then Improvements, then Ad Hoc',()=>{
  const b=snapshot();
  b.mold_tracker.orders[0].due_date='2026-12-10';
  b.workstreams.improvements.orders[0].due_date='2026-12-01';
  const out=overview.build(b);
- assert.equal(out.priorities[0].order.task_id,'i1');
- assert(out.priorities.slice(0,3).every(p=>p.health==='red'));
- assert(out.priorities.slice(3).every(p=>p.health==='amber'));
- assert.equal(out.priorities[3].order.task_id,'g1');
+ assert.deepEqual(Array.from(out.priorities,x=>x.order.task_id),
+   ['g1','c1','c3','i1','i2','a1']);
+ assert.deepEqual(Array.from(out.sources,x=>x.key),
+   ['guild','custom','improvements','adhoc']);
+ assert.equal(out.totals.red,3);
+ assert.equal(out.totals.amber,3);
 });
 test('Completed and parked entries are not counted in active work',()=>{
  const b=snapshot();
