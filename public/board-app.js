@@ -4,6 +4,7 @@
   const portfolio=window.NFOverview;
   const focusQueue=window.NFFocusQueue;
   const actionCore=window.NFActionCore;
+  const trendView=window.NFTrendView;
   const actionStore=window.NFActionState;
   let actionStorage=null;
   try{actionStorage=window.localStorage;}catch(e){}
@@ -1113,6 +1114,89 @@
     copyText(message.replaceAll(String.fromCharCode(92,110),String.fromCharCode(10))).then(()=>txt('roadmap-copy-status','Draft copied. Nothing was sent.'))
       .catch(()=>txt('roadmap-copy-status','Copy failed. No message was sent.'));
   }
+
+  function drawTrends(){
+    if(!state.board||!trendView)return;
+    const meta=state.board.meta||{},sources=Array.isArray(meta.source_sync)?meta.source_sync:[];
+    const scope=byId('trends-workstream').value,periodSelect=byId('trends-week');
+    const model=trendView.build(state.board.trends,scope,periodSelect.value);
+    const coverage=byId('trends-coverage');
+    if(!model.available){
+      coverage.textContent=model.message;
+      periodSelect.innerHTML='<option value="">Awaiting first sync</option>';
+      byId('trends-metrics').innerHTML='';
+      byId('trends-chart').innerHTML='<p class="hint">Historical weekly counts start with the first completed Phase 3 sync. Earlier task activity is not reconstructed.</p>';
+      byId('trends-table').innerHTML='';
+    }else{
+      periodSelect.innerHTML=model.weeks.slice().reverse().map(w=>'<option value="'+esc(w.week_start)+'"'+
+        (w.week_start===model.week_start?' selected':'')+'>'+
+        esc(w.week_start)+' ('+Number(w.days_observed)+' observed day'+
+        (Number(w.days_observed)===1?'':'s')+')</option>').join('');
+      const snapshotAge=meta.last_sync?Date.now()-new Date(meta.last_sync).getTime():Infinity;
+      const stale=(!Number.isFinite(snapshotAge)||snapshotAge>(Number(meta.stale_hours)||2)*3600000);
+      coverage.textContent='Recording since '+model.first_observed+' (Asia/Manila). '+model.weeks.length+
+        ' of '+model.retention_weeks+' retained calendar weeks. Week of '+model.week_start+
+        ', '+model.weeks.find(w=>w.week_start===model.week_start).days_observed+
+        ' observed day(s). '+(stale?'Source snapshot is stale. Check the sync warning above.':
+        'Latest observation comes from a successful, complete read of all five ClickUp lists.');
+      const selected=model.metrics;
+      const metrics=[
+        ['New alerts',selected.new_alerts,'Tasks newly flagged red or amber'],
+        ['Warnings cleared',selected.cleared_warnings,'Health became green while task stayed active'],
+        ['Cleared, same status',selected.cleared_same_status,'Subset of cleared warnings; not proof of progress'],
+        ['Explicitly completed',selected.completed,'Observed move to ClickUp Complete / Done'],
+        ['Persistent warnings',selected.persistent_warnings,'Still red or amber for 7+ observed days'],
+        ['Dependency blocked',selected.dependency_blocked,'Roadmap tasks still awaiting prerequisites'],
+        ['Persistent dependencies',selected.persistent_dependency_blocked,'Roadmap prerequisites unfulfilled for 7+ observed days']
+      ];
+      byId('trends-metrics').innerHTML=metrics.map(m=>
+        '<div class="trends-metric"><span>'+esc(m[0])+'</span><strong>'+
+        Number(m[1])+'</strong><small>'+esc(m[2])+'</small></div>').join('');
+      const maximum=Math.max(1,...model.series.flatMap(s=>
+        [s.new_alerts,s.cleared_warnings,s.completed]));
+      const bars=[['new_alerts','new'],['cleared_warnings','clear'],['completed','done']];
+      byId('trends-chart').innerHTML='<div class="trends-legend">'+
+        '<span><b class="new"></b>New alerts</span>'+
+        '<span><b class="clear"></b>Warnings cleared</span>'+
+        '<span><b class="done"></b>Completed tasks</span></div>'+
+        model.series.map(w=>'<div class="trends-week-row">'+
+          '<div class="trends-week-label">'+esc(w.week_start)+'</div>'+
+          '<div class="trends-week-bars">'+bars.map(([metric,css])=>
+            '<div class="trends-bar" title="'+esc(w.week_start+': '+metric+' '+w[metric])+'" '+
+            'aria-label="'+esc(w.week_start+' '+metric+' '+w[metric])+'">'+
+            '<div class="trends-bar-fill '+css+'" style="width:'+
+            (w[metric]>0?Math.max(1,Math.round(w[metric]/maximum*100)):0)+'%"></div></div>').join('')+
+          '</div><div class="trends-week-value">'+
+          Number(w.new_alerts)+' / '+Number(w.cleared_warnings)+' / '+Number(w.completed)+
+          '</div></div>').join('');
+      byId('trends-table').innerHTML='<table><thead><tr>'+
+        '<th>Workstream</th><th>New alerts</th><th>Cleared</th>'+
+        '<th>Completed</th><th>Persistent warnings</th>'+
+        '<th>Dependency blocked</th><th>Red / amber at last observation</th>'+
+        '</tr></thead><tbody>'+
+        model.rows.map(w=>'<tr'+(model.scope===w.key?' class="is-selected"':'')+'>'+
+          '<td>'+esc(w.name)+'</td><td>'+Number(w.new_alerts)+'</td>'+
+          '<td>'+Number(w.cleared_warnings)+'</td><td>'+Number(w.completed)+'</td>'+
+          '<td>'+Number(w.persistent_warnings)+'</td>'+
+          '<td>'+Number(w.dependency_blocked)+'</td>'+
+          '<td>'+Number(w.red)+' / '+Number(w.amber)+'</td></tr>').join('')+
+        '</tbody></table>';
+    }
+    const labels=trendView.STREAMS;
+    byId('trends-sources').innerHTML=labels.map(source=>{
+      const s=sources.find(x=>x.key===source.key);
+      if(!s)return '<div class="trends-source"><strong>'+esc(source.name)+
+        '</strong><small>Source not yet included in a successful Phase 3 snapshot.</small></div>';
+      const warnings=Array.isArray(s.notes)?s.notes:[];
+      return '<div class="trends-source"><strong>'+esc(source.name)+'</strong>'+
+        '<small>Last full read: '+esc(syncTime(s.last_success))+'</small>'+
+        '<small>'+Number(s.tasks_read||0)+' tasks inspected, '+
+        Number(s.api_calls||0)+' read-only API calls</small>'+
+        (warnings.length?'<small class="source-warning">'+esc(warnings.join(' · '))+'</small>':
+          '<small>No source-data warnings reported.</small>')+
+        '</div>';
+    }).join('');
+  }
   function render() {
     if (!state.board) return;
     ensureActionViewer();
@@ -1139,7 +1223,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawActionFocus();drawFocus();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();drawRoadmap();
+    drawOverview();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -1391,6 +1475,7 @@
       updateCounterShortcuts();
     });
     byId('history-period').addEventListener('change',drawHistory);
+    ['trends-week','trends-workstream'].forEach(id=>byId(id).addEventListener('change',drawTrends));
     byId('mold-search').addEventListener('input',drawMold);
     byId('mold-filter').addEventListener('change',drawMold);
     ['guild-ontrack-search','guild-ontrack-sort'].forEach(function(id){
