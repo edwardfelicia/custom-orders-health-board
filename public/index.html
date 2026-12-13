@@ -24,7 +24,7 @@
       <section class="stats" aria-label="Order health summary">
         <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="count-red">0</div><div class="stat-note">Red, urgent</div></div>
         <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="count-amber">0</div><div class="stat-note">Amber, follow up</div></div>
-        <div class="stat-card stat-green"><div class="stat-label"><span class="stat-indicator"></span> On track</div><div class="stat-value" id="count-green">0</div><div class="stat-note">Green, no action</div></div>
+        <button type="button" class="stat-card stat-green stat-action" id="show-on-track" aria-controls="all-active-orders-section" aria-pressed="false" title="View on-track orders"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="count-green">0</span><span class="stat-note">Green · View orders ↓</span></button>
         <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> In motion</div><div class="stat-value" id="count-active">0</div><div class="stat-note"><span id="count-closeout">0</span> closeout · <span id="count-parked">0</span> parked</div></div>
       </section>
       <nav class="tabs" aria-label="Board views"><button data-tab="today" class="tab active" aria-current="page">Today</button><button data-tab="history" class="tab">History</button><span class="tab-caption">READ-ONLY · CLICKUP SNAPSHOT</span></nav>
@@ -64,7 +64,7 @@
           </div>
           <div id="mold-orders"></div>
         </section>
-        <section class="section all-section"><div class="section-heading"><div><div class="eyebrow">STEP 06 / FULL VISIBILITY</div><h2>All active orders <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
+        <section class="section all-section" id="all-active-orders-section" tabindex="-1"><div class="section-heading"><div><div class="eyebrow">STEP 06 / FULL VISIBILITY</div><h2>All active orders <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
           <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All health</option><option value="red">Red</option><option value="amber">Amber</option><option value="green">Healthy</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
           <div id="all-orders"></div><div id="healthy-collapse" class="healthy-collapse"></div>
         </section>
