@@ -25,7 +25,7 @@
         <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="count-red">0</div><div class="stat-note">Red, urgent</div></div>
         <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="count-amber">0</div><div class="stat-note">Amber, follow up</div></div>
         <div class="stat-card stat-green"><div class="stat-label"><span class="stat-indicator"></span> On track</div><div class="stat-value" id="count-green">0</div><div class="stat-note">Green, no action</div></div>
-        <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> In motion</div><div class="stat-value" id="count-active">0</div><div class="stat-note"><span id="count-parked">0</span> parked separately</div></div>
+        <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> In motion</div><div class="stat-value" id="count-active">0</div><div class="stat-note"><span id="count-closeout">0</span> closeout · <span id="count-parked">0</span> parked</div></div>
       </section>
       <nav class="tabs" aria-label="Board views"><button data-tab="today" class="tab active" aria-current="page">Today</button><button data-tab="history" class="tab">History</button><span class="tab-caption">READ-ONLY · CLICKUP SNAPSHOT</span></nav>
       <div id="today-panel">
@@ -34,7 +34,36 @@
           <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" class="list-panel"></div></section>
           <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 03 / FOLLOW UPS</div><h2>Waiting on others</h2></div><span class="section-subtle">Copy, then send yourself</span></div><div id="chase" class="chase-list"></div></section>
         </div>
-        <section class="section all-section"><div class="section-heading"><div><div class="eyebrow">STEP 04 / FULL VISIBILITY</div><h2>All active orders <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
+        <section class="section closeout-section" aria-label="Delivered orders awaiting closeout">
+          <div class="section-heading">
+            <div><div class="eyebrow">STEP 04 / FINISH THE LOOP</div>
+              <h2>Delivered / closeout <span class="heading-counter" id="closeout-count">0</span></h2>
+            </div>
+            <span class="section-subtle" id="closeout-summary">Shipment delivered, final checks pending</span>
+          </div>
+          <p class="hint">The original due date stops counting as overdue after delivery. Verify payment, reconcile all shipments, then mark Complete in ClickUp.</p>
+          <div id="closeout-orders" class="list-panel"></div>
+          <div id="closeout-healthy"></div>
+        </section>
+        <section class="section mold-section" aria-label="The Guild mold and sample work">
+          <div class="section-heading">
+            <div><div class="eyebrow">STEP 05 / THE GUILD</div>
+              <h2>Mold &amp; Sample Tracker <span class="heading-counter" id="mold-count">0</span></h2>
+            </div>
+            <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-901329093756-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
+          </div>
+          <p class="hint">Independent queue from The Guild. Uses target dates and last-activity freshness checks; custom-order payment and Waiting On rules do not apply.</p>
+          <div id="mold-summary" class="tracker-summary"></div>
+          <div class="filters tracker-filters">
+            <label class="search-box"><span>⌕</span><input id="mold-search" type="search" placeholder="Search molds and samples" aria-label="Search mold and sample tasks"></label>
+            <label><span>Health</span><select id="mold-filter">
+              <option value="all">All health</option><option value="red">Red</option>
+              <option value="amber">Amber</option><option value="green">On track</option>
+            </select></label>
+          </div>
+          <div id="mold-orders"></div>
+        </section>
+        <section class="section all-section"><div class="section-heading"><div><div class="eyebrow">STEP 06 / FULL VISIBILITY</div><h2>All active orders <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
           <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All health</option><option value="red">Red</option><option value="amber">Amber</option><option value="green">Healthy</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
           <div id="all-orders"></div><div id="healthy-collapse" class="healthy-collapse"></div>
         </section>
