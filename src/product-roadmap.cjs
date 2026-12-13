@@ -20,9 +20,25 @@ function finished(task){
 function field(task,name){
   return (Array.isArray(task.custom_fields)?task.custom_fields:[]).find(f=>lower(f.name)===lower(name));
 }
-function launch(task){
-  const v=field(task,'Target Launch')?.value;
-  return String(v&&typeof v==='object'?(v.name||v.label||''):(v||'')).trim();
+function launch(task,definitions){
+  const defs=Object.values(definitions||{});
+  const definition=defs.find(d=>lower(d.name)==='target launch');
+  const f=(Array.isArray(task.custom_fields)?task.custom_fields:[]).find(item=>
+    (definition&&String(item.id)===String(definition.id))||lower(item.name)==='target launch');
+  const raw=f?.value;
+  if(raw===undefined||raw===null||raw==='')return '';
+  if(raw&&typeof raw==='object'&&(raw.name||raw.label))return String(raw.name||raw.label).trim();
+  // ClickUp list GET returns dropdown option IDs or order indices, unlike the
+  // connector's resolved get_task display value. Resolve from the live field definition.
+  const options=(definition?.type_config?.options||f?.type_config?.options||[]);
+  const optionId=(raw&&typeof raw==='object'?(raw.id??raw.orderindex):raw);
+  const option=options.find(o=>String(o.id)===String(optionId)||
+    String(o.orderindex)===String(optionId));
+  if(option)return String(option.name||option.label||'').trim();
+  const literal=String(raw||'').trim();
+  if(lower(literal)==='parking lot'||lower(literal)==='on hold'||quarterIndex(literal)!==null)
+    return literal;
+  return 'Unknown Target Launch option';
 }
 function progress(task){
   const v=field(task,'Project Progress')?.value;
@@ -96,7 +112,7 @@ function compare(a,b){
   if(due)return due;
   return a.product_name.localeCompare(b.product_name)||a.name.localeCompare(b.name);
 }
-function assemble(tasks,stamp,today){
+function assemble(tasks,stamp,today,definitions){
   if(!Array.isArray(tasks))throw new Error('Product Roadmap feed is not an array');
   const index=new Map(tasks.filter(x=>x&&x.id).map(x=>[String(x.id),x]));
   const children=new Map();
@@ -119,7 +135,11 @@ function assemble(tasks,stamp,today){
     for(const k of [...path,id])ancestry.set(k,root);
     return root;
   }
-  const roots=tasks.filter(t=>t&&t.id&&!t.parent&&String(t.id)!==TEMPLATE_ID);
+  const rawRoots=tasks.filter(t=>t&&t.id&&!t.parent);
+  const roots=rawRoots.filter(t=>String(t.id)!==TEMPLATE_ID);
+  const metadata={tasks:tasks.length,roots:rawRoots.length,
+    roots_with_launch_field:roots.filter(t=>Boolean(field(t,'Target Launch'))).length,
+    resolved_launch_options:roots.filter(t=>launch(t,definitions)!=='Unknown Target Launch option').length};
   const products=[],orders=[],parking=[],held=[],unscheduled=[],verification=[];
   const counts={products:0,active:0,red:0,amber:0,green:0,blocked:0,
     missing_dependencies:0,parking:0,hold:0,unscheduled:0,complete:0};
@@ -127,7 +147,7 @@ function assemble(tasks,stamp,today){
   const productById=new Map();
   for(const parent of roots){
     if(finished(parent)){counts.complete++;continue;}
-    const target=launch(parent),group=launchGroup(target);
+    const target=launch(parent,definitions),group=launchGroup(target);
     const product={task_id:String(parent.id),name:String(parent.name||'(untitled)').slice(0,240),
       url:safeUrl(parent),status:status(parent),target_launch:target||'Not assigned',
       launch_group:group,launch_rank:quarterIndex(target)??999999,
@@ -168,10 +188,12 @@ function assemble(tasks,stamp,today){
   counts.active=orders.length;
   return {list_id:LIST_ID,view_url:VIEW_URL,name:'Product Roadmap',
     counts,orders,products,parking,held,unscheduled,verification,
+    source_diagnostics:metadata,
     source_warnings: [
       ...(missingDependencyField?['ClickUp list omitted dependency data for '+missingDependencyField+' tasks; they are not treated as ready.']:[]),
       ...(missingHierarchy?['Missing ancestor records for '+missingHierarchy+' tasks; verify the source feed.']:[]),
-      ...(counts.missing_dependencies?['Unresolved prerequisite IDs in '+counts.missing_dependencies+' tasks.']:[])
+      ...(counts.missing_dependencies?['Unresolved prerequisite IDs in '+counts.missing_dependencies+' tasks.']:[]),
+      ...(unscheduled.some(p=>p.target_launch==='Unknown Target Launch option')?['At least one Target Launch dropdown value could not be resolved; verify field definitions.']:[])
     ],synced_at:stamp};
 }
 module.exports={LIST_ID,TEMPLATE_ID,VIEW_URL,finished,launch,progress,quarterIndex,
