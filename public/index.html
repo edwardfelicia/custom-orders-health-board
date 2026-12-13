@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./focus-companion.css">
   <link rel="stylesheet" href="./roadmap.css">
   <link rel="stylesheet" href="./trends.css">
+  <link rel="stylesheet" href="./gmail-map.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -306,6 +307,7 @@
         <button type="button" class="tab active" data-custom-tab="today" aria-current="page">Today</button>
         <button type="button" class="tab" data-custom-tab="history">History</button>
         <button type="button" class="tab" data-custom-tab="ontrack">On-track</button>
+        <button type="button" class="tab" data-custom-tab="gmail">Gmail links</button>
         <span class="tab-caption">CUSTOM ORDERS · READ-ONLY</span>
       </nav>
       <div id="today-panel" tabindex="-1">
@@ -355,6 +357,46 @@
           <div class="section-heading"><div><div class="eyebrow">DELIVERED / NO WARNINGS</div><h2>Delivered, awaiting closeout <span class="heading-counter" id="ontrack-closeout-count">0</span></h2></div><span class="section-subtle">Not yet marked Complete</span></div>
           <p class="hint">A green Delivered order can still be inside its 30-day watch. Green means no current board warning, not client acceptance, payment reconciliation or permission to mark Complete.</p>
           <div id="ontrack-closeout-orders" class="list-panel"></div>
+        </section>
+      </div>
+      <div id="gmail-panel" hidden>
+        <section class="section gmail-section" aria-labelledby="gmail-title">
+          <div class="section-heading"><div><div class="eyebrow">PHASE 4 / CUSTOMER COMMUNICATION LINKS</div>
+            <h2 id="gmail-title">Gmail threads by Custom Order <span id="gmail-links-count" class="heading-counter">0</span></h2></div>
+            <a class="text-button" href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer">Open Gmail ↗</a>
+          </div>
+          <p class="hint">Link the actual Gmail conversation to the correct ClickUp order yourself. A thread can belong to multiple orders, and an order can have multiple threads. Never assume a matching subject or unanswered Gmail message proves a pending task.</p>
+          <p class="hint">Only task IDs, Gmail thread pointers, category and your manual action classification are saved to your private account. No email bodies, headers, contacts, OAuth tokens or message dates are stored in the dashboard database. Nothing is emailed or changed in ClickUp.</p>
+          <div id="gmail-status" class="gmail-status" role="status" aria-live="polite">Sign in to load your private thread links.</div>
+          <div class="gmail-connect-row">
+            <button type="button" class="button" id="gmail-connect">Connect Gmail (metadata only)</button>
+            <span class="gmail-connect-hint" id="gmail-connection-state">This optional Google authorization reads only threads you explicitly link and check. Google Workspace admin and OAuth restricted-scope approval may be required.</span>
+          </div>
+          <form id="gmail-add-form">
+            <div class="gmail-form-grid">
+              <label class="gmail-wide">Find ClickUp task <input id="gmail-task-search" type="search" placeholder="Search custom order title or client"></label>
+              <label>Custom Order <select id="gmail-task" required><option value="">Select verified ClickUp task</option></select></label>
+              <label>Gmail thread link or API thread ID
+                <input id="gmail-thread" type="text" required maxlength="600" placeholder="https://mail.google.com/mail/u/0/#all/…" autocomplete="off" spellcheck="false"></label>
+              <label>Conversation type
+                <select id="gmail-category"><option value="client">Client</option><option value="billing">Billing</option>
+                  <option value="artwork">Artwork</option><option value="shipping">Shipping</option><option value="other">Other</option></select></label>
+              <label>Follow-up classification (manual)
+                <select id="gmail-action"><option value="review">Needs review</option><option value="reply">Reply needed</option>
+                  <option value="waiting">Waiting on someone else</option><option value="reference">Informational only</option></select></label>
+            </div>
+            <button type="submit" class="button button-primary gmail-add">Save thread link</button>
+          </form>
+          <div class="gmail-toolbar">
+            <input type="search" id="gmail-filter-search" aria-label="Search linked Gmail threads" placeholder="Search linked orders">
+            <select id="gmail-action-filter" aria-label="Filter Gmail links by action">
+              <option value="all">All linked threads</option><option value="review">Needs review</option>
+              <option value="reply">Reply needed (user-set)</option>
+              <option value="waiting">Waiting on someone else</option><option value="reference">Informational only</option>
+            </select>
+          </div>
+          <div id="gmail-links-list" aria-live="polite"></div>
+          <p class="hint">Gmail metadata access is explicitly optional and stays in browser memory for the session. The app does not scan your inbox or automatically send follow-ups. If the Google permission is not available, your manually linked conversations remain accessible using Open Gmail.</p>
         </section>
       </div>
       </section>
@@ -571,6 +613,8 @@
   <script src="./overview-core.js"></script>
   <script src="./action-state.js"></script>
   <script src="./cloud-model.js"></script>
+  <script src="./gmail-core.js"></script>
+  <script src="./gmail-map.js"></script>
   <script src="./pomodoro-core.js"></script>
   <script src="./action-core.js"></script>
   <script src="./focus-queue.js"></script>

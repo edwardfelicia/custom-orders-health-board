@@ -9,6 +9,12 @@ on:
       - public/action-core.js
       - public/index.html
       - public/trend-view.js
+      - public/gmail-map.js
+      - public/gmail-core.js
+      - public/gmail-map.css
+      - public/cloud-gateway.js
+      - public/auth.js
+      - firestore.rules
       - public/trends.css
       - src/trend-health.cjs
       - scripts/sync.mjs
