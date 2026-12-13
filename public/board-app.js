@@ -1110,7 +1110,7 @@
     const message='Drew, for the next product launch planning review, can we revisit these Parking Lot items and decide whether any need a Target Launch?\\n\\n'+
       (rows.length?rows.map((p,i)=>(i+1)+'. '+p.name+' ('+p.url+')').join('\\n'):'No current Parking Lot products in the latest verified snapshot.')+
       '\\n\\nSuggested next step: identify any items to plot into a launch period. No project dates or decisions have been assumed.';
-    copyText(message).then(()=>txt('roadmap-copy-status','Draft copied. Nothing was sent.'))
+    copyText(message.replaceAll(String.fromCharCode(92,110),String.fromCharCode(10))).then(()=>txt('roadmap-copy-status','Draft copied. Nothing was sent.'))
       .catch(()=>txt('roadmap-copy-status','Copy failed. No message was sent.'));
   }
   function render() {

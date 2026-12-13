@@ -172,3 +172,37 @@ G4. Add thread-aware next follow-up to the health engine, with separate **order 
 G5. End-to-end tests: ambiguous matches never auto-link; scheduled emails do not falsely count as sent; stale sync is apparent; other users' mail cannot appear.
 
 **Decisions to confirm later:** authorized account and its owner, OAuth/connector capabilities, retention period, preferred ClickUp field for thread IDs, and whether to expose message previews or metadata-only. Do not enable Gmail access or create fields in this phase.
+
+
+## Product Roadmap launch triage (implementation before Phase 3, Dec 14)
+
+The Product Roadmap is integrated via the authorized New Product Roadmap ClickUp list
+(901328341270), using a separate read-only adapter. The Product Name template
+(86ak8fd13), its nested descendants, cancelled/done products, parked products
+and explicitly held products never enter daily execution alerts.
+
+- **Launch order:** Scheduled products are ordered by their ClickUp Target Launch cohort,
+  from earlier to later (Q1 before Q2). A period or Holiday label is not an exact
+  due date. Within the same cohort, red precedes amber; source task due/review
+  checkpoints are separate from launch targets.
+- **Progress:** The original ClickUp Project Progress percentage is displayed
+  without inferring a task-level completion rate or factory readiness.
+- **Dependencies:** Only leaf tasks whose explicit prerequisites are all verified
+  complete are actionable. The dependency graph is directional. Missing prerequisite
+  records or omitted dependency data are unverified, never assumed ready.
+  Phase milestones remain visible through their product's progress and actionable
+  children but are not double-counted as routine tasks.
+- **Parking Lot:** No daily execution alerts. A separate monthly scheduling-review
+  panel creates a *draft for Drew* for the user to send. Nothing is sent or changed
+  automatically. An automatically assigned Parking Lot value does not prove
+  Drew personally decided to defer the product.
+- **Action layer:** Roadmap tasks join Overview and owner/review planning under the
+  existing Firebase-protected identity, with Reviewed flags that expire at next sync.
+  Other workstreams and their health rules remain unchanged.
+- **Scope:** The product board does not write ClickUp tasks, post comments, send
+  email, edit the Product Roadmap Playbook or authorize production/launch decisions.
+  Next major phase after validation is weekly health trends (Phase 3).
+
+Operational verification before rollout: test current ClickUp List API dependency
+coverage, both synced task counts and source warnings, and a sample of unblocked,
+blocked, parked and live products. Run the complete test suite.
