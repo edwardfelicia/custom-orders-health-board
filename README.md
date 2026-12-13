@@ -297,3 +297,30 @@ browser storage. Navigating on desktop no longer writes the `workspace` field
 into shared Firestore preferences, and legacy cloud workspace values are ignored.
 This does **not** change synchronization of explicit task annotations,
 reviewed flags, theme preferences, owner assignments or focus session state.
+
+## Diagnosing Gmail metadata access errors
+
+The optional **Connect Gmail (metadata only)** popup authorizes the separate
+dashboard's OAuth client. This is NOT the same connection as ChatGPT's Gmail
+plugin, and successful Google sign-in does not imply that the Gmail API is
+enabled for this app. A 403 is a Google service response, not a Firestore
+link failure. Clicking **Check metadata** now reports Google's specific error
+reason (service disabled, insufficient scopes, admin policy or generic denial).
+The app does not display the full Google error body or any access token.
+
+If it reports `SERVICE_DISABLED` or `accessNotConfigured`, a Google Cloud
+project owner must enable the Gmail API in the Cloud Console for the dashboard
+Firebase project `custom-orders-mgmt-dashboard`. If it reports
+`insufficientPermissions`, review the OAuth consent configuration and grant of
+the restricted `https://www.googleapis.com/auth/gmail.metadata` scope. If
+blocked by organizational policy, a Google Workspace administrator must review
+**Security > Access and data control > API controls > App access control** and
+decide whether the exact dashboard OAuth client may use this scope. Do not
+attempt to bypass company restrictions. Existing manual Gmail thread links
+remain usable even without this permission.
+
+Official references:
+https://developers.google.com/workspace/gmail/api/guides/handle-errors
+https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.threads/get
+https://developers.google.com/workspace/gmail/api/auth/scopes
+https://knowledge.workspace.google.com/admin/apps/control-which-third-party-and-internal-apps-access-google-workspace-data

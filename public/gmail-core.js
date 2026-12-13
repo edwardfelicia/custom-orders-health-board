@@ -124,5 +124,28 @@
    }
    return{records,rejected,duplicates,total:rows.length-1};
  }
- return{CATEGORIES,ACTIONS,parse,canonical,normalize,validRecord,threadKey,summarizeThread,csvRows,importCsv};
+ function describeApiFailure(status,payload){
+   // Google HTTP 403 covers multiple causes. Report its structured reason,
+   // never tokens or raw Gmail response content, so access can be repaired.
+   const error=payload&&typeof payload==='object'?payload.error||{}:{};
+   const reasons=[
+     ...(Array.isArray(error.details)?error.details.map(item=>item?.reason):[]),
+     ...(Array.isArray(error.errors)?error.errors.map(item=>item?.reason):[]),
+     error.status
+   ].filter(Boolean).map(String);
+   const reason=String(reasons[0]||'unknown').replace(/[^A-Za-z0-9_]/g,'').slice(0,60);
+   const lookup=(reasons.join(' ')+' '+String(error.message||'')).toLowerCase();
+   if(status===403&&/service_disabled|api_disabled|accessnotconfigured|api has not been used|api is disabled|has not been enabled|it is disabled/.test(lookup))
+     return 'Google error '+reason+': Gmail API is not enabled for the dashboard Google Cloud project. A project owner must enable Gmail API for the Firebase project custom-orders-mgmt-dashboard. Manual thread links still work.';
+   if(status===403&&/insufficientpermissions|insufficient authentication scopes|access_token_scope_insufficient/.test(lookup))
+     return 'Google error '+reason+': this session was not granted the Gmail metadata scope. Reconnect using the company account; Google Workspace may require administrator approval of gmail.metadata.';
+   if(status===403&&/admin_policy_enforced|org_internal|blocked by.*(admin|organization)|organization.*blocked|access_denied/.test(lookup))
+     return 'Google error '+reason+': your organization appears to block this Gmail scope or OAuth app. Ask the Google Workspace administrator to review Security > API controls > App access control.';
+   if(status===403&&/quota|ratelimitexceeded|userratelimitexceeded|ratelimit/.test(lookup))
+     return 'Google error '+reason+': Gmail API quota or rate limit was reached. Retry later or ask the Cloud project owner to check quotas.';
+   if(status===403)
+     return 'Gmail API refused the metadata request (HTTP 403; Google reason: '+reason+'). The app saved your manual thread links. The Cloud project owner should check Gmail API enablement and OAuth scope, and the Workspace admin should check Gmail app restrictions.';
+   return 'Gmail metadata request failed (HTTP '+Number(status||0)+'; Google reason: '+reason+'). Manual thread links remain available.';
+ }
+ return{CATEGORIES,ACTIONS,parse,canonical,normalize,validRecord,threadKey,summarizeThread,csvRows,importCsv,describeApiFailure};
 }));
