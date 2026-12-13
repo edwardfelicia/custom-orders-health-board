@@ -15,7 +15,7 @@ test('All five workspaces and roadmap tabs are implemented and accessible',()=>{
   assert.match(script,/function selectRoadmapTab\(/);
 });
 test('Roadmap feeds from ClickUp list, not static or template data',()=>{
-  assert.match(backend,/roadmap\.assemble\(roadmapSource\.tasks,stamp,today\)/);
+  assert.match(backend,/roadmap\.assemble\(roadmapSource\.tasks,stamp,today,roadmapSource\.definitions\)/);
   assert.match(backend,/board\.workstreams=\{\.\.\.workstreams,roadmap:roadmapBoard\}/);
   assert.match(backend,/fetchClickUp\(roadmap\.LIST_ID,token\)/);
 });
