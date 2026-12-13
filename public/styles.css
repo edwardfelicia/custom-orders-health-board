@@ -276,3 +276,13 @@ footer{color:#9ba6b5;border-top:1px solid #e2e7ee;font-size:11px;padding-top:22p
   .review-control{min-height:32px;font-size:10px;padding:6px 8px}
   .reviewed-bar{font-size:10px}
 }
+
+/* Playbook-aware dashboard notes and honest legacy-status labels. */
+.workflow-setup-note{margin:4px 0 18px;padding:12px 15px;border:1px solid #e8d9ac;
+  background:#fff9ea;border-radius:10px;color:#795d22;font-size:11px;line-height:1.6}
+.workflow-setup-note[hidden]{display:none}
+.legacy-stage,.issue-type{display:block;margin-top:4px;font-size:10px;font-weight:500}
+.legacy-stage{color:#6c7e91}
+.issue-type{color:#a0464b;font-weight:700}
+.closeout-row .order-sub{line-height:1.55}
+@media(max-width:650px){.workflow-setup-note{font-size:10px;padding:10px 12px}}
