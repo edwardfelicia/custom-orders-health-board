@@ -319,6 +319,26 @@ async function main(){
     await page.locator('[data-custom-tab="today"]').click();
     assert.match(await page.locator('#all-orders').innerText(),/QA Custom Red/);
   });
+  await check('Verified Gmail CSV seeds linked orders without manual matching or mail writes',async()=>{
+    await page.locator('[data-custom-tab="gmail"]').click();
+    const csv='taskId,threadId,url,category,action\n'+
+      'qa-custom-red,1a0cfb8a40976663,https://mail.google.com/mail/u/0/#all/1a0cfb8a40976663,client,reference\n'+
+      'bad-task,1a0cfb8a40976664,https://mail.google.com/mail/u/0/#all/1a0cfb8a40976664,client,reference\n';
+    await page.locator('#gmail-import-file').setInputFiles({
+      name:'verified.csv',mimeType:'text/csv',buffer:Buffer.from(csv,'utf8')
+    });
+    await page.waitForFunction(()=>document.querySelector('#gmail-import-preview')?.textContent.includes('1 new links ready'));
+    assert.match(await page.locator('#gmail-import-preview').innerText(),/1 rejected/);
+    await page.locator('#gmail-import-apply').click();
+    await page.waitForFunction(()=>document.querySelector('#gmail-import-preview')?.textContent.includes('Import finished'));
+    const links=await page.evaluate(()=>window.__qaGmailLinks);
+    assert.equal(Object.keys(links).length,1);
+    assert.equal(Object.values(links)[0].action,'reference');
+    assert(!Object.values(links)[0].body);
+    const calls=await page.evaluate(()=>window.__qaCalls);
+    assert(!calls.some(c=>c[0]==='sendMail'||c[0]==='changeClickUp'));
+    await page.locator('[data-custom-tab="today"]').click();
+  });
   await check('Improvement Initiatives and Ad Hoc views render independently',async()=>{
     await page.locator('[data-workspace="improvements"]').first().click();
     assert.match(await page.locator('#improvements-orders').innerText(),/QA Improvement Alert/);
