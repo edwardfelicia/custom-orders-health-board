@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Custom Orders Health Board</title>
+  <title>NF Operations Health Board</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div id="app" class="app-shell">
     <header class="topbar">
-      <div class="brand-lockup"><div class="brand-mark">NF<span>.</span></div><div><div class="eyebrow">OPERATIONS / NEW CUSTOM ORDERS</div><div class="brand-title">Health Board</div></div></div>
+      <div class="brand-lockup"><div class="brand-mark">NF<span>.</span></div><div><div class="eyebrow">OPERATIONS / THE GUILD + CUSTOM ORDERS</div><div class="brand-title">Operations Board</div></div></div>
       <div class="header-right">
         <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small></div>
         <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh view</button>
@@ -17,17 +17,71 @@
     </header>
     <main class="page">
       <section class="intro">
-        <div><div class="eyebrow overline">YOUR DAILY CONTROL CENTER</div><h1>Know what needs <em>your attention.</em></h1><p>Exceptions first, next moves second. Green orders can stay quiet.</p></div>
+        <div><div class="eyebrow overline">YOUR DAILY CONTROL CENTER</div><h1>Know what needs <em>your attention.</em></h1><p>Exceptions first, next moves second. Healthy work stays in its own On-track view.</p></div>
         <div class="date-tile"><span>TODAY IN MANILA</span><strong id="today-date">...</strong></div>
       </section>
       <div id="notice" class="notice" role="alert" hidden></div>
-      <section class="stats" aria-label="Order health summary">
+      <nav class="workspace-tabs" aria-label="Operations workspaces">
+        <button type="button" class="workspace-tab active" data-workspace="guild" aria-current="page">The Guild</button>
+        <button type="button" class="workspace-tab" data-workspace="custom">Custom Orders</button>
+      </nav>
+      <section id="guild-workspace" class="workspace-panel" aria-label="The Guild dashboard">
+      <section class="stats" aria-label="The Guild health summary">
+        <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="guild-count-red">0</div><div class="stat-note">Urgent molds &amp; samples</div></div>
+        <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="guild-count-amber">0</div><div class="stat-note">Due soon or stale</div></div>
+        <button type="button" class="stat-card stat-green stat-action" id="show-guild-on-track" aria-controls="guild-ontrack-panel" aria-pressed="false" title="View The Guild on-track tasks"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="guild-count-green">0</span><span class="stat-note">Green · View tasks ↓</span></button>
+        <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> Active work</div><div class="stat-value" id="guild-count-active">0</div><div class="stat-note"><span id="guild-count-complete">0</span> completed</div></div>
+      </section>
+      <nav class="tabs" aria-label="The Guild views">
+        <button type="button" class="tab active" data-guild-tab="today" aria-current="page">Today</button>
+        <button type="button" class="tab" data-guild-tab="ontrack">On-track</button>
+        <span class="tab-caption">THE GUILD · MOLD &amp; SAMPLE TRACKER</span>
+      </nav>
+      <div id="guild-today-panel">
+        <p class="copy-claude-note">Copy a task's <strong>Claude prompt</strong> for a sourced, Playbook-based manufacturing follow-up. No action is sent automatically.</p>
+        <section class="section mold-section" aria-label="The Guild mold and sample work">
+          <div class="section-heading">
+            <div><div class="eyebrow">GUILD / PRODUCTION FOLLOW THROUGH</div>
+              <h2>Mold &amp; Sample Tracker <span class="heading-counter" id="mold-count">0</span></h2>
+            </div>
+            <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-901329093756-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
+          </div>
+          <p class="hint">Independent queue from The Guild. Uses target dates and last-activity freshness checks; custom-order payment and Waiting On rules do not apply.</p>
+          <div id="mold-summary" class="tracker-summary"></div>
+          <div class="filters tracker-filters">
+            <label class="search-box"><span>⌕</span><input id="mold-search" type="search" placeholder="Search molds and samples" aria-label="Search mold and sample tasks"></label>
+            <label><span>Health</span><select id="mold-filter">
+              <option value="all">All alerts</option><option value="red">Red</option>
+              <option value="amber">Amber</option>
+            </select></label>
+          </div>
+          <div id="mold-orders"></div>
+        </section>
+      </div>
+      <div id="guild-ontrack-panel" hidden>
+        <section class="section ontrack-section" aria-label="The Guild on-track work">
+          <div class="section-heading"><div><div class="eyebrow">THE GUILD / QUIET WORK</div><h2>On-track molds &amp; samples <span class="heading-counter" id="guild-ontrack-count">0</span></h2></div><span class="section-subtle">No immediate warnings</span></div>
+          <p class="hint">Green means no issue detected by the current health rules. The task may still be in progress or waiting on its next milestone.</p>
+          <div class="filters"><label class="search-box"><span>⌕</span><input type="search" id="guild-ontrack-search" placeholder="Search green Guild tasks" aria-label="Search on-track Guild tasks"></label>
+            <label><span>Sort</span><select id="guild-ontrack-sort"><option value="due">Next due</option><option value="name">Name</option></select></label>
+          </div>
+          <div id="guild-ontrack-orders"></div>
+        </section>
+      </div>
+      </section>
+      <section id="custom-workspace" class="workspace-panel" aria-label="Custom Orders dashboard" hidden>
+      <section class="stats" aria-label="Custom Orders health summary">
         <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="count-red">0</div><div class="stat-note">Red, urgent</div></div>
         <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="count-amber">0</div><div class="stat-note">Amber, follow up</div></div>
         <button type="button" class="stat-card stat-green stat-action" id="show-on-track" aria-controls="all-active-orders-section" aria-pressed="false" title="View on-track orders"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="count-green">0</span><span class="stat-note">Green · View orders ↓</span></button>
         <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> In motion</div><div class="stat-value" id="count-active">0</div><div class="stat-note"><span id="count-closeout">0</span> closeout · <span id="count-parked">0</span> parked</div></div>
       </section>
-      <nav class="tabs" aria-label="Board views"><button data-tab="today" class="tab active" aria-current="page">Today</button><button data-tab="history" class="tab">History</button><span class="tab-caption">READ-ONLY · CLICKUP SNAPSHOT</span></nav>
+      <nav class="tabs" aria-label="Custom Orders views">
+        <button type="button" class="tab active" data-custom-tab="today" aria-current="page">Today</button>
+        <button type="button" class="tab" data-custom-tab="history">History</button>
+        <button type="button" class="tab" data-custom-tab="ontrack">On-track</button>
+        <span class="tab-caption">CUSTOM ORDERS · READ-ONLY CLICKUP SNAPSHOT</span>
+      </nav>
       <div id="today-panel">
         <p class="copy-claude-note">Need help with a specific item? Choose <strong>Copy Claude prompt</strong> on its row, then paste into the relevant approved Claude project to review evidence and draft a next move. Nothing is sent automatically.</p>
         <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
@@ -46,27 +100,9 @@
           <div id="closeout-orders" class="list-panel"></div>
           <div id="closeout-healthy"></div>
         </section>
-        <section class="section mold-section" aria-label="The Guild mold and sample work">
-          <div class="section-heading">
-            <div><div class="eyebrow">STEP 05 / THE GUILD</div>
-              <h2>Mold &amp; Sample Tracker <span class="heading-counter" id="mold-count">0</span></h2>
-            </div>
-            <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-901329093756-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
-          </div>
-          <p class="hint">Independent queue from The Guild. Uses target dates and last-activity freshness checks; custom-order payment and Waiting On rules do not apply.</p>
-          <div id="mold-summary" class="tracker-summary"></div>
-          <div class="filters tracker-filters">
-            <label class="search-box"><span>⌕</span><input id="mold-search" type="search" placeholder="Search molds and samples" aria-label="Search mold and sample tasks"></label>
-            <label><span>Health</span><select id="mold-filter">
-              <option value="all">All health</option><option value="red">Red</option>
-              <option value="amber">Amber</option><option value="green">On track</option>
-            </select></label>
-          </div>
-          <div id="mold-orders"></div>
-        </section>
-        <section class="section all-section" id="all-active-orders-section" tabindex="-1"><div class="section-heading"><div><div class="eyebrow">STEP 06 / FULL VISIBILITY</div><h2>All active orders <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
-          <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All health</option><option value="red">Red</option><option value="amber">Amber</option><option value="green">Healthy</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
-          <div id="all-orders"></div><div id="healthy-collapse" class="healthy-collapse"></div>
+        <section class="section all-section" id="all-active-orders-section" tabindex="-1"><div class="section-heading"><div><div class="eyebrow">STEP 05 / ACTIONABLE WORK</div><h2>Attention queue <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
+          <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
+          <div id="all-orders"></div>
         </section>
         <section class="section parked-section"><button class="disclosure" id="parked-toggle" aria-expanded="false"><span><span class="parked-icon">Ⅱ</span> Parked orders <strong id="parked-counter">0</strong><span id="parked-review-label" class="parked-alert"></span></span><span id="parked-caret">Show +</span></button><div id="parked-list" hidden></div></section>
       </div>
@@ -75,6 +111,18 @@
         <section class="section"><div class="section-heading"><div><div class="eyebrow">RECORDED STATUS CHANGES</div><h2>Time per stage</h2></div></div><div id="stage-times"></div><p class="hint">Measured only for stages fully observed between syncs on finished orders. New installations need time to collect reliable stage history.</p></section>
         <section class="section"><div class="section-heading"><div><div class="eyebrow">CLOSED WORK</div><h2>Finished orders</h2></div></div><div id="finished-orders"></div></section>
       </div>
+      <div id="ontrack-panel" hidden>
+        <section class="section ontrack-section" aria-label="On-track custom orders">
+          <div class="section-heading"><div><div class="eyebrow">CUSTOM ORDERS / MONITORING</div><h2>On-track orders <span class="heading-counter" id="ontrack-count">0</span></h2></div><span class="section-subtle">Healthy active orders</span></div>
+          <p class="hint">Green means the dashboard detects no current warning, not that the order is complete. Continue monitoring future milestones and replies.</p>
+          <div class="filters"><label class="search-box"><span>⌕</span><input type="search" id="ontrack-search" placeholder="Search green orders" aria-label="Search on-track orders"></label>
+            <label><span>Waiting on</span><select id="ontrack-waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label>
+            <label><span>Sort</span><select id="ontrack-sort"><option value="due">Next due</option><option value="name">Name</option><option value="wait">Longest waiting</option></select></label>
+          </div>
+          <div id="ontrack-orders"></div>
+        </section>
+      </div>
+      </section>
       <footer>Built for Norse Foundry · Manila calendar days · Data stays in private Firebase Firestore · No emails or ClickUp changes are sent by this board.</footer>
     </main>
   </div>
