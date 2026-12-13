@@ -1,0 +1,264 @@
+(function () {
+  'use strict';
+  const state = {board:null, stage:'', healthyOpen:false, parkedOpen:false, tab:'today'};
+  const byId = function (id) { return document.getElementById(id); };
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const healthRank = {red:0,amber:1,green:2,parked:3};
+  const esc = function (val) {
+    return String(val == null ? '' : val).replace(/[&<>"']/g,function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  };
+  const txt = function (id, value) { const node=byId(id); if (node) node.textContent=String(value); };
+  function link(o) {
+    const u = /^https:\/\/app\.clickup\.com\//.test(String(o.url || '')) ? o.url : '';
+    return u ? '<a class="order-title" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(o.name)+'</a>' : '<strong>'+esc(o.name)+'</strong>';
+  }
+  function fmtDay(day) {
+    if (!day) return 'Not set';
+    const x=String(day).slice(0,10).split('-');
+    if (x.length!==3) return String(day);
+    const mon=months[Number(x[1])-1];
+    return (mon || '')+' '+Number(x[2])+(x[0]!==String(new Date().getFullYear())?', '+x[0]:'');
+  }
+  function manilaDayNow() {
+    return new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',weekday:'short',month:'long',day:'numeric',year:'numeric'}).format(new Date());
+  }
+  function syncTime(iso) {
+    if (!iso) return 'Never synced';
+    const date=new Date(iso);
+    if (isNaN(date.getTime())) return 'Not available';
+    return new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(date)+' (Manila)';
+  }
+  function flagHtml(o) {
+    if (!o.flags || !o.flags.length) return '<span class="flag green">No flags</span>';
+    return o.flags.map(function (f) {
+      return '<span class="flag '+(f.severity==='red'?'red':'amber')+'" title="'+esc(f.id)+'">'+esc(f.reason)+'</span>';
+    }).join('');
+  }
+  function dots(o) {return '<span class="health-dot '+esc(o.health||'green')+'" aria-label="'+esc(o.health)+'"></span>';}
+  function waitText(o) {
+    return o.days_waiting == null ? 'Not tracked' : String(o.days_waiting)+'d waiting';
+  }
+  function client(o) {return o.company || o.customer_name || 'Client not recorded';}
+  function dueBox(o) {
+    const overdue = o.flags && o.flags.some(function (f) {return f.id==='H1';});
+    return '<div class="due-box '+(overdue?'over':'')+'">DUE<strong>'+esc(fmtDay(o.due_date))+'</strong></div>';
+  }
+  function tinyOrder(o) {
+    return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
+      '<div class="order-sub">'+esc(client(o))+' · '+esc(o.status)+' · Waiting on '+esc(o.waiting_on||'not set')+'</div>'+
+      '<div class="badges">'+flagHtml(o)+'</div></div>'+dueBox(o)+'</article>';
+  }
+  function empty(title, detail) {
+    return '<div class="empty"><strong>'+esc(title)+'</strong>'+esc(detail||'')+'</div>';
+  }
+  function setNotice(message, type) {
+    const el=byId('notice');
+    if (!message) { el.hidden=true; el.textContent=''; return; }
+    el.hidden=false;el.className='notice'+(type==='error'?' error':'');el.textContent=message;
+  }
+  function updateHeader(meta) {
+    const dot=byId('sync-dot');
+    const stale = !meta.last_sync || (Date.now() - new Date(meta.last_sync).getTime()) > (Number(meta.stale_hours)||2)*3600000;
+    dot.className='sync-dot'+(meta.latest_result==='error'?' error':stale?' warning':'');
+    txt('sync-state',meta.latest_result==='error'?'Sync error':stale?'Sync needs attention':'Synced');
+    txt('sync-time',meta.last_sync?'Last synced '+syncTime(meta.last_sync):'Awaiting first sync');
+    if (meta.latest_error) setNotice('The latest sync failed: '+meta.latest_error+'. Showing the last good snapshot.','error');
+    else if (stale) setNotice(meta.last_sync?'This snapshot is older than '+meta.stale_hours+' hours. Check GitHub Actions for a fresh ClickUp sync.':'No ClickUp snapshot yet. Run the read-only Sync ClickUp workflow in GitHub Actions after approval.');
+    else setNotice('');
+  }
+  function stageOrders(list) {return state.stage ? list.filter(function (o) {return o.stage===state.stage;}) : list;}
+  function drawPipeline() {
+    const items=state.board.pipeline;
+    byId('pipeline').innerHTML=items.map(function (p) {
+      return '<button type="button" data-stage="'+esc(p.stage)+'" class="stage-chip '+(state.stage===p.stage?'selected':'')+'" aria-pressed="'+(state.stage===p.stage)+'">'+
+        '<span class="stage-title">'+esc(p.stage)+'</span><span class="stage-main">'+p.total+'</span><span class="stage-meta">'+
+        (p.red?'<strong class="stage-red">'+p.red+' red</strong>':'0 red')+' · '+
+        (p.amber?'<strong class="stage-amber">'+p.amber+' amber</strong>':'0 amber')+'</span></button>';
+    }).join('');
+    byId('clear-stage').hidden=!state.stage;
+    byId('pipeline').querySelectorAll('[data-stage]').forEach(function (el) {
+      el.addEventListener('click',function () {
+        state.stage=state.stage===this.dataset.stage?'':this.dataset.stage;
+        renderToday();
+      });
+    });
+  }
+  function drawMyMove() {
+    const rows=stageOrders(state.board.my_move);
+    txt('my-move-count',rows.length);
+    byId('my-move').innerHTML=rows.length?rows.map(tinyOrder).join(''):
+      empty('Your queue is clear','Nothing needing your move in this view.');
+  }
+  function copyText(value) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value);
+    return new Promise(function (resolve,reject) {
+      const area=document.createElement('textarea'); area.value=value; area.style.position='fixed';
+      area.style.left='-9999px';document.body.appendChild(area);area.select();
+      try { if (!document.execCommand('copy')) throw new Error('Copy not supported');resolve(); }
+      catch(e) {reject(e);} finally {area.remove();}
+    });
+  }
+  function copyChase(name, button) {
+    const group=state.board.chase.find(function (g) {return g.name===name;});
+    if (!group) return;
+    const rows=stageOrders(group.orders);
+    const lines=['Follow-up for '+name,''];
+    rows.forEach(function (o,i) {
+      lines.push((i+1)+'. '+o.name+' | '+o.status+' | '+waitText(o)+
+        (o.due_date?' | due '+fmtDay(o.due_date):' | due date not set'));
+      const reasons=(o.flags||[]).map(function (f) {return f.reason;});
+      lines.push('   Pending: '+(reasons.length?reasons.join('; '):'Waiting on '+name));
+      lines.push('   '+o.url);
+    });
+    copyText(lines.join('\n')).then(function () {
+      button.textContent='Copied ✓';setTimeout(function(){button.textContent='Copy list';},2000);
+    }).catch(function () {setNotice('Clipboard access is unavailable in this browser. Try a current HTTPS browser.','error');});
+  }
+  function drawChase() {
+    const groups=state.board.chase.map(function (g) {return {name:g.name,orders:stageOrders(g.orders)};})
+      .filter(function (g) {return g.orders.length;});
+    byId('chase').innerHTML=groups.length?groups.map(function (g) {
+      return '<div class="chase-group"><div class="chase-head"><div class="chase-name">'+esc(g.name)+
+        '<span class="count-pill">'+g.orders.length+'</span></div><button class="copy-button" data-copy="'+esc(g.name)+'">Copy list</button></div>'+
+        g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div>';}).join('')+'</div>';
+    }).join(''):empty('No follow-ups here','Nothing waiting on others in this view.');
+    byId('chase').querySelectorAll('[data-copy]').forEach(function (b) {
+      b.addEventListener('click',function () {copyChase(this.dataset.copy,this);});
+    });
+  }
+  function sortedOrders(orders) {
+    const sort=byId('sort-select').value;
+    return orders.slice().sort(function (a,b) {
+      if (sort==='name') return a.name.localeCompare(b.name);
+      if (sort==='wait') return (b.days_waiting||0)-(a.days_waiting||0)||a.name.localeCompare(b.name);
+      if (sort==='due') return (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31');
+      return (healthRank[a.health]-healthRank[b.health]) ||
+        (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31');
+    });
+  }
+  function filteredOrders() {
+    const query=byId('search').value.trim().toLowerCase();
+    const health=byId('health-filter').value;
+    const who=byId('waiting-filter').value;
+    return sortedOrders(stageOrders(state.board.orders).filter(function (o) {
+      if (health!=='all' && o.health!==health) return false;
+      if (who==='blank' && o.waiting_on) return false;
+      if (who!=='all' && who!=='blank' && o.waiting_on!==who) return false;
+      if (query && [o.name,o.company,o.customer_name,o.status,o.order_no].join(' ').toLowerCase().indexOf(query)<0) return false;
+      return true;
+    }));
+  }
+  function tableOrder(o) {
+    return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td><td class="order-cell">'+link(o)+
+      '<div class="cell-secondary">'+esc(client(o))+'</div></td><td>'+esc(o.status)+'</td><td>'+esc(o.waiting_on||'Not set')+'</td>'+
+      '<td>'+esc(waitText(o))+(o.status_since_source==='estimate'?' <span title="Estimated from date updated">~</span>':'')+'</td><td>'+esc(fmtDay(o.due_date))+'</td>'+
+      '<td>'+esc(fmtDay(o.production_eta))+'</td><td>'+esc(o.payment_status||'Not set')+'</td><td class="small-flags">'+flagHtml(o)+'</td></tr>';
+  }
+  function mobileOrder(o) {
+    return '<article class="mobile-order-card"><div class="mobile-top">'+dots(o)+'<div>'+link(o)+'<div class="order-sub">'+esc(client(o))+'</div></div></div>'+
+      '<div class="mobile-meta"><span>'+esc(o.status)+'</span><span>Waiting: '+esc(o.waiting_on||'Not set')+'</span><span>'+esc(waitText(o))+'</span><span>Due: '+esc(fmtDay(o.due_date))+'</span></div>'+
+      '<div class="badges">'+flagHtml(o)+'</div></article>';
+  }
+  function renderTable(orders) {
+    if (!orders.length) return empty('Nothing matches','Try clearing a filter or searching for a different name.');
+    return '<div class="table-wrap desktop-table"><table><thead><tr><th>Health</th><th>Order / client</th><th>Status</th><th>Waiting on</th><th>Days</th><th>Due</th><th>Prod. ETA</th><th>Payment</th><th>Flags</th></tr></thead><tbody>'+
+      orders.map(tableOrder).join('')+'</tbody></table></div><div class="mobile-order">'+orders.map(mobileOrder).join('')+'</div>';
+  }
+  function drawAll() {
+    const rows=filteredOrders();txt('order-count',rows.length);
+    const defaultCollapse=byId('health-filter').value==='all' && !state.healthyOpen;
+    const shown=defaultCollapse?rows.filter(function(o){return o.health!=='green';}):rows;
+    const hidden=rows.length-shown.length;
+    byId('all-orders').innerHTML=shown.length?renderTable(shown):
+      (hidden ? empty('Everything here is healthy','Green orders are collapsed below.') : renderTable(shown));
+    const collapse=byId('healthy-collapse');
+    if (hidden) {
+      collapse.innerHTML='<button class="secondary-toggle" id="healthy-button">Show '+hidden+' healthy orders +</button>';
+      byId('healthy-button').addEventListener('click',function(){state.healthyOpen=true;drawAll();});
+    } else if (state.healthyOpen && byId('health-filter').value==='all' && rows.some(function (o) {return o.health==='green';})) {
+      collapse.innerHTML='<button class="secondary-toggle" id="healthy-button">Collapse healthy orders −</button>';
+      byId('healthy-button').addEventListener('click',function(){state.healthyOpen=false;drawAll();});
+    } else collapse.innerHTML='';
+  }
+  function drawParked() {
+    const list=state.board.parked;
+    txt('parked-counter',list.length);
+    const reviewCount=state.board.counts.parked_overdue||0;txt('parked-review-label',reviewCount ? ' · '+reviewCount+' overdue review'+(reviewCount===1?'':'s') : '');
+    byId('parked-list').innerHTML=list.length?list.map(tinyOrder).join(''):
+      empty('No orders parked','There are no paused orders in this list.');
+    byId('parked-list').hidden=!state.parkedOpen;
+    byId('parked-toggle').setAttribute('aria-expanded',String(state.parkedOpen));
+    txt('parked-caret',state.parkedOpen?'Hide −':'Show +');
+  }
+  function renderToday() {if(!state.board)return;drawPipeline();drawMyMove();drawChase();drawAll();drawParked();}
+  function drawHistory() {
+    if (!state.board) return;
+    const history=state.board.history;
+    const period=byId('history-period').value;
+    const out=history.outcomes[period];
+    const fields=[['Orders opened',out.opened],['Reached sample or later',out.reached_sample],
+      ['Inquiry to order',out.conversion_pct===null?'N/A':out.conversion_pct+'%'],['Delivered / complete',out.delivered_or_complete],
+      ['Abandoned',out.abandoned],['Cancelled',out.cancelled]];
+    byId('history-kpis').innerHTML=fields.map(function (entry) {
+      return '<div class="history-card"><span>'+esc(entry[0])+'</span><strong>'+esc(entry[1])+'</strong></div>';
+    }).join('');
+    const sampled=history.stage_times.filter(function (m) {return m.samples>0;});
+    const max=Math.max(1,...sampled.map(function (m) {return m.median_days;}));
+    byId('stage-times').innerHTML=sampled.length?history.stage_times.map(function(m) {
+      return '<div class="stage-progress"><strong>'+esc(m.stage)+'</strong><div class="bar-track"><div class="bar-fill" style="width:'+
+        (m.median_days===null?0:Math.max(1,Math.min(100,100*m.median_days/max)))+'%"></div></div><span class="value">'+
+        (m.median_days===null?'Collecting data':m.median_days+'d median · '+m.samples+' observed')+'</span></div>';
+    }).join(''):empty('Building stage history','Stage durations appear once the board has observed real transitions through to finished orders.');
+    const finished=history.finished;
+    byId('finished-orders').innerHTML=finished.length?'<div class="table-wrap"><table><thead><tr><th>Order</th><th>Client</th><th>Final status</th><th>Created</th><th>Closed</th><th>Total days</th></tr></thead><tbody>'+
+      finished.map(function(o){return '<tr><td class="order-cell">'+link(o)+'</td><td>'+esc(o.company||o.customer_name||'Not set')+'</td><td>'+esc(o.status)+'</td><td>'+esc(fmtDay(o.created))+'</td><td>'+esc(fmtDay(o.closed))+'</td><td>'+(o.total_days==null?'Unknown':esc(o.total_days))+'</td></tr>';}).join('')+
+      '</tbody></table></div>':empty('No completed orders in this snapshot','Finished orders appear after the first ClickUp sync.');
+  }
+  function render() {
+    if (!state.board) return;
+    const board=state.board;
+    updateHeader(board.meta);
+    txt('count-red',board.counts.red);txt('count-amber',board.counts.amber);
+    txt('count-green',board.counts.green);txt('count-active',board.counts.active);
+    txt('count-parked',board.counts.parked);txt('today-date',manilaDayNow());
+    renderToday();drawHistory();
+  }
+  function loadBoard() {
+    window.boardBridge.getBoard().then(function(data){ state.board=data;render();setNotice('',null); })
+      .catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
+  }
+  function syncBoard() {
+    const button=byId('sync-btn'); button.disabled=true;button.classList.add('syncing');
+    txt('sync-state','Refreshing snapshot');
+    window.boardBridge.getBoard().then(function(data){
+      state.board=data;render();setNotice('',null);
+    }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
+      .finally(function(){button.disabled=false;button.classList.remove('syncing');});
+  }
+  function selectTab(tab) {
+    state.tab=tab;
+    byId('today-panel').hidden=tab!=='today';byId('history-panel').hidden=tab!=='history';
+    document.querySelectorAll('.tab').forEach(function(button){
+      const active=button.dataset.tab===tab;
+      button.classList.toggle('active',active);
+      if (active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    });
+  }
+  function boot() {
+    txt('today-date',manilaDayNow());
+    byId('sync-btn').addEventListener('click',syncBoard);
+    byId('clear-stage').addEventListener('click',function () {state.stage='';renderToday();});
+    byId('parked-toggle').addEventListener('click',function () {state.parkedOpen=!state.parkedOpen;drawParked();});
+    ['search','health-filter','waiting-filter','sort-select'].forEach(function(id){
+      byId(id).addEventListener(id==='search'?'input':'change',drawAll);
+    });
+    byId('history-period').addEventListener('change',drawHistory);
+    document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){selectTab(this.dataset.tab);});});
+    window.addEventListener('board-auth-ready', loadBoard);
+    loadBoard();
+    window.setInterval(function(){if(!document.hidden)loadBoard();},300000);
+  }
+  if (document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+}());
