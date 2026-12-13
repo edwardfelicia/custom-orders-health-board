@@ -180,3 +180,50 @@ html[data-theme="dark"] .auth-card p{color:#b5c6dc}
 html[data-theme="dark"] .auth-card h2{color:#f1f5fd}
 html[data-theme="dark"] .auth-card .brand-mark{color:#edf5ff}
 html[data-theme="dark"] :is(.overview-disclosure,.action-group,.focus-section){scrollbar-color:#566c86 #182537}
+
+
+/* Readability audit: new Roadmap cards and older custom/closeout labels inherited
+ * light-mode hardcoded dark text. Keep a minimum high-contrast foreground on
+ * dark surfaces. This changes only color, never data or priority semantics. */
+html[data-theme="dark"] .workspace-panel a:any-link,
+html[data-theme="dark"] .pomo-widget a:any-link{
+  color:#b9ddff;
+  text-decoration-color:#8bbced;
+}
+html[data-theme="dark"] .workspace-panel a:hover,
+html[data-theme="dark"] .pomo-widget a:hover{color:#e0f0ff}
+html[data-theme="dark"] :is(
+  .roadmap-product-head strong,.roadmap-product summary,.roadmap-period,
+  .roadmap-simple-item,.roadmap-review-box strong,
+  .disclosure strong,.due-box strong,.copy-claude-note strong,
+  .trends-source strong,.trends-metric strong,
+  .overview-stream-heading h3,.action-group h3
+){color:#edf4ff}
+html[data-theme="dark"] :is(
+  .roadmap-product-meta,.roadmap-progress-caption,.roadmap-task small,
+  .roadmap-simple-item small,.roadmap-empty,.roadmap-review-box p,
+  .parked-icon,#parked-caret,.legacy-stage,.stage-progress .value
+){color:#bed0e8}
+html[data-theme="dark"] :is(
+  .parked-alert,.issue-type
+){color:#ffd18b}
+html[data-theme="dark"] .overview-disclosure>summary:after{color:#bdcee4}
+html[data-theme="dark"] .roadmap-review-box .button{
+  color:#f1f7ff;
+  background:#2a4a6c;
+  border:1px solid #7194ba;
+}
+html[data-theme="dark"] .roadmap-review-box .button:hover{
+  background:#365a80;
+  border-color:#9ec2e8;
+}
+html[data-theme="dark"] .roadmap-review-box .button:focus-visible{
+  outline:3px solid #e2b85a;
+  outline-offset:3px;
+}
+html[data-theme="dark"] .trends-table tr.is-selected{
+  background:#29435d;
+}
+html[data-theme="dark"] .trends-table tr.is-selected td{
+  color:#edf4ff;
+}
