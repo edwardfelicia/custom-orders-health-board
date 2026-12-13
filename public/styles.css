@@ -20,6 +20,8 @@ button{cursor:pointer}
 .topbar .eyebrow{color:#a5b7d3}
 .sync-meta{text-align:right;font-size:12px;color:#e5ebf6;min-width:144px}
 .sync-meta small{display:block;margin-top:4px;color:#9cacbf;font-size:11px}
+.sync-action a{color:#bedcff;text-decoration:underline;text-underline-offset:2px}
+.sync-action a:hover,.sync-action a:focus-visible{color:#ffffff}
 .sync-dot{display:inline-block;width:7px;height:7px;background:#75c9a7;border-radius:50%;margin-right:7px;box-shadow:0 0 0 3px rgba(113,201,168,.12)}
 .sync-dot.warning{background:#f1bc6d;box-shadow:0 0 0 3px rgba(241,188,109,.12)}
 .sync-dot.error{background:#f47985;box-shadow:0 0 0 3px rgba(244,121,133,.12)}
