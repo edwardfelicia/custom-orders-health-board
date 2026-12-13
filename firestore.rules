@@ -86,37 +86,6 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if owns(userId);
     }
-    // Only manually linked Gmail thread IDs, category and action are saved.
-    // Never persist OAuth tokens, email bodies, headers, contacts or subjects.
-    match /privateUsers/{userId}/gmailLinks/{linkId} {
-      allow get, list: if owns(userId);
-      allow create, update: if owns(userId)
-        && linkId.matches('^[A-Za-z0-9_-]{1,90}:[A-Za-z0-9_-]{8,100}$')
-        && request.resource.data.keys().hasOnly([
-          'taskId','threadId','url','category','action','updatedAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'taskId','threadId','url','category','action','updatedAt'
-        ])
-        && request.resource.data.taskId is string
-        && request.resource.data.threadId is string
-        && request.resource.data.taskId.matches('^[A-Za-z0-9_-]{1,90}$')
-        && request.resource.data.threadId.matches('^[A-Za-z0-9_-]{8,100}$')
-        && linkId == request.resource.data.taskId + ':' + request.resource.data.threadId
-        && request.resource.data.url is string
-        && request.resource.data.url.size() <= 300
-        && request.resource.data.url.matches(
-          '^https://mail[.]google[.]com/mail/u/0/#all/[A-Za-z0-9_-]{8,100}$'
-        )
-        && request.resource.data.category in [
-          'client','billing','artwork','shipping','other'
-        ]
-        && request.resource.data.action in [
-          'review','reply','waiting','reference'
-        ]
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if owns(userId);
-    }
     match /privateUsers/{userId}/focus/current {
       allow get: if owns(userId);
       allow list, delete: if false;

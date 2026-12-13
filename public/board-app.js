@@ -1237,7 +1237,6 @@
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
     drawOverview();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();drawRoadmap();
-    window.NFGmailMap?.setOrders([...(board.orders||[]),...(board.closeout||[]),...(board.parked||[])]);
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -1330,9 +1329,9 @@
     scrollToPanel('guild-ontrack-panel');
   }
   function selectTab(tab) {
-    if(!['today','history','ontrack','gmail'].includes(tab))tab='today';
+    if(!['today','history','ontrack'].includes(tab))tab='today';
     state.tab=tab;
-    for(const name of ['today','history','ontrack','gmail'])byId(name+'-panel').hidden=name!==tab;
+    for(const name of ['today','history','ontrack'])byId(name+'-panel').hidden=name!==tab;
     document.querySelectorAll('[data-custom-tab]').forEach(function(button){
       const active=button.dataset.customTab===tab;
       button.classList.toggle('active',active);

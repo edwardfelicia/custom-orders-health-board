@@ -36,7 +36,9 @@ test('Order handoff requires sources and holds writes and messages',()=>{
 });
 test('Dashboard does not fabricate a Gmail subject',()=>{
   const text=prompts.order(sample);
-  assert.match(text,/Not linked in the board/);
+  assert.match(text,/board stores no Gmail links/);
+   assert.match(text,/Within THIS chat/);
+   assert.match(text,/authorized Gmail connector\/search/);
   assert.doesNotMatch(text,/Email thread: ".*"/);
 });
 test('Delivered prompt asks for closeout, not a false overdue claim',()=>{

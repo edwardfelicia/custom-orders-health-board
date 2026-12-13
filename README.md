@@ -154,7 +154,7 @@ Five dashboard views are available: **Overview** plus four independently scored 
 - Green is a current health assessment, not a promise that the task is complete.
 - All sync, security and ClickUp changes remain read-only, and the source of truth is ClickUp.
 
-The future **Product Roadmap**, expanded five-workstream Overview, next-follow-up management, weekly trends and **Gmail thread mapping** remain proposals; see [Future development plan](docs/NEXT_PHASES.md). No Product Roadmap or Gmail source has been connected. Ad Hoc Tasks and Improvement Initiatives are now included in the scheduled read-only sync.
+Earlier roadmap/Overview milestones are implemented; Gmail mapping has been removed in favor of AI chat-based source investigation; see [Future development plan](docs/NEXT_PHASES.md). No Product Roadmap or Gmail source has been connected. Ad Hoc Tasks and Improvement Initiatives are now included in the scheduled read-only sync.
 
 ## Temporary Reviewed checkbox
 
@@ -253,39 +253,11 @@ A separate authorization and approval of source/destination and distribution
 are required before any Google Sheet update or digest automation. See
 docs/NEXT_PHASES.md.
 
-## Phase 4: Gmail pointers in Custom Orders
+## Email investigation through Copy prompt
 
-Open **Custom Orders > Gmail links**. Choose a visible order, paste its exact
-Gmail thread link or API ID, assign a category and manually select Needs review,
-Reply needed, Waiting, or Informational. The app stores only task/thread pointers
-and user-entered action status in Firebase under the approved user's private
-collection. Unlinking does not delete anything in Gmail.
+The dashboard has no Gmail linking, Gmail OAuth, mailbox scan, thread database, or CSV thread importer. For a Custom Order, **Copy prompt** gives the selected task URL and snapshot evidence, and instructs the AI in the **same authorized ChatGPT or Claude conversation** to inspect the ClickUp task and use that conversation's authorized Gmail integration to search for matching order correspondence. It verifies candidate threads by order/reference, participants, and actual messages, including sent versus scheduled status. A pasted prompt does not itself grant mailbox access; if Gmail or ClickUp is inaccessible, the assistant must report that limitation and request the relevant source, not invent evidence.
 
-**Gmail metadata lookup paused:** Google denied the optional restricted Gmail
-API scope, so Connect Gmail and Check metadata have been removed from the UI.
-The existing private task-thread link records, bulk importer, and Open Gmail
-links remain intact. No extra Gmail OAuth permission is requested. Use Copy
-prompt for case-by-case investigation with authorized source access.
-
-No automatic subject matching, scheduled sends, ClickUp writes, decision
-approvals, mailbox scans or messages to Drew are implemented here.
-
-## Gmail seed CSV import
-
-Use **Custom Orders → Gmail links → Import verified Gmail matches** to link
-already-matched work conversations in one operation. The upload is validated
-entirely in the signed-in browser: exactly five columns
-`taskId,threadId,url,category,action`, a canonical Gmail thread URL, a
-ClickUp task visible in the current board, and an allowed category.
-All imported actions must be `reference`; the importer deliberately does
-not infer that a response or a ClickUp update is due. It skips already-linked
-records instead of overwriting personal classifications. The user previews
-counts and explicitly clicks Import before any Firebase write. Neither
-Gmail nor ClickUp are modified, and the CSV is never committed to GitHub.
-
-One-time discovery scans done through ChatGPT's authorized Gmail and ClickUp
-connectors are separate from the browser's Gmail OAuth metadata permission.
-The dashboard itself still does not scan all mailbox messages automatically.
+No email messages, ClickUp edits, or other external changes are sent automatically. Historic Gmail links previously stored in private Firestore are no longer exposed by the application; removing the client and rules does not erase existing Firestore records. An approved database cleanup would be required to delete them.
 
 ## Device-local workspace navigation
 

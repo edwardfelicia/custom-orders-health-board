@@ -15,7 +15,6 @@ export function createCloudGateway(db,viewer) {
   function reviewCol(){return collection(db,'privateUsers',uid(),'reviews');}
   function focusDoc(){return doc(db,'privateUsers',uid(),'focus','current');}
   function sessionCol(){return collection(db,'privateUsers',uid(),'sessions');}
-  function gmailCol(){return collection(db,'privateUsers',uid(),'gmailLinks');}
   function id(kind,task){const raw=String(kind)+':'+String(task);
     if(!/^(custom|guild|roadmap|improvements|adhoc|mold):[A-Za-z0-9_-]{1,90}$/.test(raw))
       throw new Error('Invalid task reference');
@@ -25,30 +24,6 @@ export function createCloudGateway(db,viewer) {
     const out={};
     snapshot.forEach(x=>{if(x.exists())out[x.id]=x.data()});
     return out;
-  }
-  function subscribeGmailLinks(onData,onError){
-    return onSnapshot(gmailCol(),snapshot=>onData(mapDocs(snapshot),snapshot.metadata.fromCache),
-      onError);
-  }
-  function linkRecord(value){
-    const core=window.NFGmailCore;
-    if(!core||!core.validRecord(value))throw new Error('Invalid Gmail link or task reference');
-    return value;
-  }
-  function saveGmailLink(value){
-    const v=linkRecord(value);
-    return setDoc(doc(gmailCol(),window.NFGmailCore.threadKey(v)),{
-      taskId:v.taskId,threadId:v.threadId,url:v.url,
-      category:v.category,action:v.action,updatedAt:serverTimestamp()
-    });
-  }
-  function deleteGmailLink(taskId,threadId){
-    const core=window.NFGmailCore;
-    const record={taskId,threadId,
-      url:core.canonical(threadId,'questmaster@norsefoundry.com'),
-      category:'other',action:'reference'};
-    if(!core.validRecord(record))throw new Error('Invalid Gmail link reference');
-    return deleteDoc(doc(gmailCol(),core.threadKey(record)));
   }
   async function readPersonal(){
     const [prefs,actions,reviews]=await Promise.all([
@@ -135,6 +110,5 @@ export function createCloudGateway(db,viewer) {
     });
   }
   return{readPersonal,subscribePersonal,savePreferences,saveAction,saveReview,
-    subscribeGmailLinks,saveGmailLink,deleteGmailLink,
     clearReviews,subscribeFocus,subscribeSessions,commandFocus};
 }

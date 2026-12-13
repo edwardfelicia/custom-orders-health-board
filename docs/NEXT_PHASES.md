@@ -1,6 +1,6 @@
 # NF Operations Health Board | Current delivery and future development plan
 
-Updated: 2026-12-14. The currently authorized workstreams are The Guild, Custom Orders, Product Roadmap, Improvement Initiatives and Ad Hoc Tasks. The portfolio Overview, personal cloud/action state, Focus Companion and Product Roadmap launch triage are implemented. Phase 3 weekly health trends are implemented in code and subject to deployment verification. The Drew executive view and digests, plus Gmail mapping, remain future phases. ClickUp integration remains read-only.
+Updated: 2026-12-14. The currently authorized workstreams are The Guild, Custom Orders, Product Roadmap, Improvement Initiatives and Ad Hoc Tasks. The portfolio Overview, personal cloud/action state, Focus Companion and Product Roadmap launch triage are implemented. Phase 3 weekly health trends are implemented in code and subject to deployment verification. The Drew executive view and digests remain future phases. Gmail mapping has been removed in favor of chat-based source investigation. ClickUp integration remains read-only.
 
 ## Implemented workstreams
 
@@ -46,7 +46,7 @@ These two task lists have the same verified ClickUp workflow (To do, In progress
 - **Green**: no current warnings under the implemented rules; not a completion statement.
 - **Complete**: excluded from the active attention/on-track queues and counted separately.
 - Due-date alerts mean a **ClickUp action checkpoint**, not proof that a shipment, automation ROI or external production commitment was missed.
-- Health is derived from metadata only. The board **cannot confirm whether a follow-up was scheduled, sent or answered** without checking the underlying task or a future explicitly authorized Gmail link.
+- Health is derived from metadata only. The board **cannot confirm whether a follow-up was scheduled, sent or answered** without checking the underlying task and relevant correspondence using authorized AI chat source access.
 - Copy prompts require inspection of comments, threaded replies and supporting evidence, with proposed updates and no writes until approved.
 
 All ClickUp fetches are read-only GET. No task descriptions, comments, attachments, emails or customer records are saved to the GitHub repository.
@@ -160,42 +160,13 @@ The attached December 13 development update is treated as a record of previously
 
 Inspect the current list before applying any future status/field changes: consolidate legacy statuses if authorized; add/verify `Issue` status, `Delivered On` date, `Issue Type` dropdown and `Sample Paid` option. The app currently surfaces available setup warnings. Do not claim these ClickUp changes were made merely because the board supports them.
 
-## Phase 4: Gmail thread map for Custom Orders (manual links live; metadata paused)
+## Custom Orders correspondence investigation (Copy prompt; no Gmail mapping)
 
-### Goal
-Display which **verified Gmail conversations** belong to each ClickUp custom order, including whether a response is required, without turning every email into a new task or accidentally showing unrelated correspondence.
+The former Phase 4 Gmail-link interface, manual thread map, CSV importer, local browser assets, and client Firestore Gmail-link writes have been removed at the user's request. The Health Board does not access or map mail. Previous Gmail metadata OAuth integration remains discontinued.
 
-### Permission and access boundary
-- The optional Gmail metadata lookup was denied by Google. Connect Gmail and Check metadata have been removed from the UI, and no additional Gmail OAuth permission is requested. Existing private thread links, CSV importing, Open Gmail navigation and Copy prompt remain available.
-- Prefer least-privilege per-account OAuth/connected Gmail access. Do not copy credentials or service-account JSON into GitHub.
-- No public repositories, static site assets or logs should include email bodies, private email addresses or sensitive attachments.
-- Use approved backend and Firestore access rules, never frontend secrets. Only store the minimum verified metadata necessary; evaluate retention/TTL.
+**Current workflow:** Select a Custom Order and use **Copy prompt** in an appropriately authorized ChatGPT or Claude chat. The prompt provides the exact ClickUp task URL and health snapshot, and guides the assistant to open that task, derive verified order/customer/PO identifiers, search Gmail *using that chat's own authorized Gmail access*, inspect all relevant conversations and message timestamps, compare them to ClickUp and the Playbook, and recommend evidence-based next actions. The assistant must identify ambiguous matches, distinguish scheduled/draft from actually sent messages, and disclose inaccessible sources. Copying a prompt never grants access itself. No automatic Gmail/ClickUp writes or messages are authorized.
 
-### Mapping / matching rules
-1. First use an **explicit order-to-Gmail thread link** entered by the user or documented in an authorized ClickUp task. Store stable Gmail thread ID and account binding, plus a display link.
-2. Candidates may be suggested by known order number, purchase-order reference, reply/thread ID, subject and confirmed participants.
-3. For ambiguous/weak matches, show **Needs verification**; never auto-link by similar subject or company alone.
-4. Support several Gmail threads for one order (client, billing, artwork, shipping) and one thread referencing multiple orders; require the user to verify each link.
-5. Keep thread ownership and visibility scoped to the authorized Gmail account. No mailbox-wide scan by default.
-
-### Proposed Custom Order UI
-- Order details panel: **Email threads** (Client, Billing, Artwork, Shipping), each showing verified subject, latest activity date, last sender role, last sent/received time, reply needed flag and an **Open in Gmail** link.
-- Distinguish **scheduled/draft**, **sent**, and **replied**. A scheduled send must not count as delivered or resolved until sent is verified.
-- Indicators: waiting for client response, my reply needed, pending approved follow-up and thread last active date. These are *action-state* labels, not proof of operational risk by themselves.
-- Copy prompt can pass verified thread links and ask Claude to check the full thread only when that connector/project has explicit authorization; never invent the contents.
-- No automatic sending, archiving, marking read, labeling, or altering ClickUp without explicit user approval.
-
-### Suggested phased rollout
-G1. **Implemented:** User-selected task and user-provided Gmail thread link, private cloud persistence, category, manual action status, many-to-many mapping, explicit unlink and direct Gmail navigation.
-G2. **Paused:** The optional on-demand Gmail metadata access was blocked by Google, so its authorization and check controls are no longer part of the active app. Revisit only with appropriate approval; do not bypass company restrictions.
-G3. **Not implemented:** Suggested candidate matching and human review. Optional scheduled-send state only if the selected Gmail source supports it reliably.
-G4. **Not implemented:** Thread-aware follow-ups with a distinct user action due field, with auditable evidence and manual override.
-G5. End-to-end tests: ambiguous matches never auto-link; scheduled emails do not falsely count as sent; stale sync is apparent; other users' mail cannot appear.
-
-**Current account/privacy boundary:** Only the existing approved company Firebase Google account may save private task-thread links under privateUsers/{uid}/gmailLinks. The dashboard now requests no Gmail mailbox permission and never reads message headers, scans Gmail, sends mail or changes ClickUp. Linked conversations open directly in Gmail for manual review.
-
-**Decisions needed before broader intelligence:** confirm company approval for restricted Gmail metadata OAuth. Further source/account authorization is required before inbox searching, broader reads, scheduled monitoring, or digest delivery.
-
+**Data retirement:** The old `privateUsers/{uid}/gmailLinks` Firestore rule and client functionality are removed, so historic documents are not accessible through this app. This source-code change alone does not delete existing private Firestore documents; cleanup requires separately authorized privileged deletion after a retention review.
 
 ## Product Roadmap launch triage (implementation before Phase 3, Dec 14)
 
