@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./dark-mode.css">
   <link rel="stylesheet" href="./focus-companion.css">
   <link rel="stylesheet" href="./roadmap.css">
+  <link rel="stylesheet" href="./trends.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -78,6 +79,40 @@
           <details class="overview-disclosure" id="overview-breakdown-details">
             <summary>Workstream health <span class="disclosure-caption">Compare the five pipelines</span></summary>
             <div class="overview-disclosure-body"><div id="overview-sources" class="overview-sources" aria-label="Per-workstream health breakdown"></div></div>
+          </details>
+
+          <details class="overview-disclosure" id="overview-trends-details">
+            <summary>Weekly health trends <span class="disclosure-caption">Observed changes, 12-week retention</span></summary>
+            <div class="overview-disclosure-body">
+              <p class="hint" id="trends-coverage" role="status">Waiting for an authenticated trend baseline. No earlier history is inferred.</p>
+              <div class="filters trends-controls">
+                <label>Workstream
+                  <select id="trends-workstream" aria-label="Filter weekly trends by workstream">
+                    <option value="all">All five workstreams</option>
+                    <option value="guild">The Guild</option>
+                    <option value="custom">Custom Orders</option>
+                    <option value="roadmap">Product Roadmap</option>
+                    <option value="improvements">Improvement Initiatives</option>
+                    <option value="adhoc">Ad Hoc Tasks</option>
+                  </select>
+                </label>
+                <label>Observed week (Monday start)
+                  <select id="trends-week" aria-label="Select weekly health observation period">
+                    <option value="">Awaiting first sync</option>
+                  </select>
+                </label>
+              </div>
+              <div id="trends-metrics" class="trends-metrics" aria-live="polite"></div>
+              <h3 class="trends-title">Recorded changes by week</h3>
+              <p class="hint">New alerts and cleared warnings are changes in ClickUp-derived health signals, not independently verified production successes. Explicit completion is counted separately. Only complete successful syncs count.</p>
+              <div id="trends-chart" class="trends-chart" aria-label="Weekly observed changes"></div>
+              <h3 class="trends-title">Workstream detail for selected week</h3>
+              <div id="trends-table" class="trends-table"></div>
+              <h3 class="trends-title">Source coverage and synchronization</h3>
+              <p class="hint">Counts reflect the latest successful all-source read. A failed sync keeps the last good snapshot, and the main header warns when it becomes stale.</p>
+              <div id="trends-sources" class="trends-sources"></div>
+              <p class="hint">Persistent warnings and explicit dependency blocks mean continuously observed for 7 or more calendar days. A task missing from ClickUp is not treated as completed or resolved. Records are retained for 12 calendar weeks, and historical weeks before this feature were not reconstructed.</p>
+            </div>
           </details>
         </section>
 
@@ -540,6 +575,7 @@
   <script src="./action-core.js"></script>
   <script src="./focus-queue.js"></script>
   <script src="./claude-prompts.js"></script>
+  <script src="./trend-view.js"></script>
   <script type="module" src="./board-app.js"></script>
   <script src="./pomodoro-app.js"></script>
 </body>
