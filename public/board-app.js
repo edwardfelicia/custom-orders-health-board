@@ -658,19 +658,23 @@
       byId('waiting-filter').value='all';
       byId('health-filter').value=health;
       renderToday();
-      scrollToPanel('today-panel');
+      // Focus the first actual matching queue rather than the pipeline header.
+      const myMove=Number(byId('my-move-count').textContent)||0;
+      const active=Number(byId('order-count').textContent)||0;
+      const closeout=Number(byId('closeout-count').textContent)||0;
+      scrollToPanel(myMove?'my-move':active?'all-orders':closeout?'closeout-orders':'today-panel');
     } else if(kind==='guild') {
       selectGuildTab('today');
       byId('mold-search').value='';
       byId('mold-filter').value=health;
       drawMold();
-      scrollToPanel('guild-today-panel');
+      scrollToPanel('mold-orders');
     } else {
       selectWorkstreamTab(kind,'today');
       byId(kind+'-search').value='';
       byId(kind+'-filter').value=health;
       drawWorkstream(kind);
-      scrollToPanel(kind+'-today-panel');
+      scrollToPanel(kind+'-orders');
     }
     updateCounterShortcuts();
   }

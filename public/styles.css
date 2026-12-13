@@ -420,3 +420,8 @@ button.overview-color-pill:hover{filter:brightness(.975);text-decoration:underli
  .overview-task-due{margin-left:0;flex-basis:100%}
  .overview-task-actions{gap:8px}
 }
+
+/* Counter shortcuts scroll to actual filtered results, with keyboard focus. */
+#my-move,#all-orders,#closeout-orders,#mold-orders,#adhoc-orders,#improvements-orders{
+  scroll-margin-top:24px;outline:none
+}

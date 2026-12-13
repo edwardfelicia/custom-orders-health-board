@@ -119,7 +119,7 @@
               <option value="amber">Amber</option>
             </select></label>
           </div>
-          <div id="mold-orders"></div>
+          <div id="mold-orders" tabindex="-1"></div>
         </section>
       </div>
       <div id="guild-ontrack-panel" tabindex="-1" hidden>
@@ -155,7 +155,7 @@
           </div>
         <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
         <div class="two-col">
-          <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" class="list-panel"></div></section>
+          <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" tabindex="-1" class="list-panel"></div></section>
           <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 03 / FOLLOW UPS</div><h2>Waiting on others</h2></div><span class="section-subtle">Copy, then send yourself</span></div><div id="chase" class="chase-list"></div></section>
         </div>
         <section class="section closeout-section" aria-label="Delivered orders awaiting closeout">
@@ -166,12 +166,12 @@
             <span class="section-subtle" id="closeout-summary">Shipment delivered, final checks pending</span>
           </div>
           <p class="hint">Delivered On starts a 30-day watch. The old shipment due date no longer implies late delivery. After 30 days with no open Issue, reconcile payment, all shipments, assigned comments and other closeout items before proposing Complete. The board never completes tasks automatically.</p>
-          <div id="closeout-orders" class="list-panel"></div>
+          <div id="closeout-orders" tabindex="-1" class="list-panel"></div>
           
         </section>
         <section class="section all-section" id="all-active-orders-section" tabindex="-1"><div class="section-heading"><div><div class="eyebrow">STEP 05 / THE ATTENTION QUEUE</div><h2>Orders needing attention <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
           <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
-          <div id="all-orders"></div>
+          <div id="all-orders" tabindex="-1"></div>
         </section>
         <section class="section parked-section"><button class="disclosure" id="parked-toggle" aria-expanded="false"><span><span class="parked-icon">Ⅱ</span> Parked orders <strong id="parked-counter">0</strong><span id="parked-review-label" class="parked-alert"></span></span><span id="parked-caret">Show +</span></button><div id="parked-list" hidden></div></section>
       </div>
@@ -225,7 +225,7 @@
             <label><span>Health</span><select id="improvements-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label>
             <label><span>Sort</span><select id="improvements-sort"><option value="due">Due date</option><option value="priority">Priority</option><option value="name">Task name</option></select></label>
           </div>
-          <div id="improvements-orders"></div>
+          <div id="improvements-orders" tabindex="-1"></div>
         </div>
         <div id="improvements-ontrack-panel" tabindex="-1" hidden>
           <div class="section-heading workstream-heading"><div><div class="eyebrow">IMPROVEMENTS / MONITORING</div><h2>On-track tasks <span class="heading-counter" id="improvements-ontrack-count">0</span></h2></div></div>
@@ -265,7 +265,7 @@
             <label><span>Health</span><select id="adhoc-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label>
             <label><span>Sort</span><select id="adhoc-sort"><option value="due">Due date</option><option value="priority">Priority</option><option value="name">Task name</option></select></label>
           </div>
-          <div id="adhoc-orders"></div>
+          <div id="adhoc-orders" tabindex="-1"></div>
         </div>
         <div id="adhoc-ontrack-panel" tabindex="-1" hidden>
           <div class="section-heading workstream-heading"><div><div class="eyebrow">AD HOC / MONITORING</div><h2>On-track tasks <span class="heading-counter" id="adhoc-ontrack-count">0</span></h2></div></div>
