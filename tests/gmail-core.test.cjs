@@ -45,3 +45,23 @@ test('Blank and invalid fields never produce persistent records',()=>{
  assert.throws(()=>api.normalize({taskId:'',value:'123456789',category:'client'},account));
  assert.throws(()=>api.normalize({taskId:'x',value:'123456789',category:'none'},account));
 });
+
+test('Bulk import accepts only canonical company Gmail pointers to known ClickUp tasks',()=>{
+ const head='taskId,threadId,url,category,action',id='1a0cfb8a40976663',task='86akp642p';
+ const line=task+','+id+',https://mail.google.com/mail/u/0/#all/'+id+',client,reference';
+ const csv='\ufeff'+head+'\r\n'+line+'\r\n';
+ const good=api.importCsv(csv,account,[task],[]);
+ assert.equal(good.records.length,1);assert.equal(good.rejected.length,0);
+ assert.equal(good.records[0].taskId,task);
+ assert.equal(api.importCsv(csv,account,[task],[task+':'+id]).duplicates,1);
+ assert.equal(api.importCsv(csv,account,[],[]).rejected.length,1);
+ assert.equal(api.importCsv(csv.replace(',reference',',reply'),account,[task],[]).rejected.length,1);
+ const mismatch=csv.replace(task+','+id+',',task+',1a0cfb8a40976664,');
+ assert.equal(api.importCsv(mismatch,account,[task],[]).rejected.length,1);
+});
+test('Safe CSV parser handles embedded commas and escaped quotes; refuses malformed files',()=>{
+ assert.equal(api.csvRows('A,B\n"hello, world","say ""yes"""\n')[1][0],'hello, world');
+ assert.throws(()=>api.importCsv('taskId,threadId,url,category,action,body\n',account,[],[]));
+ assert.throws(()=>api.csvRows('"unterminated'));
+ assert.throws(()=>api.csvRows('x'.repeat(65537)));
+});

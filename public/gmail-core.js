@@ -70,5 +70,59 @@
      threadId:String(thread?.id||last.threadId||'')
    };
  }
- return{CATEGORIES,ACTIONS,parse,canonical,normalize,validRecord,threadKey,summarizeThread};
+ function csvRows(text){
+   if(typeof text!=='string'||text.length>65536)throw Error('Choose a UTF-8 CSV under 64 KB.');
+   text=text.replace(/^\uFEFF/,'');
+   const out=[],row=[];let value='',quote=false,ended=false;
+   for(let i=0;i<text.length;i++){
+     const c=text[i];
+     if(quote){
+       if(c==='"'&&text[i+1]==='"'){value+='"';i++;}
+       else if(c==='"'){quote=false;ended=true;}
+       else value+=c;
+     }else if(ended){
+       if(c===','){row.push(value);value='';ended=false;}
+       else if(c==='\n'||c==='\r'){
+         row.push(value);out.push(row.splice(0));value='';ended=false;
+         if(c==='\r'&&text[i+1]==='\n')i++;
+       }else if(c!==' '&&c!=='\t')throw Error('Malformed CSV quotation.');
+     }else if(c==='"'){
+       if(value)throw Error('Malformed CSV quotation.');
+       quote=true;
+     }else if(c===','){row.push(value);value='';}
+     else if(c==='\n'||c==='\r'){
+       row.push(value);out.push(row.splice(0));value='';
+       if(c==='\r'&&text[i+1]==='\n')i++;
+     }else value+=c;
+   }
+   if(quote)throw Error('Unterminated CSV quote.');
+   if(ended||row.length||value)out.push([...row,value]);
+   return out.filter(r=>r.some(x=>x.trim()));
+ }
+ function importCsv(text,account,taskIds,existingKeys){
+   const rows=csvRows(text),headers=['taskId','threadId','url','category','action'];
+   if(!rows.length||rows[0].length!==5||headers.some((h,i)=>rows[0][i].trim()!==h))
+     throw Error('CSV headers must be taskId,threadId,url,category,action');
+   if(rows.length>201)throw Error('Import is limited to 200 links.');
+   const allowed=new Set(taskIds),existing=new Set(existingKeys),seen=new Set();
+   const records=[],rejected=[];let duplicates=0;
+   for(let i=1;i<rows.length;i++){
+     const fields=rows[i];
+     if(fields.length!==5){rejected.push('Row '+(i+1)+': invalid columns');continue;}
+     const [taskId,threadId,url,category,action]=fields.map(x=>x.trim());
+     if(!allowed.has(taskId)){rejected.push('Row '+(i+1)+': task not found in board');continue;}
+     if(action!=='reference'){rejected.push('Row '+(i+1)+': action must be reference');continue;}
+     try{
+       const record=normalize({taskId,value:url,category,action},account);
+       if(record.threadId!==threadId||record.url!==url){
+         rejected.push('Row '+(i+1)+': mismatched Gmail thread');continue;
+       }
+       const key=threadKey(record);
+       if(existing.has(key)||seen.has(key)){duplicates++;continue;}
+       seen.add(key);records.push(record);
+     }catch(e){rejected.push('Row '+(i+1)+': invalid Gmail link');}
+   }
+   return{records,rejected,duplicates,total:rows.length-1};
+ }
+ return{CATEGORIES,ACTIONS,parse,canonical,normalize,validRecord,threadKey,summarizeThread,csvRows,importCsv};
 }));

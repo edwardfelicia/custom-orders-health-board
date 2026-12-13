@@ -271,3 +271,20 @@ If access is unavailable, manual thread links still work.
 
 No automatic subject matching, scheduled sends, ClickUp writes, decision
 approvals, mailbox scans or messages to Drew are implemented here.
+
+## Gmail seed CSV import
+
+Use **Custom Orders → Gmail links → Import verified Gmail matches** to link
+already-matched work conversations in one operation. The upload is validated
+entirely in the signed-in browser: exactly five columns
+`taskId,threadId,url,category,action`, a canonical Gmail thread URL, a
+ClickUp task visible in the current board, and an allowed category.
+All imported actions must be `reference`; the importer deliberately does
+not infer that a response or a ClickUp update is due. It skips already-linked
+records instead of overwriting personal classifications. The user previews
+counts and explicitly clicks Import before any Firebase write. Neither
+Gmail nor ClickUp are modified, and the CSV is never committed to GitHub.
+
+One-time discovery scans done through ChatGPT's authorized Gmail and ClickUp
+connectors are separate from the browser's Gmail OAuth metadata permission.
+The dashboard itself still does not scan all mailbox messages automatically.
