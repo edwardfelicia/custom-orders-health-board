@@ -1,5 +1,12 @@
 name: Sync ClickUp read-only
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - '.github/workflows/sync.yml'
   schedule:
     - cron: "10,40 * * * *"
   workflow_dispatch:
