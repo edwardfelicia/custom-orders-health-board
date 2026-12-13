@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./dark-mode.css">
   <link rel="stylesheet" href="./focus-companion.css">
+  <link rel="stylesheet" href="./roadmap.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -46,7 +47,7 @@
         <button type="button" class="workspace-tab active" data-workspace="overview" aria-current="page">Overview</button>
         <button type="button" class="workspace-tab" data-workspace="guild">The Guild</button>
         <button type="button" class="workspace-tab" data-workspace="custom">Custom Orders</button>
-        <span class="workspace-tab workspace-tab-planned" role="note" aria-label="Product Roadmap is planned for later and is not connected">Product Roadmap <small>Later</small></span>
+        <button type="button" class="workspace-tab" data-workspace="roadmap">Product Roadmap</button>
         <button type="button" class="workspace-tab" data-workspace="improvements">Improvement Initiatives</button>
         <button type="button" class="workspace-tab" data-workspace="adhoc">Ad Hoc Tasks</button>
       </nav>
@@ -54,7 +55,7 @@
       <section id="overview-workspace" class="workspace-panel" tabindex="-1" aria-label="Operations portfolio overview">
         <section class="section overview-section" aria-labelledby="overview-title">
           <div class="section-heading">
-            <div><div class="eyebrow">OPERATIONS / FOUR CONNECTED WORKSTREAMS</div>
+            <div><div class="eyebrow">OPERATIONS / FIVE CONNECTED WORKSTREAMS</div>
               <h2 id="overview-title">Operations at a glance</h2></div>
             <span class="section-subtle" id="overview-source-state">Reading saved ClickUp snapshot</span>
           </div>
@@ -75,7 +76,7 @@
           </div>
           <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed this sync (still counted as alerts). <span id="overview-parked-info"></span></p>
           <details class="overview-disclosure" id="overview-breakdown-details">
-            <summary>Workstream health <span class="disclosure-caption">Compare the four pipelines</span></summary>
+            <summary>Workstream health <span class="disclosure-caption">Compare the five pipelines</span></summary>
             <div class="overview-disclosure-body"><div id="overview-sources" class="overview-sources" aria-label="Per-workstream health breakdown"></div></div>
           </details>
         </section>
@@ -103,16 +104,16 @@
             </label>
             <label>Workstream
               <select id="focus-workspace-filter" aria-label="Choose workstream">
-                <option value="all">All four</option>
+                <option value="all">All five</option>
                 <option value="guild">The Guild</option>
                 <option value="custom">Custom Orders</option>
-                <option value="roadmap" disabled>Product Roadmap (later)</option>
+                <option value="roadmap">Product Roadmap</option>
                 <option value="improvements">Improvement Initiatives</option>
                 <option value="adhoc">Ad Hoc Tasks</option>
               </select>
             </label>
           </div>
-          <p class="focus-priority-note">Workstream priority: <strong>The Guild</strong> → Custom Orders → <em>Product Roadmap (later)</em> → Improvement Initiatives → Ad Hoc Tasks. Within each, red before amber.</p>
+          <p class="focus-priority-note">Workstream priority: <strong>The Guild</strong> → Custom Orders → Product Roadmap → Improvement Initiatives → Ad Hoc Tasks. Within each, red before amber.</p>
                     <div class="action-identity">
             <label for="action-person"><strong>My ClickUp assignee</strong><span>Choose the exact ClickUp account that represents you. Other workstreams use verified task assignments; Custom Orders uses its Waiting On field.</span></label>
             <select id="action-person" aria-label="Choose which ClickUp assignee represents you"><option value="">Not selected · verify ownership</option></select>
@@ -193,7 +194,7 @@
               <option value="all">All workstreams</option>
               <option value="guild">The Guild</option>
               <option value="custom">Custom Orders</option>
-              <option value="roadmap" disabled>Product Roadmap (later)</option>
+              <option value="roadmap">Product Roadmap</option>
               <option value="improvements">Improvement Initiatives</option>
               <option value="adhoc">Ad Hoc Tasks</option>
             </select></label>
@@ -321,6 +322,54 @@
           <div id="ontrack-closeout-orders" class="list-panel"></div>
         </section>
       </div>
+      </section>
+
+      <section id="roadmap-workspace" class="workspace-panel" aria-label="Product Roadmap launch priorities" hidden>
+        <section class="section roadmap-intro">
+          <div class="section-heading"><div><div class="eyebrow">PRODUCT ROADMAP / LAUNCH PRIORITY</div>
+            <h2>Launch-prioritized products</h2></div>
+            <a class="text-button" href="https://app.clickup.com/90132418704/v/l/li/901328341270" target="_blank" rel="noopener noreferrer">Open New Product Roadmap ↗</a>
+          </div>
+          <p class="hint">Target Launch sets scheduling priority. Project Progress is the original ClickUp percentage. Only tasks with verified satisfied dependencies enter the actionable queue. A target quarter is not an exact launch date.</p>
+          <p id="roadmap-data-state" class="workstream-data-status" role="status" hidden></p>
+          <div class="roadmap-summary">
+            <div><span>Scheduled products</span><strong id="roadmap-count-products">0</strong></div>
+            <div><span>Unblocked tasks</span><strong id="roadmap-count-active">0</strong></div>
+            <div><span>Blocked tasks</span><strong id="roadmap-count-blocked">0</strong></div>
+            <div><span>Need verification</span><strong id="roadmap-count-verify">0</strong></div>
+            <div><span>Parking Lot</span><strong id="roadmap-count-parking">0</strong></div>
+          </div>
+          <nav class="tabs roadmap-tabs" aria-label="Product Roadmap views">
+            <button type="button" class="tab active" data-roadmap-tab="products" aria-current="page">Launch priorities</button>
+            <button type="button" class="tab" data-roadmap-tab="alerts">Unblocked alerts <span id="roadmap-attention-count">0</span></button>
+            <button type="button" class="tab" data-roadmap-tab="parking">Parking Lot / Drew review</button>
+          </nav>
+          <div id="roadmap-products-panel" class="roadmap-content" tabindex="-1">
+            <div class="filters"><label class="search-box"><span>⌕</span><input id="roadmap-search" type="search" placeholder="Search products or unblocked tasks" aria-label="Search scheduled Product Roadmap products"></label></div>
+            <div id="roadmap-products-list" aria-live="polite"></div>
+          </div>
+          <div id="roadmap-alerts-panel" class="roadmap-content" tabindex="-1" hidden>
+            <p class="hint">Only dependency-ready, scheduled tasks appear here. The nearest Target Launch comes first; red and amber rank within each launch cohort.</p>
+            <div id="roadmap-reviewed-bar" class="reviewed-bar" hidden>
+              <span><strong data-reviewed-count>0</strong> reviewed this sync. Unresolved warnings return with the next successful sync.</span>
+              <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
+            </div>
+            <div class="filters">
+              <label class="search-box"><span>⌕</span><input id="roadmap-alert-search" type="search" placeholder="Search unblocked tasks" aria-label="Search Product Roadmap alerts"></label>
+              <label>Health <select id="roadmap-filter"><option value="all">Red and amber</option><option value="red">Red only</option><option value="amber">Amber only</option></select></label>
+            </div>
+            <div id="roadmap-alert-list"></div>
+          </div>
+          <div id="roadmap-parking-panel" class="roadmap-content" tabindex="-1" hidden>
+            <div class="roadmap-review-box"><strong>Monthly scheduling review for Drew</strong>
+              <p>Parking Lot is excluded from execution pressure. Review these unscheduled products periodically with Drew, who decides whether to assign a launch period. The board does not send messages or change Target Launch.</p>
+              <button type="button" class="button" id="roadmap-copy-review">Copy Drew review draft</button>
+              <span id="roadmap-copy-status" role="status"></span>
+            </div>
+            <h3>Parking Lot</h3><div id="roadmap-parking-list"></div>
+            <h3>Other unscheduled / held products</h3><div id="roadmap-other-list"></div>
+          </div>
+        </section>
       </section>
       <section id="improvements-workspace" class="workspace-panel" aria-label="Improvement Initiatives dashboard" hidden>
         <section class="stats" aria-label="Improvement Initiatives health summary">

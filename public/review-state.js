@@ -11,7 +11,7 @@
   const STORAGE_KEY = 'nf-operations-reviewed-v1';
   const LIMIT = 500;
 
-  const SCOPES=['custom','mold','adhoc','improvements'];
+  const SCOPES=['custom','mold','roadmap','adhoc','improvements'];
   function scope_(workspace) { return SCOPES.includes(workspace)?workspace:'custom'; }
   function key(workspace, taskId) {
     const scope = scope_(workspace);
@@ -28,7 +28,7 @@
       const value = JSON.parse(storage.getItem(STORAGE_KEY) || '{}');
       if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
       const entries = Object.entries(value).filter(([k, v]) =>
-        /^(custom|mold|adhoc|improvements):[A-Za-z0-9_-]{1,70}$/.test(k) && validEntry(v));
+        /^(custom|mold|roadmap|adhoc|improvements):[A-Za-z0-9_-]{1,70}$/.test(k) && validEntry(v));
       return Object.fromEntries(entries.slice(-LIMIT));
     } catch (_) { return {}; }
   }

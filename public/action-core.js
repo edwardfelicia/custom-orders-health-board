@@ -4,9 +4,9 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.NFActionCore=api;}
 (typeof window!=='undefined'?window:globalThis,function(){
  'use strict';
- const SOURCES=[{key:'guild',name:'The Guild'},{key:'custom',name:'Custom Orders'},
+ const SOURCES=[{key:'guild',name:'The Guild'},{key:'custom',name:'Custom Orders'},{key:'roadmap',name:'Product Roadmap'},
   {key:'improvements',name:'Improvement Initiatives'},{key:'adhoc',name:'Ad Hoc Tasks'}];
- // Rank 2 is reserved for Product Roadmap, which is not connected yet.
+ // Roadmap tasks are launch-prioritized within their workstream.
  const WORKSTREAM_RANK={guild:0,custom:1,roadmap:2,improvements:3,adhoc:4};
  const SEV={red:0,amber:1,green:2,parked:3};
  function entries(board){

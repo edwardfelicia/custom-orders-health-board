@@ -205,3 +205,21 @@ The tracker does not pull task descriptions, supplier emails, or attachment cont
 GitHub Pages and Firebase Spark have free quotas, but no service should be considered permanently unlimited. Leave billing disabled. This public GitHub repository is **not** a safe storage location for private credentials or live company data. Firebase authorization is enforced by deployed Firestore rules, not by the browser's email domain check alone.
 
 The v1 board does not read Gmail, WeChat, comments or Shopify, and it never changes ClickUp tasks. Its payment-related warnings reflect ClickUp's recorded fields and require human verification.
+
+
+## Product Roadmap: launch-priority triage (before Phase 3)
+
+The fifth workspace reads New Product Roadmap in ClickUp (list `901328341270`).
+Only scheduled product leaf tasks with verified resolved dependencies are placed
+in active monitoring. Product Name template task `86ak8fd13` and its entire
+descendant hierarchy are excluded. Products in Parking Lot or On Hold do not
+generate operational alerts; Parking Lot receives a separate monthly review
+draft for Drew that the board **does not send**.
+
+Scheduled work is ordered by Target Launch (Q1 before Q2); task health and
+ClickUp checkpoints are shown independently. Project Progress is displayed
+directly from ClickUp's automatic progress custom field, not recomputed.
+Missing dependency data must result in an explicit source warning, not
+false green. Firestore stores only the existing authorized user-private action
+and Reviewed information. GitHub's read-only ClickUp sync publishes the
+roadmap summary, not task descriptions, comments, email, files or secrets.

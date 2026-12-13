@@ -37,7 +37,7 @@
     if(!prefs)return;
     if(typeof prefs.theme==='string'&&window.NFTheme?.setFromCloud)
       window.NFTheme.setFromCloud(prefs.theme);
-    if(prefs.workspace&&['overview','guild','custom','improvements','adhoc'].includes(prefs.workspace)&&
+    if(prefs.workspace&&['overview','guild','custom','roadmap','improvements','adhoc'].includes(prefs.workspace)&&
       state.workspace!==prefs.workspace)selectWorkspace(prefs.workspace,false);
     const filters={
       'focus-queue-filter':prefs.focusQueue,
@@ -154,7 +154,7 @@
   }
   function reviewControl(o, kind) {
     if (o.health!=='red' && o.health!=='amber') return '';
-    const workspace=['custom','mold','adhoc','improvements'].includes(kind)?kind:'custom';
+    const workspace=['custom','mold','roadmap','adhoc','improvements'].includes(kind)?kind:'custom';
     return '<label class="review-control"><input type="checkbox" data-review-id="'+esc(o.task_id)+
       '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until next sync"> Reviewed</label>'+
       (reviews.isReturned(reviewed,workspace,o.task_id,syncId())?
@@ -162,7 +162,7 @@
   }
   function refreshReviewBars() {
     const barIds={custom:'custom-reviewed-bar',mold:'guild-reviewed-bar',
-      adhoc:'adhoc-reviewed-bar',improvements:'improvements-reviewed-bar'};
+      adhoc:'adhoc-reviewed-bar',improvements:'improvements-reviewed-bar',roadmap:'roadmap-reviewed-bar'};
     for (const kind of Object.keys(barIds)) {
       const bar=byId(barIds[kind]);
       if (!bar) continue;
@@ -181,7 +181,7 @@
     ((data.mold_tracker && data.mold_tracker.orders)||[]).forEach(function(o) {
       if ((o.health==='red'||o.health==='amber') && o.task_id) flagged.push(reviews.key('mold',o.task_id));
     });
-    for (const kind of ['adhoc','improvements']) {
+    for (const kind of ['adhoc','improvements','roadmap']) {
       const tracker=data.workstreams&&data.workstreams[kind];
       ((tracker&&tracker.orders)||[]).forEach(function(o){
         if((o.health==='red'||o.health==='amber')&&o.task_id)
@@ -199,7 +199,7 @@
     const stream=state.board.workstreams&&state.board.workstreams[kind];
     const source=kind==='mold'?
       ((state.board.mold_tracker&&state.board.mold_tracker.orders)||[]):
-      (kind==='adhoc'||kind==='improvements')?((stream&&stream.orders)||[]):
+      (kind==='adhoc'||kind==='improvements'||kind==='roadmap')?((stream&&stream.orders)||[]):
       [].concat(state.board.orders||[],state.board.closeout||[]);
     const item=source.find(function(o) {return String(o.task_id)===id;});
     if (!item || !syncId() || (item.health!=='red' && item.health!=='amber')) return;
@@ -363,7 +363,7 @@
     if (!board || !id) return;
     const stream=board.workstreams&&board.workstreams[kind];
     const rows=kind==='mold' ? (board.mold_tracker&&board.mold_tracker.orders||[]) :
-      (kind==='adhoc'||kind==='improvements') ? ((stream&&stream.orders)||[]) :
+      (kind==='adhoc'||kind==='improvements'||kind==='roadmap') ? ((stream&&stream.orders)||[]) :
       [].concat(board.orders||[],board.closeout||[],board.parked||[]);
     const item=rows.find(function(o){return String(o.task_id)===String(id);});
     if (!item || !window.claudePrompts || typeof window.claudePrompts[kind] !== 'function') {
@@ -969,7 +969,7 @@
     const totals=model.totals;
     for(const health of ['red','amber','green','active','reviewed'])
       txt('overview-count-'+health,totals[health]);
-    txt('overview-source-state',totals.available+'/4 sources reporting'+
+    txt('overview-source-state',totals.available+'/5 sources reporting'+
       (totals.unavailable?' · '+totals.unavailable+' unavailable':'')+
       (totals.unscored?' · '+totals.unscored+' unscored tasks':''));
     txt('overview-parked-info',totals.parked?totals.parked+' Custom Orders parked separately.':'');
@@ -986,8 +986,8 @@
     txt('overview-priority-count',matches.length);
     const show=state.overviewShowAll?matches:matches.slice(0,12);
     byId('overview-priority-list').innerHTML=show.length?show.map(overviewTaskCard).join(''):
-      empty(totals.unavailable===4?'No sources available':model.priorities.length?'No matching priority tasks':'No red or amber alerts',
-        totals.unavailable===4?'The synced ClickUp snapshot is unavailable.':
+      empty(totals.unavailable===5?'No sources available':model.priorities.length?'No matching priority tasks':'No red or amber alerts',
+        totals.unavailable===5?'The synced ClickUp snapshot is unavailable.':
           model.priorities.length?'Try clearing search or filters.':'Green items are in their individual On-track tabs. Reviewed alerts will return if unresolved after the next sync.');
     const toggle=byId('overview-show-more');
     toggle.hidden=matches.length<=12;
@@ -1017,6 +1017,102 @@
       finished.map(function(o){return '<tr><td class="order-cell">'+link(o)+'</td><td>'+esc(o.company||o.customer_name||'Not set')+'</td><td>'+esc(o.status)+'</td><td>'+esc(fmtDay(o.created))+'</td><td>'+esc(fmtDay(o.closed))+'</td><td>'+(o.total_days==null?'Unknown':esc(o.total_days))+'</td></tr>';}).join('')+
       '</tbody></table></div>':empty('No completed orders in this snapshot','Finished orders appear after the first ClickUp sync.');
   }
+
+  function roadmapData(){return state.board?.workstreams?.roadmap||null;}
+  function roadmapProgress(product){
+    const number=product.project_progress;
+    const known=typeof number==='number'&&Number.isFinite(number);
+    const pct=known?Math.max(0,Math.min(100,number)):0;
+    return '<div class="roadmap-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+
+      (known?pct:0)+'" aria-label="ClickUp Project Progress"><div style="width:'+pct+'%"></div></div>'+
+      '<div class="roadmap-progress-caption"><span>ClickUp Project Progress</span><strong>'+
+      (known?Number(pct.toFixed(1))+'%':'Not recorded')+'</strong></div>';
+  }
+  function roadmapTaskLine(o){
+    return '<div class="roadmap-task"><div><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span> '+
+      link(o)+'<small>'+esc(o.owner||'Assignee to verify')+' · '+esc(o.status)+
+      ' · Checkpoint: '+esc(fmtDay(o.due_date))+'</small></div>'+
+      '<div class="roadmap-task-actions">'+claudeButton(o,'roadmap')+reviewControl(o,'roadmap')+'</div></div>';
+  }
+  function roadmapProductCard(p,items){
+    const sorted=items.slice().sort((a,b)=>{
+      const h={red:0,amber:1,green:2};
+      return(h[a.health]??4)-(h[b.health]??4)||
+        (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31');
+    });
+    return '<article class="roadmap-product">'+
+      '<div class="roadmap-product-head"><div><strong><a target="_blank" rel="noopener noreferrer" href="'+esc(p.url)+'">'+esc(p.name)+'</a></strong>'+
+      '<div class="roadmap-product-meta">'+esc(p.status)+' · '+esc(p.actionable)+' unblocked'+
+      ' · '+esc(p.blocked)+' dependency-blocked'+(p.needs_verification?' · '+esc(p.needs_verification)+' to verify':'')+
+      '</div></div><span class="roadmap-period">'+esc(p.target_launch)+'</span></div>'+
+      roadmapProgress(p)+
+      '<details><summary>'+esc(items.length)+' actionable task'+(items.length===1?'':'s')+
+      ' · '+esc(p.red)+' red, '+esc(p.amber)+' amber, '+esc(p.green)+' green</summary>'+
+      (sorted.length?sorted.map(roadmapTaskLine).join(''):'<div class="roadmap-empty">No verified unblocked work for this product.</div>')+
+      '</details></article>';
+  }
+  function selectRoadmapTab(tab){
+    const valid=['products','alerts','parking'];
+    if(!valid.includes(tab))tab='products';
+    for(const key of valid)byId('roadmap-'+key+'-panel').hidden=key!==tab;
+    document.querySelectorAll('[data-roadmap-tab]').forEach(button=>{
+      const selected=button.dataset.roadmapTab===tab;
+      button.classList.toggle('active',selected);
+      if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    });
+  }
+  function roadmapSimpleList(items){
+    return items.length?items.map(p=>'<div class="roadmap-simple-item"><a href="'+esc(p.url)+
+      '" target="_blank" rel="noopener noreferrer">'+esc(p.name)+'</a><small>'+
+      esc(p.target_launch)+' · ClickUp progress: '+
+      (p.project_progress===null?'Unknown':Number(p.project_progress.toFixed(1))+'%')+
+      '</small></div>').join(''):'<p class="roadmap-empty">None in this group.</p>';
+  }
+  function drawRoadmap(){
+    if(!state.board)return;
+    const data=roadmapData(),counts=data?.counts||{};
+    for(const [key,value] of Object.entries({
+      products:counts.products||0,active:counts.active||0,blocked:counts.blocked||0,
+      verify:counts.missing_dependencies||0,parking:counts.parking||0
+    }))txt('roadmap-count-'+key,value);
+    const stateNote=byId('roadmap-data-state');
+    stateNote.hidden=Boolean(data);
+    if(!data)stateNote.textContent='Product Roadmap is not present in this snapshot. Run the updated read-only ClickUp sync; no roadmap task is shown as healthy until verified.';
+    else if(data.source_warnings?.length){
+      stateNote.hidden=false;stateNote.textContent='Source verification: '+data.source_warnings.join(' ');
+    }
+    const products=data?.products||[],tasks=data?.orders||[];
+    const query=byId('roadmap-search').value.trim().toLowerCase();
+    const cards=products.filter(p=>!query||(p.name+' '+p.target_launch).toLowerCase().includes(query)||
+      tasks.some(t=>t.product_id===p.task_id&&t.name.toLowerCase().includes(query)));
+    byId('roadmap-products-list').innerHTML=cards.length?
+      cards.map(p=>roadmapProductCard(p,tasks.filter(t=>t.product_id===p.task_id))).join(''):
+      empty(!data?'Roadmap waiting for sync':'No scheduled products match',
+        !data?'The source is unavailable, not green.':'Review the search or Target Launch in ClickUp.');
+    const filter=byId('roadmap-filter').value,alertQuery=byId('roadmap-alert-search').value.trim().toLowerCase();
+    const alerts=tasks.filter(t=>['red','amber'].includes(t.health));
+    txt('roadmap-attention-count',alerts.length);
+    const visible=alerts.filter(t=>isVisible(t,'roadmap')&&(filter==='all'||t.health===filter)&&
+      (!alertQuery||(t.name+' '+t.product_name+' '+t.owner).toLowerCase().includes(alertQuery)));
+    byId('roadmap-alert-list').innerHTML=visible.length?visible.map(t=>
+      '<article class="roadmap-product"><div class="roadmap-product-head"><div>'+
+      '<strong>'+esc(t.product_name)+'</strong><div class="roadmap-product-meta">'+esc(t.target_launch)+
+      ' · ClickUp progress: '+(t.project_progress===null?'Not recorded':Number(t.project_progress.toFixed(1))+'%')+'</div></div></div>'+
+      '<div style="padding:0 18px 12px">'+roadmapTaskLine(t)+
+      '<div class="badges">'+flagHtml(t)+'</div></div></article>').join(''):
+      empty('No matching unblocked alerts',
+        !data?'Awaiting a verified source sync.':'Only red or amber tasks with resolved dependencies appear here.');
+    byId('roadmap-parking-list').innerHTML=roadmapSimpleList(data?.parking||[]);
+    byId('roadmap-other-list').innerHTML=roadmapSimpleList([...(data?.held||[]),...(data?.unscheduled||[])]);
+  }
+  function copyRoadmapReview(){
+    const rows=roadmapData()?.parking||[];
+    const message='Drew, for the next product launch planning review, can we revisit these Parking Lot items and decide whether any need a Target Launch?\\n\\n'+
+      (rows.length?rows.map((p,i)=>(i+1)+'. '+p.name+' ('+p.url+')').join('\\n'):'No current Parking Lot products in the latest verified snapshot.')+
+      '\\n\\nSuggested next step: identify any items to plot into a launch period. No project dates or decisions have been assumed.';
+    copyText(message.replaceAll(String.fromCharCode(92,110),String.fromCharCode(10))).then(()=>txt('roadmap-copy-status','Draft copied. Nothing was sent.'))
+      .catch(()=>txt('roadmap-copy-status','Copy failed. No message was sent.'));
+  }
   function render() {
     if (!state.board) return;
     ensureActionViewer();
@@ -1043,7 +1139,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawActionFocus();drawFocus();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
+    drawOverview();drawActionFocus();drawFocus();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -1062,7 +1158,7 @@
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }
   function openAttentionQueue(kind,health) {
-    if(!state.board || !['guild','custom','improvements','adhoc'].includes(kind))return;
+    if(!state.board || !['guild','custom','roadmap','improvements','adhoc'].includes(kind))return;
     if(!['all','red','amber'].includes(health))health='all';
     selectWorkspace(kind);
     if(kind==='custom') {
@@ -1077,6 +1173,12 @@
       const active=Number(byId('order-count').textContent)||0;
       const closeout=Number(byId('closeout-count').textContent)||0;
       scrollToPanel(myMove?'my-move':active?'all-orders':closeout?'closeout-orders':'today-panel');
+    } else if(kind==='roadmap') {
+      selectRoadmapTab('alerts');
+      byId('roadmap-alert-search').value='';
+      byId('roadmap-filter').value=health;
+      drawRoadmap();
+      scrollToPanel('roadmap-alerts-panel');
     } else if(kind==='guild') {
       selectGuildTab('today');
       byId('mold-search').value='';
@@ -1156,13 +1258,13 @@
     // A new preference key makes Overview the first screen after upgrade.
     // Later visits remember the last workspace without carrying over old v1 defaults.
     try { const value=window.localStorage&&window.localStorage.getItem('nf-dashboard-workspace-v2');
-      return ['overview','guild','custom','improvements','adhoc'].includes(value)?value:'overview'; }
+      return ['overview','guild','custom','roadmap','improvements','adhoc'].includes(value)?value:'overview'; }
     catch(e) {return 'overview';}
   }
   function selectWorkspace(workspace, save) {
-    if(!['overview','guild','custom','improvements','adhoc'].includes(workspace))workspace='overview';
+    if(!['overview','guild','custom','roadmap','improvements','adhoc'].includes(workspace))workspace='overview';
     state.workspace=workspace;
-    for(const name of ['overview','guild','custom','improvements','adhoc'])
+    for(const name of ['overview','guild','custom','roadmap','improvements','adhoc'])
       byId(name+'-workspace').hidden=workspace!==name;
     document.querySelectorAll('[data-workspace]').forEach(function(button){
       const active=button.dataset.workspace===workspace;
@@ -1181,6 +1283,7 @@
     selectTab('today');
     selectGuildTab('today');
     for(const kind of ['improvements','adhoc'])selectWorkstreamTab(kind,'today');
+    selectRoadmapTab('products');
     byId('sync-btn').addEventListener('click',syncBoard);
     ['focus-queue-filter','focus-health-filter','focus-workspace-filter'].forEach(function(id){
       byId(id).addEventListener('change',function(){
@@ -1260,7 +1363,7 @@
     for(const kind of ['improvements','adhoc'])
       byId('show-'+kind+'-on-track').addEventListener('click',()=>showWorkstreamOntrack(kind));
     // Delegate per-task actions over the whole workstream to support hidden tabs.
-    ['overview-workspace','custom-workspace','guild-workspace','improvements-workspace','adhoc-workspace'].forEach(function(id){
+    ['overview-workspace','custom-workspace','guild-workspace','roadmap-workspace','improvements-workspace','adhoc-workspace'].forEach(function(id){
       byId(id).addEventListener('click',function(event){
         const button=event.target.closest('[data-claude-id]');
         if(button&&byId(id).contains(button))copyClaudePrompt(button);
@@ -1272,7 +1375,7 @@
     });
     byId('clear-stage').addEventListener('click',function(){state.stage='';renderToday();});
     const barIds={custom:'custom-reviewed-bar',mold:'guild-reviewed-bar',
-      improvements:'improvements-reviewed-bar',adhoc:'adhoc-reviewed-bar'};
+      improvements:'improvements-reviewed-bar',adhoc:'adhoc-reviewed-bar',roadmap:'roadmap-reviewed-bar'};
     for(const kind of Object.keys(barIds)) {
       const bar=byId(barIds[kind]);
       bar.querySelector('[data-undo-reviews]').addEventListener('click',function(){undoReviews(kind);});
@@ -1311,6 +1414,13 @@
         b.addEventListener('click',()=>selectWorkstreamTab(kind,b.getAttribute('data-'+kind+'-tab')));
       });
     }
+    ['roadmap-search','roadmap-alert-search','roadmap-filter'].forEach(function(id){
+      byId(id).addEventListener(id==='roadmap-filter'?'change':'input',drawRoadmap);
+    });
+    document.querySelectorAll('[data-roadmap-tab]').forEach(function(button){
+      button.addEventListener('click',()=>selectRoadmapTab(button.dataset.roadmapTab));
+    });
+    byId('roadmap-copy-review').addEventListener('click',copyRoadmapReview);
     document.querySelectorAll('[data-workspace]').forEach(function(b){
       b.addEventListener('click',function(){selectWorkspace(this.dataset.workspace);});
     });

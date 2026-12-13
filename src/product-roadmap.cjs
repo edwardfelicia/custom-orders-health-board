@@ -1,0 +1,178 @@
+/** Read-only Product Roadmap adapter.
+ * ClickUp hierarchy and directional task dependencies determine readiness.
+ * Target Launch determines product ordering, never a fabricated delivery date.
+ * The template and its descendants, parked/held products, blocked tasks,
+ * missing dependency evidence, and closed tasks never enter action alerts.
+ */
+const core=require('./board-core.cjs');
+const LIST_ID='901328341270';
+const TEMPLATE_ID='86ak8fd13';
+const VIEW_URL='https://app.clickup.com/90132418704/v/l/li/901328341270';
+const END_STATES=new Set(['done','complete','closed','cancelled']);
+const PAUSED_STATES=new Set(['blocked','hold - do not make','on hold']);
+const ranking={red:0,amber:1,green:2};
+function lower(value){return String(value==null?'':value).trim().toLowerCase();}
+function status(task){return lower(task&&task.status&&task.status.status||task&&task.status);}
+function finished(task){
+  const state=status(task);
+  return END_STATES.has(state)||(['done','closed'].includes(lower(task?.status?.type))&&state!=='ready to launch'&&state!=='live');
+}
+function field(task,name){
+  return (Array.isArray(task.custom_fields)?task.custom_fields:[]).find(f=>lower(f.name)===lower(name));
+}
+function launch(task){
+  const v=field(task,'Target Launch')?.value;
+  return String(v&&typeof v==='object'?(v.name||v.label||''):(v||'')).trim();
+}
+function progress(task){
+  const v=field(task,'Project Progress')?.value;
+  const n=Number(v&&typeof v==='object'?v.percent_complete:v);
+  return (v!==undefined&&v!==null&&Number.isFinite(n))?Math.max(0,Math.min(100,n)):null;
+}
+function quarterIndex(text){
+  const q=/^Q([1-4])\s+(20\d\d)$/i.exec(text);
+  if(q)return Number(q[2])*4+Number(q[1])-1;
+  const h=/^Holiday\s+(20\d\d)$/i.exec(text);
+  // Holiday is a named Q4 planning cohort, not an exact deadline.
+  return h?Number(h[1])*4+3:null;
+}
+function launchGroup(text){
+  const s=lower(text);
+  if(s==='parking lot')return 'parking';
+  if(s==='on hold')return 'hold';
+  if(quarterIndex(text)!==null)return 'scheduled';
+  return 'unscheduled';
+}
+function safeUrl(task){return /^https:\/\/app\.clickup\.com\//.test(String(task.url||''))?
+  String(task.url):'https://app.clickup.com/t/'+encodeURIComponent(String(task.id));}
+function taskOwner(task){
+  return (Array.isArray(task.assignees)?task.assignees:[])
+    .map(p=>({id:String(p&&p.id||''),name:String(p&&p.username||'').slice(0,75)}))
+    .filter(p=>/^\d{1,30}$/.test(p.id)&&p.name&&!p.name.includes('@')).slice(0,8);
+}
+function dependencyCheck(task,index){
+  if(!Array.isArray(task.dependencies))return{ready:false,unknown:true,waiting:[],missing:[]};
+  const all=task.dependencies.filter(d=>String(d&&d.task_id)===String(task.id));
+  const ids=[...new Set(all.map(d=>String(d.depends_on||'')).filter(Boolean))];
+  const waiting=[],missing=[];
+  for(const id of ids){
+    const prerequisite=index.get(id);
+    if(!prerequisite)missing.push(id);
+    else if(!finished(prerequisite))waiting.push(id);
+  }
+  return{ready:waiting.length===0&&missing.length===0,unknown:missing.length>0,
+    waiting,missing};
+}
+function normalizeTask(task,product,stamp){
+  const assignees=taskOwner(task),date=core.dayISO_(task.due_date);
+  return{task_id:String(task.id),name:String(task.name||'(untitled)').slice(0,240),
+    url:safeUrl(task),status:status(task),owner:assignees.map(p=>p.name).join(', '),
+    assignees,due_date:date,updated_at:core.dateTimeISO_(task.date_updated),
+    next_review_on:'',priority:lower(task.priority&&task.priority.priority),
+    product_id:product.task_id,product_name:product.name,
+    target_launch:product.target_launch,launch_rank:product.launch_rank,
+    project_progress:product.project_progress,workstream:'roadmap',is_terminal:false,
+    synced_at:stamp};
+}
+function score(task,today){
+  const o={...task},flags=[];
+  const warn=(id,severity,reason)=>flags.push({id,severity,reason});
+  const due=core.daysBetween_(today,o.due_date);
+  if(due!==null&&due<0)warn('R1','red','ClickUp action checkpoint '+(-due)+' days past. Verify the next move, not a claimed missed launch.');
+  else if(due!==null&&due<=2)warn('R2','amber','ClickUp action checkpoint in '+due+' days.');
+  if(!o.assignees.length)warn('R3','amber','No confirmed task assignee. Verify who should move this task.');
+  if(!o.due_date)warn('R4','amber','No task checkpoint set. Review scheduling without inventing a deadline.');
+  // Age is visible as context, not automatic proof of a production delay.
+  o.days_since_update=core.daysBetween_(core.dayISO_(o.updated_at),today);
+  o.flags=flags;
+  o.health=flags.some(f=>f.severity==='red')?'red':flags.length?'amber':'green';
+  return o;
+}
+function compare(a,b){
+  if(a.launch_rank!==b.launch_rank)return a.launch_rank-b.launch_rank;
+  const risk=(ranking[a.health]??4)-(ranking[b.health]??4);
+  if(risk)return risk;
+  const due=(a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31');
+  if(due)return due;
+  return a.product_name.localeCompare(b.product_name)||a.name.localeCompare(b.name);
+}
+function assemble(tasks,stamp,today){
+  if(!Array.isArray(tasks))throw new Error('Product Roadmap feed is not an array');
+  const index=new Map(tasks.filter(x=>x&&x.id).map(x=>[String(x.id),x]));
+  const children=new Map();
+  for(const task of tasks){
+    const id=String(task?.parent||'');
+    if(id)children.set(id,(children.get(id)||0)+1);
+  }
+  const ancestry=new Map();
+  function rootFor(task){
+    const id=String(task.id);
+    if(ancestry.has(id))return ancestry.get(id);
+    const path=[],seen=new Set();let cursor=task;
+    while(cursor&&cursor.parent){
+      const cursorId=String(cursor.id);
+      if(seen.has(cursorId)){cursor=null;break;}
+      path.push(cursorId);seen.add(cursorId);
+      cursor=index.get(String(cursor.parent));
+    }
+    const root=cursor&&cursor.id?cursor:null;
+    for(const k of [...path,id])ancestry.set(k,root);
+    return root;
+  }
+  const roots=tasks.filter(t=>t&&t.id&&!t.parent&&String(t.id)!==TEMPLATE_ID);
+  const products=[],orders=[],parking=[],held=[],unscheduled=[],verification=[];
+  const counts={products:0,active:0,red:0,amber:0,green:0,blocked:0,
+    missing_dependencies:0,parking:0,hold:0,unscheduled:0,complete:0};
+  let missingDependencyField=0,missingHierarchy=0;
+  const productById=new Map();
+  for(const parent of roots){
+    if(finished(parent)){counts.complete++;continue;}
+    const target=launch(parent),group=launchGroup(target);
+    const product={task_id:String(parent.id),name:String(parent.name||'(untitled)').slice(0,240),
+      url:safeUrl(parent),status:status(parent),target_launch:target||'Not assigned',
+      launch_group:group,launch_rank:quarterIndex(target)??999999,
+      project_progress:progress(parent),actionable:0,red:0,amber:0,green:0,blocked:0,
+      needs_verification:0};
+    productById.set(product.task_id,product);
+    if(group==='parking'){parking.push(product);counts.parking++;}
+    else if(group==='hold'){held.push(product);counts.hold++;}
+    else if(group==='unscheduled'){unscheduled.push(product);counts.unscheduled++;}
+    else{products.push(product);counts.products++;}
+  }
+  for(const task of tasks){
+    if(!task||!task.id||String(task.id)===TEMPLATE_ID)continue;
+    const root=rootFor(task);
+    if(!root){missingHierarchy++;continue;}
+    if(String(root.id)===TEMPLATE_ID||String(task.id)===String(root.id))continue;
+    const product=productById.get(String(root.id));
+    if(!product||product.launch_group!=='scheduled')continue;
+    if(finished(task)||PAUSED_STATES.has(status(task)))continue;
+    if(children.has(String(task.id)))continue; // Summary phases are not extra actionable tasks.
+    const deps=dependencyCheck(task,index);
+    if(!Array.isArray(task.dependencies)){missingDependencyField++;product.needs_verification++;continue;}
+    if(deps.unknown){counts.missing_dependencies++;product.needs_verification++;
+      if(verification.length<30)verification.push({task_id:String(task.id),product_id:product.task_id,
+        product_name:product.name,name:String(task.name||''),reason:'Unresolved prerequisite reference',
+        missing:deps.missing.slice(0,5)});
+      continue;
+    }
+    if(!deps.ready){product.blocked++;counts.blocked++;continue;}
+    const entry=score(normalizeTask(task,product,stamp),today);
+    orders.push(entry);product.actionable++;product[entry.health]++;counts[entry.health]++;
+  }
+  products.sort((a,b)=>a.launch_rank-b.launch_rank||a.name.localeCompare(b.name));
+  parking.sort((a,b)=>a.name.localeCompare(b.name));
+  held.sort((a,b)=>a.name.localeCompare(b.name));
+  unscheduled.sort((a,b)=>a.name.localeCompare(b.name));
+  orders.sort(compare);
+  counts.active=orders.length;
+  return {list_id:LIST_ID,view_url:VIEW_URL,name:'Product Roadmap',
+    counts,orders,products,parking,held,unscheduled,verification,
+    source_warnings: [
+      ...(missingDependencyField?['ClickUp list omitted dependency data for '+missingDependencyField+' tasks; they are not treated as ready.']:[]),
+      ...(missingHierarchy?['Missing ancestor records for '+missingHierarchy+' tasks; verify the source feed.']:[]),
+      ...(counts.missing_dependencies?['Unresolved prerequisite IDs in '+counts.missing_dependencies+' tasks.']:[])
+    ],synced_at:stamp};
+}
+module.exports={LIST_ID,TEMPLATE_ID,VIEW_URL,finished,launch,progress,quarterIndex,
+  launchGroup,dependencyCheck,normalizeTask,score,compare,assemble};

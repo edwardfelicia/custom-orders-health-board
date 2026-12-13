@@ -21,9 +21,9 @@ function snapshot(){
   }
  };
 }
-test('All four workstreams appear and custom closeout is part of health, not parked',()=>{
+test('Four existing feeds plus unavailable fifth roadmap source appear transparently',()=>{
  const out=overview.build(snapshot());
- assert.equal(out.sources.length,4);
+ assert.equal(out.sources.length,5);
  assert.equal(out.totals.active,9);
  assert.equal(out.totals.parked,1);
  assert.equal(out.totals.red,3);
@@ -47,7 +47,7 @@ test('Missing source must be unavailable, not falsely zero and healthy',()=>{
  const s=out.sources.find(x=>x.key==='improvements');
  assert.equal(s.available,false);
  assert.equal(out.totals.available,3);
- assert.equal(out.totals.unavailable,1);
+ assert.equal(out.totals.unavailable,2);
  assert(!out.priorities.some(p=>p.key==='improvements'));
 });
 test('Same order in active and closeout is counted only once',()=>{
@@ -65,7 +65,7 @@ test('Priority follows Guild, Custom Orders, then Improvements, then Ad Hoc',()=
  assert.deepEqual(Array.from(out.priorities,x=>x.order.task_id),
    ['g1','c1','c3','i1','i2','a1']);
  assert.deepEqual(Array.from(out.sources,x=>x.key),
-   ['guild','custom','improvements','adhoc']);
+   ['guild','custom','roadmap','improvements','adhoc']);
  assert.equal(out.totals.red,3);
  assert.equal(out.totals.amber,3);
 });

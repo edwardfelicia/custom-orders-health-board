@@ -4,7 +4,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.NFActionState=api;}
 (typeof window!=='undefined'?window:globalThis,function(){
  'use strict';
- const PREFIX='nf-operations-actions-v1:',KINDS=['custom','guild','adhoc','improvements'],MAX=500;
+ const PREFIX='nf-operations-actions-v1:',KINDS=['custom','guild','roadmap','adhoc','improvements'],MAX=500;
  function validDay(s){
    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))return false;
    const [y,m,d]=s.split('-').map(Number);
@@ -23,7 +23,7 @@
    try{
      const v=JSON.parse(storage.getItem(PREFIX+viewer)||'{}');if(!v||typeof v!=='object')return initial();
      const entries=Object.fromEntries(Object.entries(v.entries||{}).filter(([k,x])=>
-       /^(custom|guild|adhoc|improvements):[A-Za-z0-9_-]{1,90}$/.test(k)&&clean(x))
+       /^(custom|guild|roadmap|adhoc|improvements):[A-Za-z0-9_-]{1,90}$/.test(k)&&clean(x))
        .slice(-MAX).map(([k,x])=>[k,clean(x)]));
      return{personId:/^\d{1,30}$/.test(String(v.personId||''))?String(v.personId):'',entries};
    }catch(e){return initial();}

@@ -87,32 +87,31 @@ test('The five pipeline priority slots appear in navigation in the requested ord
    .map(name=>nav.indexOf(name));
  assert(indices.every(x=>x>=0));
  assert(indices.every((n,i)=>i===0||indices[i-1]<n));
- assert.match(nav,/class="workspace-tab workspace-tab-planned"/);
- assert.doesNotMatch(nav,/data-workspace="roadmap"/);
- assert.equal((html.match(/<option value="roadmap" disabled>/g)||[]).length,2);
+ assert.match(nav,/data-workspace="roadmap"/);
+ assert.equal((html.match(/<option value="roadmap">Product Roadmap<\/option>/g)||[]).length,2);
 });
-test('Guild amber outranks Custom red; Product Roadmap is not counted until connected',()=>{
+test('Guild outranks Custom, Roadmap, Improvements, Ad Hoc, with launch-aware roadmap order',()=>{
  const task=(id,health,extra={})=>({task_id:id,name:id,health,
    due_date:'2026-12-20',flags:[{severity:health,reason:'Pending'}],...extra});
  const board={
    orders:[task('custom-red','red',{waiting_on:'Nobody'})],closeout:[],
    mold_tracker:{orders:[task('guild-amber','amber',{assignees:[{id:'77',name:'Assistant'}]})]},
    workstreams:{
-     roadmap:{orders:[task('future-red','red')]},
+     roadmap:{orders:[task('roadmap-red','red',{launch_rank:2027*4,assignees:[{id:'77',name:'Assistant'}]})]},
      improvements:{orders:[task('improve-red','red',{assignees:[{id:'77',name:'Assistant'}]})]},
      adhoc:{orders:[task('adhoc-red','red',{assignees:[{id:'77',name:'Assistant'}]})]}
    }
  };
  const out=overview.build(board);
  assert.deepEqual(out.priorities.map(x=>x.order.task_id),
-   ['guild-amber','custom-red','improve-red','adhoc-red']);
- assert.equal(out.totals.active,4);
+   ['guild-amber','custom-red','roadmap-red','improve-red','adhoc-red']);
+ assert.equal(out.totals.active,5);
  const result=focus.build(out.priorities,{queue:'all',health:'all',workspace:'all'});
  assert.deepEqual(result.items.map(x=>x.order.task_id),out.priorities.map(x=>x.order.task_id));
  const mine=actions.build(board,'77',{entries:{}},'2026-12-13');
  assert.deepEqual(mine.groups.mine.map(x=>x.order.task_id),
-   ['guild-amber','custom-red','improve-red','adhoc-red']);
- assert.equal(mine.total,4);
+   ['guild-amber','custom-red','roadmap-red','improve-red','adhoc-red']);
+ assert.equal(mine.total,5);
 });
 test('Within the same workstream red precedes amber, then due date',()=>{
  const task=(id,health,date)=>({task_id:id,name:id,health,due_date:date,flags:[]});

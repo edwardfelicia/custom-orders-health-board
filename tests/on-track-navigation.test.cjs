@@ -50,15 +50,16 @@ test('Last workspace is stored without storing order data',()=>{
  const elems={
   'overview-workspace':{hidden:true},
   'guild-workspace':{hidden:false},'custom-workspace':{hidden:true},
-  'improvements-workspace':{hidden:true},'adhoc-workspace':{hidden:true}
+  'roadmap-workspace':{hidden:true},'improvements-workspace':{hidden:true},'adhoc-workspace':{hidden:true}
  };
  const tabs=[{dataset:{workspace:'overview'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
              {dataset:{workspace:'guild'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
              {dataset:{workspace:'custom'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
+             {dataset:{workspace:'roadmap'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
              {dataset:{workspace:'improvements'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
              {dataset:{workspace:'adhoc'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}}];
  const saved=[];
- const ctx={state:{workspace:'guild'},
+ const ctx={state:{workspace:'guild'},personalReady:false,
   window:{localStorage:{getItem:()=> 'custom',setItem:(...a)=>saved.push(a)}},
   byId:id=>elems[id],updateCounterShortcuts:()=>{},document:{querySelectorAll:()=>tabs}};
  vm.createContext(ctx);vm.runInContext(source,ctx);
@@ -75,7 +76,7 @@ test('No new workspace preference means Overview opens by default',()=>{
  assert.equal(vm.runInContext('readStoredWorkspace()',ctx),'overview');
 });
 test('Copy prompt buttons work across all workspace tabs',()=>{
- assert.match(fn('boot'),/\['overview-workspace','custom-workspace','guild-workspace','improvements-workspace','adhoc-workspace'\]/);
+ assert.match(fn('boot'),/\['overview-workspace','custom-workspace','guild-workspace','roadmap-workspace','improvements-workspace','adhoc-workspace'\]/);
  assert.match(fn('boot'),/closest\('\[data-claude-id\]'\)/);
  assert.match(fn('drawGuildOntrack'),/rows\.map\(moldCell\)/);
  assert.match(fn('drawCustomOntrack'),/renderTable\(rows\)/);

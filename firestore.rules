@@ -30,7 +30,7 @@ service cloud.firestore {
         && request.resource.data.get('clickUpUserId','').size() <= 30
         && request.resource.data.get('theme','system') in ['system','light','dark']
         && request.resource.data.get('workspace','overview') in [
-          'overview','guild','custom','improvements','adhoc'
+          'overview','guild','custom','roadmap','improvements','adhoc'
         ]
         && request.resource.data.get('focusMinutes',25) is int
         && request.resource.data.get('focusMinutes',25) >= 1
@@ -57,14 +57,14 @@ service cloud.firestore {
         && request.resource.data.get('focusQueue','ready') in ['ready','mine','all']
         && request.resource.data.get('focusHealth','all') in ['all','red','amber']
         && request.resource.data.get('focusWorkspace','all') in [
-          'all','guild','custom','improvements','adhoc'
+          'all','guild','custom','roadmap','improvements','adhoc'
         ]
         && request.resource.data.get('focusKey','').size() <= 110;
     }
     match /privateUsers/{userId}/actions/{actionId} {
       allow get, list: if owns(userId);
       allow create, update: if owns(userId)
-        && actionId.matches('^(custom|guild|improvements|adhoc):[A-Za-z0-9_-]{1,90}$')
+        && actionId.matches('^(custom|guild|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$')
         && request.resource.data.keys().hasOnly(['owner','review','updatedAt'])
         && request.resource.data.keys().hasAll(['owner','review','updatedAt'])
         && request.resource.data.owner in ['','me','other','verify']
@@ -76,7 +76,7 @@ service cloud.firestore {
     match /privateUsers/{userId}/reviews/{reviewId} {
       allow get, list: if owns(userId);
       allow create, update: if owns(userId)
-        && reviewId.matches('^(custom|mold|improvements|adhoc):[A-Za-z0-9_-]{1,90}$')
+        && reviewId.matches('^(custom|mold|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$')
         && request.resource.data.keys().hasOnly(['hiddenSync','returnedSync','updatedAt'])
         && request.resource.data.keys().hasAll(['hiddenSync','returnedSync','updatedAt'])
         && request.resource.data.hiddenSync is string
