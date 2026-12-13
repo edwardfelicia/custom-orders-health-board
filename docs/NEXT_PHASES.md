@@ -11,7 +11,7 @@ Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custo
 | Improvement Initiatives | `1400670000001914` | To do / In progress / For review / Complete | Today and On-track |
 | Ad Hoc Tasks | `901327827443` | To do / In progress / For review / Complete | Today and On-track |
 
-The two newly authorized lists contained **8 Improvement Initiatives and 17 Ad Hoc Tasks** when inspected on December 13, 2026. These counts are a one-time source audit, not live dashboard statistics.
+The provided saved list views showed **8 Improvement Initiatives and 17 Ad Hoc Tasks** on December 13, 2026. An additional unfiltered ClickUp list read found **10 active Improvement Initiatives plus 19 completed initiatives**. The monitoring backend intentionally reads the **whole authorized list**, including active items omitted by the saved view, and counts completed items separately. These are one-time source audit numbers, not hard-coded dashboard statistics.
 
 All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, workspace-specific health counters, clickable task links, the Copy Claude prompt handoff, and browser-local Reviewed controls.
 
