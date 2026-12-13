@@ -1,0 +1,32 @@
+/* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
+const VERSION='nf-focus-shell-20261214-v1';
+const FILES=['./','./index.html','./styles.css','./dark-mode.css',
+  './focus-companion.css','./theme.js','./review-state.js','./action-core.js',
+  './action-state.js','./cloud-model.js','./pomodoro-core.js',
+  './focus-queue.js','./overview-core.js','./board-app.js','./auth.js',
+  './cloud-gateway.js','./pomodoro-app.js','./manifest.webmanifest',
+  './icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>{
+ event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',event=>{
+ event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('nf-focus-shell-')&&key!==VERSION)
+   .map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',event=>{
+ const req=event.request,url=new URL(req.url);
+ if(req.method!=='GET'||url.origin!==self.location.origin)return;
+ const prefix=new URL('./',self.registration.scope).pathname;
+ if(!url.pathname.startsWith(prefix))return;
+ event.respondWith(fetch(req).then(response=>{
+   if(response&&response.ok){const copy=response.clone();caches.open(VERSION).then(c=>c.put(req,copy));}
+   return response;
+ }).catch(()=>caches.match(req)));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>{
+   if(clients.length){clients[0].focus();return;}
+   return self.clients.openWindow('./');
+ }));
+});

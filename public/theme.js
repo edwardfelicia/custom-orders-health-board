@@ -5,6 +5,7 @@
   'use strict';
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.NFTheme=api;
   if(root&&root.document)api.init(root);
 }(typeof window!=='undefined'?window:null,function(){
   'use strict';
@@ -23,6 +24,17 @@
     try{storage=win.localStorage;}catch(e){}
     try{media=win.matchMedia&&win.matchMedia('(prefers-color-scheme: dark)');}catch(e){}
     let selected=read(storage);
+    function setFromCloud(value){
+      const next=mode(value);
+      selected=next;
+      save(storage,selected);
+      apply();
+      const control=doc.getElementById('theme-select');
+      if(control)control.value=selected;
+    }
+    win.NFTheme=win.NFTheme||{};
+    win.NFTheme.setFromCloud=setFromCloud;
+    win.NFTheme.current=()=>selected;
     function apply(){
       const resolved=effective(selected,Boolean(media&&media.matches));
       doc.documentElement.setAttribute('data-theme',resolved);
@@ -38,6 +50,9 @@
         control.value=selected;
         save(storage,selected);
         apply();
+        if(typeof win.dispatchEvent==='function'&&typeof win.CustomEvent==='function'){
+          win.dispatchEvent(new win.CustomEvent('nf-theme-changed',{detail:{theme:selected}}));
+        }
       });
     }
     // Follow OS changes only while the user's choice is System.

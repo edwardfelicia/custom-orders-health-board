@@ -8,10 +8,127 @@
   let actionStorage=null;
   try{actionStorage=window.localStorage;}catch(e){}
   let actionViewer='',actionPlan=actionStore.initial();
+  const cloudModel=window.NFCloudModel;
+  let personalReady=false,cloudConnecting=false,personalUnsubscribe=null;
+  let cloudViewer='',cloudData={prefs:{},actions:{},reviews:{}};
+  function cloudStatus(message,type){
+    const el=document.getElementById('cloud-save-status');
+    if(!el)return;
+    el.textContent=message;
+    el.dataset.status=type||'pending';
+  }
+  async function saveCloudPrefs(patch){
+    if(!personalReady||!window.boardBridge?.savePreferences){
+      cloudStatus('☁ Cloud not connected','error');return false;
+    }
+    try{
+      cloudStatus('☁ Saving…','pending');
+      await window.boardBridge.savePreferences(patch);
+      cloudStatus('☁ Saved to cloud','ok');
+      return true;
+    }catch(error){
+      cloudStatus('☁ Not saved to cloud','error');
+      setNotice('Cloud save failed. Your change is not confirmed across devices: '+
+        (error.code||error.message||'Connection error'),'error');
+      return false;
+    }
+  }
+  function applyCloudPrefs(prefs){
+    if(!prefs)return;
+    if(typeof prefs.theme==='string'&&window.NFTheme?.setFromCloud)
+      window.NFTheme.setFromCloud(prefs.theme);
+    if(prefs.workspace&&['overview','guild','custom','improvements','adhoc'].includes(prefs.workspace)&&
+      state.workspace!==prefs.workspace)selectWorkspace(prefs.workspace,false);
+    const filters={
+      'focus-queue-filter':prefs.focusQueue,
+      'focus-health-filter':prefs.focusHealth,
+      'focus-workspace-filter':prefs.focusWorkspace
+    };
+    for(const [id,value] of Object.entries(filters)){
+      const control=document.getElementById(id);
+      if(control&&typeof value==='string'&&[...control.options].some(o=>o.value===value))
+        control.value=value;
+    }
+    if(typeof prefs.focusKey==='string'&&prefs.focusKey!==state.focusKey){
+      state.focusKey=prefs.focusKey;
+      state.focusIndex=0;
+    }
+    const person=String(prefs.clickUpUserId||'');
+    actionPlan.personId=/^\d{1,30}$/.test(person)?person:'';
+  }
+  function receiveCloud(kind,values,fromCache){
+    cloudData[kind]=values||{};
+    if(kind==='prefs')applyCloudPrefs(cloudData.prefs);
+    else if(kind==='actions')actionPlan.entries=cloudModel.actionPlan(cloudData.prefs,cloudData.actions).entries;
+    else if(kind==='reviews')reviewed=cloudModel.reviews(cloudData.reviews);
+    if(fromCache)cloudStatus('☁ Cached · waiting for server','pending');
+    else cloudStatus('☁ Saved to cloud','ok');
+    if(state.board)render();
+  }
+  async function startPersonalCloud(){
+    const bridge=window.boardBridge;
+    const id=bridge&&typeof bridge.getViewerId==='function'?String(bridge.getViewerId()||''):'';
+    if(!id||!bridge.readPersonal||!cloudModel){
+      if(!id)cloudStatus('☁ Sign in to sync','pending');
+      return;
+    }
+    if((personalReady||cloudConnecting)&&cloudViewer===id)return;
+    cloudViewer=id;cloudConnecting=true;personalReady=false;
+    if(personalUnsubscribe){personalUnsubscribe();personalUnsubscribe=null;}
+    cloudStatus('☁ Connecting to cloud…','pending');
+    try{
+      let current=await bridge.readPersonal();
+      // One-time import protects previously saved Phase 2 browser records.
+      let oldTheme='',oldWorkspace='';
+      try {
+        if(actionStorage?.getItem(window.NFTheme?.KEY))oldTheme=window.NFTheme.current();
+        oldWorkspace=actionStorage?.getItem('nf-dashboard-workspace-v2')||'';
+      }catch(e){}
+      const local=actionStore.load(actionStorage,id);
+      const oldReviewed=reviews.load(reviewStorage);
+      const pending=cloudModel.migration(current,local,oldReviewed,
+        {theme:oldTheme,workspace:oldWorkspace});
+      if(pending.prefs){
+        for(const entry of pending.actions)
+          await bridge.saveAction(entry.kind,entry.task,entry.value);
+        for(const entry of pending.reviews)
+          await bridge.saveReview(entry.kind,entry.task,entry.value);
+        await bridge.savePreferences({...pending.prefs,legacyMigrated:true});
+        current=await bridge.readPersonal();
+        for(const entry of pending.actions)
+          if(!current.actions[entry.kind+':'+entry.task])
+            throw new Error('Legacy action verification failed: '+entry.kind);
+        for(const entry of pending.reviews)
+          if(!current.reviews[entry.kind+':'+entry.task])
+            throw new Error('Legacy review verification failed: '+entry.kind);
+      }
+      cloudData=current;
+      actionViewer=id;
+      actionPlan=cloudModel.actionPlan(current.prefs,current.actions);
+      reviewed=cloudModel.reviews(current.reviews);
+      applyCloudPrefs(current.prefs);
+      personalReady=true;
+      cloudConnecting=false;
+      personalUnsubscribe=bridge.subscribePersonal(receiveCloud,function(error){
+        cloudStatus('☁ Cloud connection interrupted','error');
+        setNotice('Personal sync interrupted: '+(error.code||error.message||'Unknown error'),'error');
+      });
+      cloudStatus('☁ Saved to cloud','ok');
+      if(state.board)render();
+    }catch(error){
+      cloudConnecting=false;
+      personalReady=false;
+      cloudStatus('☁ Cloud unavailable · not synced','error');
+      setNotice('Private cloud access is not active. Avoid clearing this browser until migration succeeds. '+
+        (error.code||error.message||'Verify deployed Firestore rules.'),'error');
+    }
+  }
   const actionExpanded={mine:false,waiting:false,planned:false,verify:false,reviewed:false};
   function ensureActionViewer(){
     const id=window.boardBridge&&typeof window.boardBridge.getViewerId==='function'?
       String(window.boardBridge.getViewerId()||''):'';
+    // Once the private cloud snapshot is loaded it always wins over stale browser state.
+    if(personalReady){actionViewer=id;return;}
     if(id!==actionViewer){actionViewer=id;actionPlan=actionStore.load(actionStorage,id);}
   }
   function persistActionPlan(){
@@ -87,7 +204,12 @@
     const item=source.find(function(o) {return String(o.task_id)===id;});
     if (!item || !syncId() || (item.health!=='red' && item.health!=='amber')) return;
     reviewed=reviews.mark(reviewed,kind,id,syncId());
-    reviews.save(reviewStorage,reviewed);
+    reviews.save(reviewStorage,reviewed); // Legacy browser backup.
+    if(personalReady)window.boardBridge.saveReview(kind,id,reviewed[reviews.key(kind,id)])
+      .then(()=>cloudStatus('☁ Saved to cloud','ok'))
+      .catch(error=>{cloudStatus('☁ Not saved to cloud','error');
+        setNotice('Reviewed flag was not saved to cloud: '+(error.code||error.message),'error');});
+    else cloudStatus('☁ Reviewed not synced','error');
     render();
     if(state.workspace==='overview'){
       showFocusFeedback('Reviewed only until the next successful sync. The warning remains red/amber until the underlying issue is resolved.');
@@ -96,6 +218,10 @@
   function undoReviews(kind) {
     reviewed=reviews.restore(reviewed,kind,syncId());
     reviews.save(reviewStorage,reviewed);
+    if(personalReady)window.boardBridge.clearReviews(kind,syncId())
+      .then(()=>cloudStatus('☁ Saved to cloud','ok'))
+      .catch(error=>{cloudStatus('☁ Not saved to cloud','error');
+        setNotice('Could not sync undo: '+(error.code||error.message),'error')});
     render();
   }
   const byId = function (id) { return document.getElementById(id); };
@@ -628,14 +754,22 @@
       if(value&&!['me','other','verify'].includes(value))return;
       actionPlan=actionStore.change(actionPlan,kind,id,{owner:value});
     }else return;
-    const saved=persistActionPlan();
+    persistActionPlan(); // Backup only; Firestore is the authoritative record.
     render();
-    const changeText=field==='review'?
-      (value?'Next review set for '+value+'.':'Next review date cleared.'):
-      'Next-action category recorded.';
-    showFocusFeedback(changeText+' '+(saved?'Saved in this browser for your signed-in account.':
-      'Kept in this tab only; browser storage is unavailable.')+
-      ' Red/amber health remains until ClickUp and a successful sync clear it.',!saved);
+    if(!personalReady){
+      showFocusFeedback('☁ Not saved to cloud yet. Sign in and check the cloud status before clearing your browser.',true);
+      return;
+    }
+    showFocusFeedback('☁ Saving next action to cloud…');
+    window.boardBridge.saveAction(kind,id,actionStore.get(actionPlan,kind,id),field)
+      .then(function(){
+        cloudStatus('☁ Saved to cloud','ok');
+        showFocusFeedback('✓ Saved to cloud and available on your other devices. Red/amber stays until the actual ClickUp issue clears.');
+      }).catch(function(error){
+        cloudStatus('☁ Not saved to cloud','error');
+        showFocusFeedback('Cloud save failed: '+(error.code||error.message||'Check connection')+
+          '. This change is not confirmed on other devices.',true);
+      });
   }
   function focusOwnerOptions(selected) {
     return [
@@ -787,6 +921,7 @@
     state.focusIndex=Math.max(0,state.focusIndex+direction);
     state.focusKey='';state.focusChoice='';
     showFocusFeedback('');drawFocus();
+    if(personalReady)saveCloudPrefs({focusKey:state.focusKey});
     byId('focus-card').focus({preventScroll:true});
   }
   function overviewCard(stream) {
@@ -1034,7 +1169,10 @@
       button.classList.toggle('active',active);
       if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
-    if(save!==false){try {if(window.localStorage)window.localStorage.setItem('nf-dashboard-workspace-v2',workspace);}catch(e){}}
+    if(save!==false){
+      try{window.localStorage?.setItem('nf-dashboard-workspace-v2',workspace)}catch(e){}
+      if(personalReady)saveCloudPrefs({workspace});
+    }
     updateCounterShortcuts();
   }
   function boot() {
@@ -1047,6 +1185,11 @@
     ['focus-queue-filter','focus-health-filter','focus-workspace-filter'].forEach(function(id){
       byId(id).addEventListener('change',function(){
         state.focusIndex=0;state.focusKey='';drawFocus();
+        if(personalReady)saveCloudPrefs({
+          focusQueue:byId('focus-queue-filter').value,
+          focusHealth:byId('focus-health-filter').value,
+          focusWorkspace:byId('focus-workspace-filter').value,focusKey:''
+        });
       });
     });
     byId('overview-workspace').addEventListener('click',function(event){
@@ -1065,6 +1208,8 @@
       if(value&&!options.some(p=>p.id===value))return;
       actionPlan=actionStore.withPerson(actionPlan,value);
       persistActionPlan();render();
+      if(personalReady)saveCloudPrefs({clickUpUserId:value});
+      else cloudStatus('☁ ClickUp identity not synced','error');
     });
     for(const group of ['mine','waiting','planned','verify','reviewed']){
       byId('action-toggle-'+group).addEventListener('click',function(){
@@ -1169,7 +1314,13 @@
     document.querySelectorAll('[data-workspace]').forEach(function(b){
       b.addEventListener('click',function(){selectWorkspace(this.dataset.workspace);});
     });
-    window.addEventListener('board-auth-ready',loadBoard);
+    window.addEventListener('board-auth-ready',function(){
+      startPersonalCloud();loadBoard();
+    });
+    window.addEventListener('nf-theme-changed',function(event){
+      if(event?.detail?.theme)saveCloudPrefs({theme:event.detail.theme});
+    });
+    startPersonalCloud();
     loadBoard();
     window.setInterval(function(){if(!document.hidden)loadBoard();},300000);
   }

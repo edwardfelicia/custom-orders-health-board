@@ -3,6 +3,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signO
   from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
+import { createCloudGateway } from './cloud-gateway.js';
 
 const overlay=document.getElementById('auth-overlay');
 const message=document.getElementById('auth-message');
@@ -47,7 +48,9 @@ if (!configured) {
   const provider=new GoogleAuthProvider();
   // hd is only a login hint; Firestore rules enforce the actual domain restriction.
   provider.setCustomParameters({hd:domain});
+  const cloudGateway=createCloudGateway(db,()=>allowed(ready.user)?ready.user:null);
   window.boardBridge={
+    ...cloudGateway,
     getViewerId:()=>allowed(ready.user)?String(ready.user.uid||''):'',
     getBoard: async () => {
       await readyPromise;

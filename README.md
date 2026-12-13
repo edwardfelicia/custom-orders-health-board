@@ -6,7 +6,7 @@ Read-only dashboard for Norse Foundry custom orders and The Guild Mold & Sample 
 
 - GitHub Pages deployment workflow exists in `.github/workflows/pages.yml`.
 - The public GitHub repository contains no real orders or private credentials. The website itself is public, while synced order and mold/task metadata are protected by Firestore rules.
-- Firebase client configuration in `public/firebase-config.js` is currently a placeholder.
+- Firebase web configuration is present in `public/firebase-config.js` (public identifiers only, never private credentials).
 - ClickUp sync is enabled only when the GitHub repository variable `LIVE_SYNC_ENABLED` is `true`; it stays protected by GitHub Secrets.
 - All the app's ClickUp API calls are read-only GET requests; no email or task modifications.
 
@@ -36,7 +36,7 @@ Google sign-in alone is not access control. The included `firestore.rules` restr
 
 ## 3. Secure Firestore rules deployment
 
-The separate GitHub Action `Deploy Firebase app` can deploy Firestore rules (and optionally unused Firebase Hosting assets). It requires setup in **Settings > Secrets and variables > Actions**:
+The separate GitHub Action `Deploy Firebase app` deploys Firestore security rules. It runs on the rules file update and also supports manual dispatch. It requires setup in **Settings > Secrets and variables > Actions**:
 
 - Repository variable `FIREBASE_PROJECT_ID`: your Firebase project ID.
 - Repository secret `FIREBASE_SERVICE_ACCOUNT`: the entire JSON of a Google service account created for the Firebase project. This is sensitive and must never be committed or pasted into chat.
@@ -70,17 +70,52 @@ After an **authorized, verified Norse Foundry Google sign-in**, the header displ
 
 All task queues label their clipboard action **Copy prompt**, suitable for ChatGPT or Claude in the appropriate authorized project. Copying doesn't send messages or change tasks. Prompts still require actual evidence, Playbook access, explicit approval for any writes, and verification after the next sync.
 
+## Cloud-first personal state and mobile Focus Companion
+
+Cloud-first mode uses the existing **Firebase Google sign-in** and protected Firestore project. These private, user-owned paths never appear in the public GitHub repository:
+
+- `privateUsers/{uid}/preferences/current`: theme, selected workspace, ClickUp assignee ID, focus durations, Spotify toggle, playlist, widget corner and other settings.
+- `privateUsers/{uid}/actions/{workstream:taskId}`: next review date and manual next-action owner category. Updates to different fields are merged in transactions.
+- `privateUsers/{uid}/reviews/{workstream:taskId}`: per-sync Reviewed flags.
+- `privateUsers/{uid}/focus/current`: authoritative running/paused/rest phase, timestamps, break-alarm device and cycle count.
+- `privateUsers/{uid}/sessions/{sessionId}`: immutable, idempotent completion history used for daily statistics.
+
+The Firestore rules restrict access to the same authorized, verified Google identity as the private board, enforce per-UID ownership, and retain ClickUp as read-only. **Confirm GitHub Actions > Deploy Firebase app succeeded** before relying on cloud sync. The header explicitly reports **Saved to cloud**, **Saving**, or **Not saved**. Never clear a browser while its legacy data is still awaiting import or a cloud save is pending.
+
+### One-time upgrade and cross-device recovery
+
+1. **On the original browser** where your Phase 2 review dates and manual owners were saved, sign in and confirm **☁ Saved to cloud**. The app imports missing legacy entries, Reviewed flags, selected workspace, theme and ClickUp assignee once, verifies the imported action/review documents, then marks migration complete.
+2. On your phone or second computer, sign into **the same authorized NF Google account**. Your action plans, review dates, settings, timer phase and statistics load from Firestore. Clearing browser data after a confirmed cloud save does not erase those cloud records.
+3. Keep Firestore security rules active. If a write fails, the interface shows **Not saved to cloud** rather than pretending it succeeded.
+
+### Install on an Android phone
+
+Open the published **GitHub Pages /public/** dashboard in Chrome, sign in, then use **Chrome menu > Install app** (or **Add to Home screen**) if the in-dashboard Install button is unavailable. This is an installable web app with its own home-screen icon, not a separate Android application. The same Firebase login and sessions are used on desktop and phone.
+
+Open the phone app during a break. It displays the *same cloud rest countdown* and, while foregrounded, automatically claims the next break-finished alarm for the phone. Tap **Enable sound + notifications** once, and leave the app open with its screen awake. A screen wake lock is requested when supported and permitted. The phone can also manually choose **Ring on this device**. Only one device is assigned to the break alarm; the timer itself is always shared.
+
+**Web alarm limitation:** Android/iOS may suspend web timers, sounds, and notifications when a phone locks or an installed PWA is backgrounded. The app has foreground sound, optional notifications and wake lock, but **cannot guarantee an exact-time alarm on a locked/backgrounded phone**. A guaranteed background alarm would require a separate Android/native component or independently scheduled push infrastructure. Clearing the browser does **not** remove saved sessions, but the installed shell and notification/sound permissions may need to be enabled again.
+
+### Pomodoro behavior and Spotify
+
+The defaults are **25 minutes focus, 5 minutes short rest, 15 minutes long rest after four completed focus blocks**, all adjustable. The timer runs from cloud timestamps and recovers after reload. At the end of focus, the local Spotify **playlist embed** is asked to pause **before the alarm**; the phone follows the cloud rest countdown. After rest, another alarm is attempted and the next focus is started manually. Music playback is optional and limited to the **local embed**; we never transfer playback to the TV or control other Spotify devices. Spotify may restrict full playback or autoplay depending on its account/embed rules. The Pomodoro still works without music.
+
+**Focus Statistics** is a separate dashboard opened from the floating widget, with today's completed Pomodoros, focus time, short/long breaks and seven-day history. Only finished sessions are recorded; skipped and paused sessions do not produce false completions. All reporting dates use Asia/Manila.
+
+The timer can float in any of four browser corners and minimizes during focus, expanding for rest. It cannot stay always on top of unrelated Windows applications or guarantee alarms when all browsers are closed. GitHub Pages service worker caches public shell files only, never private Firestore task or session contents.
+
+
 ## Phase 2: separate task risk from your next move
 
 Overview now includes an action-control section with five queues: **My next move**, **Waiting on others**, **Scheduled reviews**, **Owner to verify**, and **Reviewed this sync**. The action owner comes from verified ClickUp Waiting On or assignee IDs, or an explicitly selected browser-only override. The dashboard never guesses who the signed-in user is in ClickUp; choose your ClickUp assignee from the available names and numeric IDs.
 
-Set an optional **Next review** date on a task in Overview. Dates saved here are **browser-local for the signed-in Firebase account**, do not update ClickUp, and do not sync across devices. If a ClickUp custom field named **Next Review Date** of type Date exists, the dashboard reads it; no new ClickUp fields were created.
+Set an optional **Next review** date on a task in Overview. Dates and owner selections now sync through **user-private Firestore documents**, once the cloud rules deploy successfully. The browser backup is imported once and is not the primary data store. Nothing writes back to ClickUp. If a ClickUp custom field named **Next Review Date** of type Date exists, the dashboard reads it; no new ClickUp fields were created.
 
 Scheduled review dates move items out of the immediate My next move list until due, but red/amber health counters remain unchanged. Reviewed temporarily hides a task from Today until the next successful sync, but it never changes task health. Scheduled comments and Gmail messages are not treated as sent.
 
 ## Appearance and workstream priority
 
-Choose **System**, **Light**, or **Dark** using the **Theme** selector in the header. System follows the device appearance and updates when the device preference changes. Light and Dark override it. The choice persists **in this browser** only; no login, ClickUp task, or workstream data is changed.
+Choose **System**, **Light**, or **Dark** using the **Theme** selector in the header. System follows the device appearance and updates when the device preference changes. Light and Dark override it. The choice is restored from private Firestore after sign-in (the browser also keeps a nonauthoritative copy). No ClickUp records change.
 
 Workstream handling priority (highest first):
 
@@ -99,7 +134,7 @@ The top navigation, Overview priority signals, one-at-a-time Focus queue, and th
 3. **Open in ClickUp**, check the actual facts, and use **Copy prompt** if you need help investigating.
 4. Under **What did you find?**, choose exactly one guide:
    - **Fix / update:** You can make the actual correction or take the required action. Do it in ClickUp; wait for the next sync to confirm whether the warning clears.
-   - **Waiting / follow up:** Another person owns the next move. Verify the real owner and that your request was sent, then set **Who needs to act?** and **When should I check back?**. These choices save automatically **in this browser only**. Future review dates remove tasks from the immediate queue but not from red/amber counts.
+   - **Waiting / follow up:** Another person owns the next move. Verify the real owner and that your request was sent, then set **Who needs to act?** and **When should I check back?**. These choices save to **your private cloud storage**, with a visible success or error indicator. Future review dates remove tasks from the immediate queue but not from red/amber counts.
    - **Need help verifying:** You cannot yet establish the facts or owner. Inspect ClickUp and optionally use **Copy prompt**. Keep the alert open until you have evidence.
 5. Only use **Reviewed** to set aside an already-checked item until the next sync. **Next** moves your focus to another task; neither action clears health.
 6. Want the whole picture? Expand **Workstream health**, **Action queues**, or **All red and amber alerts**.
@@ -124,7 +159,7 @@ The future **Product Roadmap**, expanded five-workstream Overview, next-follow-u
 ## Temporary Reviewed checkbox
 
 - Every red or amber Custom Orders or Guild alert has a **Reviewed** checkbox. Checking it hides that task from every attention view in its workstream immediately, without changing ClickUp or Firebase.
-- The review is stored in this browser's local storage for the current successful snapshot only. It persists across reloads in the same browser but is not synchronized to other browsers or devices.
+- The review is stored in private Firestore for the current successful ClickUp snapshot, and synchronizes across authenticated devices. It is temporary and will return after the next successful ClickUp sync if unresolved.
 - On the **next successful GitHub Actions sync**, a task with an unresolved alert reappears marked **Still needs attention**. A resolved task no longer appears in the attention queue. Failed or repeated reads of the same snapshot never expire a review.
 - **Show reviewed** restores all hidden items early, independently for Custom Orders and Guild.
 - The site's **Refresh view** button only reloads the saved Firestore snapshot. It does not trigger a new ClickUp API synchronization. The normal scheduled sync continues every 30 minutes.

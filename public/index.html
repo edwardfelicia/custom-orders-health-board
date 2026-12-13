@@ -4,9 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NF Operations Health Board</title>
+  <meta name="theme-color" content="#0e1726">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <script src="./theme.js"></script>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./dark-mode.css">
+  <link rel="stylesheet" href="./focus-companion.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -25,6 +31,7 @@
             <option value="dark">Dark</option>
           </select>
         </label>
+        <span id="cloud-save-status" class="cloud-save-status" data-status="pending" role="status" aria-live="polite">☁ Sign in to sync</span>
         <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small></div>
         <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh view</button>
       </div>
@@ -398,6 +405,75 @@
       <footer>Built for Norse Foundry · Manila calendar days · Read-only ClickUp snapshot · No emails, invoices, task updates or Playbook edits are sent by this board.</footer>
     </main>
   </div>
+
+  <!-- Installed/mobile-safe Focus Companion. The board itself remains read-only. -->
+  <button type="button" id="pomo-launcher" class="pomo-launcher" aria-controls="pomo-widget" aria-expanded="false">🍅 <span id="pomo-launcher-label">Focus</span></button>
+  <aside id="pomo-widget" class="pomo-widget" aria-label="Pomodoro Focus Companion" hidden>
+    <div class="pomo-widget-head">
+      <div><div class="pomo-eyebrow">FOCUS COMPANION</div><strong id="pomo-phase">Ready to focus</strong></div>
+      <button type="button" id="pomo-minimize" aria-label="Minimize focus companion">−</button>
+    </div>
+    <div class="pomo-timer" id="pomo-timer" aria-live="off">25:00</div>
+    <div id="pomo-progress" class="pomo-progress">0 of 4 focus blocks before long rest</div>
+    <div id="pomo-sync" class="pomo-sync" role="status" aria-live="polite">Sign in to sync timer</div>
+    <div class="pomo-controls">
+      <button type="button" id="pomo-start" class="pomo-primary">▶ Start Focus</button>
+      <button type="button" id="pomo-pause" hidden>Pause</button>
+      <button type="button" id="pomo-resume" hidden>Resume</button>
+      <button type="button" id="pomo-skip" hidden>Skip rest</button>
+      <button type="button" id="pomo-end" hidden>End session</button>
+    </div>
+    <div class="pomo-phone-alerts">
+      <button type="button" id="pomo-claim" hidden>📱 Ring on this device</button>
+      <button type="button" id="pomo-enable-alarms">🔔 Enable alarms</button>
+      <div id="pomo-alert-status" class="pomo-note">For a reliable audible alert, keep the phone app open with its screen on. Screen lock/background can delay web alarms.</div>
+    </div>
+    <details id="pomo-settings" class="pomo-details">
+      <summary>⚙ Settings</summary>
+      <div class="pomo-setting-grid">
+        <label>Focus (min)<input id="pomo-focus-min" type="number" min="1" max="180" value="25"></label>
+        <label>Short rest (min)<input id="pomo-short-min" type="number" min="1" max="60" value="5"></label>
+        <label>Long rest (min)<input id="pomo-long-min" type="number" min="1" max="120" value="15"></label>
+        <label>Long rest after<input id="pomo-long-every" type="number" min="1" max="12" value="4"></label>
+        <label>Corner<select id="pomo-corner">
+          <option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option>
+          <option value="top-right">Top right</option><option value="top-left">Top left</option>
+        </select></label>
+        <label class="pomo-check"><input id="pomo-music" type="checkbox" checked> Spotify with focus</label>
+        <label class="pomo-check"><input id="pomo-auto-break" type="checkbox" checked> Auto-start breaks</label>
+        <label class="pomo-check"><input id="pomo-alarm" type="checkbox" checked> Sound alarms</label>
+        <label class="pomo-check"><input id="pomo-wakelock" type="checkbox" checked> Keep phone screen awake during rest (if supported)</label>
+      </div>
+      <div class="pomo-note">Changes save to the cloud and apply to the next phase. The current timer keeps its original deadline.</div>
+      <div class="pomo-spotify-wrap">
+        <strong>Spotify playlist (embedded; no Spotify app needed)</strong>
+        <div id="pomo-spotify-slot" class="pomo-spotify-slot">
+          <a href="https://open.spotify.com/playlist/0YRfcl7sUF4jac029S677K" target="_blank" rel="noopener noreferrer">Playlist player loads when music is enabled</a>
+        </div>
+        <p class="pomo-note">Playback depends on Spotify and browser restrictions. It controls only this embed, never the TV or other devices.</p>
+      </div>
+    </details>
+    <button id="pomo-open-stats" type="button" class="pomo-stats-link">📊 Focus Statistics</button>
+    <button id="pomo-install" type="button" class="pomo-install" hidden>📲 Install Focus Companion on this device</button>
+    <p class="pomo-note">Phone installation: Chrome menu → <strong>Install app</strong> or <strong>Add to Home screen</strong>. Keep the installed app open and screen on for audible rest alarms.</p>
+  </aside>
+  <section id="pomo-stats-panel" class="pomo-stats-panel" role="dialog" aria-modal="true" aria-labelledby="pomo-stats-title" hidden>
+    <div class="pomo-stats-card">
+      <div class="pomo-stats-header"><div class="pomo-eyebrow">CLOUD PRODUCTIVITY HISTORY</div>
+        <button type="button" id="pomo-close-stats" aria-label="Close Focus Statistics">✕</button></div>
+      <h2 id="pomo-stats-title">Focus Statistics</h2>
+      <p class="pomo-note">Daily totals use Asia/Manila. Only completed focus and rest periods count, with cloud records deduplicated by session ID.</p>
+      <div class="pomo-stats-totals">
+        <div><small>Completed today</small><strong id="pomo-stat-count">0</strong><span>Pomodoros</span></div>
+        <div><small>Focus today</small><strong id="pomo-stat-minutes">0m</strong><span>Focused time</span></div>
+        <div><small>Short breaks</small><strong id="pomo-stat-short">0</strong><span>Completed today</span></div>
+        <div><small>Long breaks</small><strong id="pomo-stat-long">0</strong><span>Completed today</span></div>
+      </div>
+      <h3>Last 7 days</h3><div id="pomo-stat-bars" class="pomo-stat-bars" aria-label="Pomodoros completed each day"></div>
+      <div id="pomo-stat-detail" class="pomo-note">Waiting for cloud session history…</div>
+    </div>
+  </section>
+
   <aside id="auth-overlay" class="auth-overlay">
     <div class="auth-card"><div class="brand-mark">NF<span>.</span></div><h2>Private operations board</h2>
       <p>Sign in with your approved Norse Foundry Google account. Order data is not public.</p>
@@ -410,9 +486,12 @@
   <script type="module" src="./auth.js"></script>
   <script src="./overview-core.js"></script>
   <script src="./action-state.js"></script>
+  <script src="./cloud-model.js"></script>
+  <script src="./pomodoro-core.js"></script>
   <script src="./action-core.js"></script>
   <script src="./focus-queue.js"></script>
   <script src="./claude-prompts.js"></script>
   <script type="module" src="./board-app.js"></script>
+  <script src="./pomodoro-app.js"></script>
 </body>
 </html>
