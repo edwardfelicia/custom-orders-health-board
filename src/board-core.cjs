@@ -73,7 +73,7 @@ const CONFIG_DEFAULTS = [
   ['chase_customer_other_red', '14', 'H5, proposed'],
   ['closeout_days', '30', 'R100: Delivered On starts the 30-day watch.'],
   ['abandon_days', '30', 'R66: review possible no-reply, verify actual NF email and all payments first.'],
-  ['stale_sync_hours', '2', 'Last healthy sync older than this warns on the page.'],
+  ['stale_sync_hours', '1', 'Last healthy sync older than this warns on the page. GitHub aims for 30-minute refresh, with 30-minute grace.'],
   ['allowed_viewers', '', 'Optional comma-separated NF account emails. Empty means domain viewers.']
 ];
 const CONFIG_COLUMNS = ['key','value','note'];
@@ -484,7 +484,7 @@ function assembleBoard_(orders, changes, syncRows, cfg, stamp, moldOrders = []) 
   const latest = syncRows.length ? syncRows[syncRows.length-1] : null;
   const lastOk = syncRows.slice().reverse().find(e => e.result === 'ok');
   const lastSync = lastOk ? lastOk.started_at : (rows[0] ? rows[0].synced_at : '');
-  const staleHrs = configNumber_(cfg,'stale_sync_hours',2);
+  const staleHrs = configNumber_(cfg,'stale_sync_hours',1);
   const syncAgeHours = lastSync ? (now.getTime()-new Date(lastSync).getTime())/3600000 : null;
   const active = rows.filter(o=>!o.is_terminal && !o.is_parked && o.status !== 'delivered');
   const closeout = rows.filter(o=>o.status === 'delivered');

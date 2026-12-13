@@ -153,7 +153,7 @@ The attached December 13 development update is treated as a record of previously
 - **Due dates** mean task/review checkpoints, not inherently missed factory delivery. Production ETA can remain blank until confirmed.
 - **Copy prompt** follows the Health Board Case Resolution process: inspect sources, classify each flag, propose justified field edits, hold changes and communications for approval, re-read any approved edits, then predict flags after the next sync.
 - **Reviewed** hides a red/amber item in the current browser until the next successful ClickUp synchronization. It does not change ClickUp or permanently silence a genuine alert.
-- Existing sync remains at **approximately :10 and :40 each hour** (Asia/Manila clock minutes; GitHub cron UTC). Refresh view only re-reads Firestore.
+- ClickUp sync is configured at **:13 and :43 each hour** (Manila clock minutes; GitHub cron uses UTC). GitHub scheduled events are best effort, not a guaranteed 30-minute SLA. There were no confirmed schedule-triggered runs at the initial investigation on Dec 14, so regular triggering still requires verification. Refresh in the dashboard only re-reads Firestore. The live header now warns after 45 minutes and reports overdue after 60 minutes.
 - The **Test read-only dashboard rules** GitHub Action is manual-only to prevent notifications on every push. Run the tests before merging larger code changes.
 
 ### Still to configure in ClickUp (not changed by the board)

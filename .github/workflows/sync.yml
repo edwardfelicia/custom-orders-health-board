@@ -8,12 +8,18 @@ on:
       - 'scripts/**'
       - '.github/workflows/sync.yml'
   # GitHub schedules are best-effort. Off-peak minutes reduce congestion.
-  # Updating the cron also re-registers its schedule actor on the default branch.
+  # Schedule in UTC; 13 and 43 are also the Manila clock minute.
+  # GitHub schedule is best effort. If no event is created, an account owner
+  # must re-save the cron from their GitHub session or contact GitHub Support.
   schedule:
-    - cron: "17,47 * * * *"
+    - cron: "13,43 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
+# Never run two ClickUp reads in parallel if a scheduled event is delayed.
+concurrency:
+  group: nf-readonly-clickup-snapshot
+  cancel-in-progress: false
 jobs:
   sync:
     if: vars.LIVE_SYNC_ENABLED == 'true' && vars.FIREBASE_PROJECT_ID != ''
@@ -31,6 +37,8 @@ jobs:
           key: ${{ runner.os }}-node22-prod-${{ hashFiles('package.json') }}
       - run: npm install --omit=dev --no-audit --no-fund
         if: steps.deps-cache.outputs.cache-hit != 'true'
+      - name: Record trigger source
+        run: echo "Trigger=$GITHUB_EVENT_NAME UTC=$(date -u +%FT%TZ)"
       - run: npm run sync
         env:
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
