@@ -285,6 +285,59 @@ async function main(){
     await page.locator('[data-adhoc-tab="ontrack"]').click();
     assert.match(await page.locator('#adhoc-ontrack-orders').innerText(),/QA Ad Hoc Green/);
   });
+  await check('Dark mode keeps roadmap links, progress, labels and review buttons readable',async()=>{
+    await page.locator('#theme-select').selectOption('dark');
+    await page.locator('[data-workspace="roadmap"]').first().click();
+    await page.locator('[data-roadmap-tab="products"]').click();
+    await page.locator('#roadmap-products-list summary').first().click();
+    await page.locator('[data-roadmap-tab="parking"]').click();
+    await page.locator('[data-workspace="overview"]').first().click();
+    await page.locator('#overview-trends-details summary').click();
+    const results=await page.evaluate(()=>{
+      const colors=(s)=>{
+        const parts=String(s).match(/[\d.]+/g)||[];
+        const nums=parts.map(Number);
+        return [nums[0]||0,nums[1]||0,nums[2]||0,nums[3]===undefined?1:nums[3]];
+      };
+      const flatten=(lower,upper)=>{
+        const alpha=upper[3];
+        return [0,1,2].map(i=>lower[i]*(1-alpha)+upper[i]*alpha);
+      };
+      const luminance=c=>{
+        const v=c.slice(0,3).map(n=>n/255).map(n=>n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4));
+        return .2126*v[0]+.7152*v[1]+.0722*v[2];
+      };
+      const selectors=[
+        '#roadmap-products-list .roadmap-product-head a',
+        '#roadmap-products-list .roadmap-product-meta',
+        '#roadmap-products-list .roadmap-period',
+        '#roadmap-parking-list a',
+        '#roadmap-parking-list small',
+        '#roadmap-copy-review',
+        '#trends-coverage',
+        '#trends-metrics .trends-metric strong',
+        '#trends-sources .trends-source strong',
+        '#overview-trends-details summary'
+      ];
+      return selectors.map(selector=>{
+        const el=document.querySelector(selector);
+        if(!el)return {selector,missing:true};
+        const foreground=colors(getComputedStyle(el).color);
+        let background=[255,255,255];
+        const ancestors=[];
+        for(let n=el;n;n=n.parentElement)ancestors.unshift(n);
+        for(const n of ancestors)background=flatten(background,colors(getComputedStyle(n).backgroundColor));
+        const a=luminance(foreground),b=luminance(background);
+        return {selector,ratio:Math.round((Math.max(a,b)+.05)/(Math.min(a,b)+.05)*100)/100,
+          fg:foreground.slice(0,3),bg:background};
+      });
+    });
+    for(const item of results){
+      assert(!item.missing,'Missing element: '+item.selector);
+      assert(item.ratio>=4.5,item.selector+' has insufficient contrast: '+item.ratio+':1');
+    }
+    await page.locator('#theme-select').selectOption('light');
+  });
   await check('Theme selector applies dark and light modes',async()=>{
     await page.locator('#theme-select').selectOption('dark');
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
