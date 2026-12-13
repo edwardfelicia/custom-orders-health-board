@@ -8,6 +8,7 @@
 Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboard and digests remain future work; cross-chat context persists in GitHub.
 
 ## Just completed
+- Refined the Vicky copy message to omit internal health colors (red/amber). Selection and ranking still use internal health scores; the recipient receives only task titles, workstreams and ClickUp links.
 - Added a Vicky attention list copy action in Overview and the Custom Orders Vicky chase group. It generates a polite message with up to ten ranked ClickUp links, with source-backed Vicky assignments; no automatic message sends. Unit tests were added and need verification.
 - Removed the Gmail Links feature and its client-side storage, UI, importer and assets; Copy prompt for Custom Orders instructs the AI to use **authorized Gmail search inside its own chat** after reading the exact ClickUp task. Commit: `f63e0bf5`.
 - This documentation foundation adds `PROJECT_CONTEXT.md`, `DEVELOPMENT_LOG.md`, `AI_HANDOFF.md` and a contribution checklist. It changes documentation only; it does not modify operations or product behavior.

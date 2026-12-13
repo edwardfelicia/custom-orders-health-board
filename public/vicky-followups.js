@@ -34,7 +34,7 @@
     ];
     chosen.forEach((item,i)=>{
       const name=String(item.order.name||'Untitled task').replace(/[\r\n]+/g,' ').trim();
-      lines.push((i+1)+'. ['+item.label+'] '+name+' ('+item.health.toUpperCase()+')');
+      lines.push((i+1)+'. ['+item.label+'] '+name);
       lines.push(item.order.url);
     });
     lines.push('','Thank you, Vicky!');

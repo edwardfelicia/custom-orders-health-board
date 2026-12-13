@@ -2,6 +2,11 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Hide internal health colors in Vicky message
+- **Decision:** The recipient should receive only the polite follow-up and prioritized task links, not dashboard red/amber labels.
+- **Implementation:** Removed severity markers from copied message only. Health-based eligibility and prioritization are unchanged; regression test added, service worker version bumped.
+- **Verification:** Test and deployment status must be checked after commit.
+
 ## 2026-12-14: Vicky consolidated top-ten copy-only message
 - **Decision:** Consolidate high-priority Vicky attention asks, capped at ten linked tasks, as one polite message to manually review and send. Drew's management dashboard and weekly/monthly digests remain a separate future phase.
 - **Implementation:** Source-backed Vicky assignment selection over current five-workstream alerts; Overview copy card and Custom Orders Vicky chase shortcut; no emails or ClickUp writes. Regression tests added.

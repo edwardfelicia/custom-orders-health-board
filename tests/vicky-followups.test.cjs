@@ -19,6 +19,8 @@ test('Exactly top ten, workstream priority before urgency and earlier due dates'
  assert(!x.items.some(z=>z.key==='roadmap'));
  const msg=v.message(x);assert.match(msg,/Hi Vicky!/);assert.match(msg,/could you please take a look/);
  assert.equal((msg.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,10);
+ assert.doesNotMatch(msg,/\((?:RED|AMBER|GREEN)\)/i);
+ assert.match(msg,/\[Custom Orders\] Task c0/);
 });
 test('Duplicates removed, missing sources disclosed, no message when nothing to send',()=>{
  const b=board(),t=task('same','red',{waiting_on:'Vicky'});b.orders.push(t);b.closeout.push({...t});
