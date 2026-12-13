@@ -1,0 +1,90 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const focus=require('../public/focus-queue.js');
+const portfolio=require('../public/overview-core.js');
+const core=require('../public/action-core.js');
+const store=require('../public/action-state.js');
+function fn(name) {
+  const start=app.indexOf('  function '+name+'(');
+  assert(start>=0,'Missing function '+name);
+  let end=app.indexOf('\n  function ',start+5);
+  if(end<0)end=app.length;
+  return app.slice(start,end);
+}
+function task(id,health,props={}) {
+  return {task_id:id,name:id,url:'https://app.clickup.com/t/'+id,
+    health,due_date:'2027-01-05',flags:[{id:'W1',severity:health,reason:'Test flag'}],...props};
+}
+function board(){
+  return {
+    orders:[task('custom-red','red',{waiting_on:'Drew'}),task('custom-amber','amber',{waiting_on:'Nobody'})],
+    closeout:[],parked:[],
+    mold_tracker:{orders:[task('guild-red','red',{assignees:[{id:'12',name:'EJ'}]})]},
+    workstreams:{adhoc:{orders:[task('adhoc-red','red',{assignees:[{id:'12',name:'EJ'}]})]},
+      improvements:{orders:[]}}
+  };
+}
+function fixture(){
+  const nodes={};
+  for(const id of ['focus-queue-filter','focus-health-filter','focus-workspace-filter',
+   'focus-card','focus-prev','focus-next','focus-position','focus-queue-status'])
+    nodes[id]={value:'all',textContent:'',innerHTML:'',disabled:false,focus(){this.focused=true;}};
+  nodes['focus-queue-filter'].value='ready';
+  const state={board:board(),focusKey:'',focusIndex:0},reviewed=new Set();
+  let actionPlan=store.initial();
+  const deps={state,portfolio,focusQueue:focus,actionCore:core,actionStore:store,
+    actionPlan,manilaISO:()=> '2026-12-13',
+    reviews:{isHidden:(_r,kind,id)=>reviewed.has(kind+':'+id)},
+    reviewed,syncId:()=> '2026-12-13T01:00:00Z',byId:id=>nodes[id],
+    txt:(id,v)=>{nodes[id].textContent=String(v)},
+    empty:(heading)=>heading,focusTaskCard:item=>item.order.task_id};
+  const make=new Function(...Object.keys(deps),
+    fn('drawFocus')+'\n'+fn('moveFocus')+'\nreturn {drawFocus,moveFocus};');
+  const methods=make(...Object.values(deps));
+  return {nodes,state,reviewed,plan:actionPlan,methods};
+}
+test('Focus uses one card, sorted red first; Next only navigates',()=>{
+ const f=fixture();
+ f.methods.drawFocus();
+ assert.equal(f.nodes['focus-position'].textContent,'1 of 4');
+ const first=f.nodes['focus-card'].innerHTML;
+ assert(['adhoc-red','custom-red','guild-red'].includes(first));
+ f.methods.moveFocus(1);
+ assert.equal(f.nodes['focus-position'].textContent,'2 of 4');
+ assert.notEqual(f.nodes['focus-card'].innerHTML,first);
+ assert.equal(portfolio.build(f.state.board).totals.red,3);
+});
+test('Scheduling future date removes only immediate focus, not health score',()=>{
+ const f=fixture();
+ f.methods.drawFocus();
+ const first=f.nodes['focus-card'].innerHTML;
+ const [kind,id]=first==='adhoc-red'?['adhoc','adhoc-red']:
+  first==='custom-red'?['custom','custom-red']:['guild','guild-red'];
+ f.plan.entries[kind+':'+id]={review:'2027-01-08',owner:''};
+ f.methods.drawFocus();
+ assert.equal(f.nodes['focus-position'].textContent,'1 of 3');
+ assert.notEqual(f.nodes['focus-card'].innerHTML,first);
+ assert.equal(portfolio.build(f.state.board).totals.red,3);
+ f.nodes['focus-queue-filter'].value='all';f.methods.drawFocus();
+ assert.equal(f.nodes['focus-position'].textContent,'1 of 4');
+});
+test('Reviewed removes from immediate queue until next sync but not red count',()=>{
+ const f=fixture();f.methods.drawFocus();
+ const id=f.nodes['focus-card'].innerHTML;
+ const kind=id.startsWith('adhoc')?'adhoc':id.startsWith('custom')?'custom':'mold';
+ f.reviewed.add(kind+':'+id);
+ f.methods.drawFocus();
+ assert.equal(f.nodes['focus-position'].textContent,'1 of 3');
+ assert.notEqual(f.nodes['focus-card'].innerHTML,id);
+ assert.equal(portfolio.build(f.state.board,(_kind,task)=>task===id).totals.red,3);
+});
+test('Health shortcuts target Focus rather than closed priority details',()=>{
+ assert.match(html,/id="overview-show-red"[^>]*aria-controls="focus-card"/);
+ assert.match(html,/id="overview-show-amber"[^>]*aria-controls="focus-card"/);
+ assert.match(fn('boot'),/scrollToPanel\('focus-section'\)/);
+ assert.match(fn('boot'),/byId\('focus-health-filter'\)\.value=health/);
+});
