@@ -1,0 +1,161 @@
+/* NF Operations dark palette. Overrides are scoped to dark mode only.
+ * The original light presentation is unchanged when Light is selected.
+ */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1726;
+  --white:#1a2739;
+  --ink:#e8f0fc;
+  --muted:#b0c0d4;
+  --line:#3a4d65;
+  --navy:#0a1220;
+  --blue:#a4c9fc;
+  --blue-soft:#213851;
+  --red:#ff9eaa;
+  --red-soft:#4a2732;
+  --amber:#f6cc87;
+  --amber-soft:#473721;
+  --green:#85dfb2;
+  --green-soft:#193d32;
+  --shade:0 9px 32px rgba(0,0,0,.26);
+}
+html[data-theme="dark"] body{color:var(--ink);background:var(--bg)}
+/* Surfaces, including collapsed panels and the private sign-in overlay. */
+html[data-theme="dark"] :is(
+  .stage-chip,.parked-section,.disclosure,.history-card,.mobile-order-card,
+  .secondary-toggle,.workspace-tab.active,.overview-stat,.overview-stream-card,
+  .overview-priority-card,.overview-disclosure,.action-summary-card,.action-task,
+  .action-group .empty,.focus-section,.focus-choice,.auth-card
+){background:var(--white);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] :is(.focus-card,.action-task,.action-group .empty,.overview-priority-card){
+  background:#131e2e;border-color:var(--line)}
+html[data-theme="dark"] :is(
+  .workspace-tabs,.chase-name .count-pill,.heading-counter,.flag:not(.red):not(.amber):not(.green),
+  .mobile-meta span,.workstream-mobile-meta span,.health-tag:not(.red):not(.amber):not(.green)
+){background:#233248;color:#cad6e6;border-color:var(--line)}
+html[data-theme="dark"] .workspace-tab{color:#b7c9e0}
+html[data-theme="dark"] .workspace-tab:hover:not(:disabled){background:#263a55;color:#f1f6ff}
+html[data-theme="dark"] .workspace-tab.active{background:#294363;color:#f3f8ff;border-color:#4d6887}
+html[data-theme="dark"] .workspace-tab-planned{border:1px dashed #516078;
+  background:rgba(39,56,78,.55);color:#8ca0ba;cursor:default}
+html[data-theme="dark"] .workspace-tab-planned small{color:#d9b66d}
+html[data-theme="dark"] :is(.order-row:hover,tr:hover td){background:#23354d}
+html[data-theme="dark"] :is(.stage-chip:hover,.overview-stat:hover,.action-summary-card:hover){
+  background:#223550;border-color:#617895}
+html[data-theme="dark"] :is(.stage-chip.selected,.stat-action[aria-pressed="true"]){
+  background:#254367;border-color:#6d99d4}
+html[data-theme="dark"] .stat-action:hover{background:#203d36;border-color:#59ac8a}
+html[data-theme="dark"] .overview-stream-card.unavailable{background:#211f2a}
+html[data-theme="dark"] :is(.overview-disclosure>summary:hover,.disclosure:hover){
+  background:#273951}
+html[data-theme="dark"] :is(.section-heading,.action-group .section-heading){border-color:var(--line)}
+html[data-theme="dark"] :is(.order-row,.chase-group,.tabs,footer,.focus-checked,.focus-health-note){
+  border-color:#32465e}
+/* Native controls and tables. */
+html[data-theme="dark"] :is(
+  .filters input,.filters select,.range-select select,.focus-toolbar select,
+  .focus-fields input,.focus-fields select,.action-task-fields input,.action-task-fields select,
+  .action-identity select,.theme-picker select
+){
+  background:#101c2d;color:#eaf1fd;border:1px solid #50647d;
+  color-scheme:dark
+}
+html[data-theme="dark"] :is(input,textarea)::placeholder{color:#a3b3ca;opacity:1}
+html[data-theme="dark"] :is(input,select,button):focus-visible{
+  outline-color:#9ebffc
+}
+html[data-theme="dark"] th{background:#24344a;color:#cedcf0;border-color:var(--line)}
+html[data-theme="dark"] td{color:#c0cee2;border-color:var(--line)}
+html[data-theme="dark"] .bar-track{background:#2d3d53}
+html[data-theme="dark"] .bar-fill{background:#7fa8e0}
+/* Clear hierarchy: primary text, secondary text, accent links. */
+html[data-theme="dark"] :is(
+  .intro h1 em,.tab.active,.text-button,.order-title,.order-cell a,.chase-item a,
+  .overview-stream-heading h3,.action-group h3,.action-summary-card strong,
+  .overview-stat strong,.focus-task-title,.auth-card h2
+){color:#e5f0ff}
+html[data-theme="dark"] :is(
+  .tab,.tab-caption,.eyebrow,.stat-label,.stat-note,.stage-meta,.order-sub,
+  .due-box,.mobile-meta,.history-card span,.hint,.section-subtle,
+  .empty,.empty strong,.chase-item,.chase-name,.wait-tag,.filters label,
+  .range-select,.cell-secondary,.stage-progress .value,footer,
+  .overview-stat-label,.overview-stat>span:last-child,.overview-review-note,
+  .overview-review-note strong,.overview-stream-heading>span,.overview-stream-footer small,
+  .overview-task-workspace,.overview-task-due,.overview-task-reason,
+  .overview-more-heading>span,.disclosure-caption,.overview-disclosure>summary,
+  .action-group .section-heading>span,.action-evidence,.action-task-fields label,
+  .action-identity label span,.action-section .hint,.action-review-label,
+  .focus-toolbar label,.focus-ownership,.focus-fields label,
+  .focus-no-flags,.focus-review-source,.focus-health-note,.focus-footnote,
+  .focus-decide-heading p,.focus-decision-panel,.focus-checked strong,
+  .focus-checked span,.focus-decision-notice,.focus-field-title,
+  .focus-context-hint,#focus-position
+){color:#b1c1d7}
+html[data-theme="dark"] :is(
+  .order-title,.chase-item a,.order-cell a,.text-button,.intro h1 em
+){color:#a9cfff}
+html[data-theme="dark"] :is(.overview-stat-red strong,.stat-red .stat-value,.due-box.over strong){color:var(--red)}
+html[data-theme="dark"] :is(.overview-stat-amber strong,.stat-amber .stat-value){color:var(--amber)}
+html[data-theme="dark"] :is(.overview-stat-green strong,.stat-green .stat-value){color:var(--green)}
+html[data-theme="dark"] .stage-red{color:var(--red)}
+html[data-theme="dark"] .stage-amber{color:var(--amber)}
+/* Readable state indicators keep red/amber/green distinctions. */
+html[data-theme="dark"] :is(
+  .flag.red,.health-tag.red,.tracker-badge.red,.overview-color-pill.red,
+  .overview-severity.red
+){background:#4a2935;color:#ffb6bf;border-color:#834352}
+html[data-theme="dark"] :is(
+  .flag.amber,.health-tag.amber,.tracker-badge.amber,.overview-color-pill.amber,
+  .overview-severity.amber,.action-due
+){background:#493821;color:#ffda98;border-color:#806037}
+html[data-theme="dark"] :is(
+  .flag.green,.health-tag.green,.tracker-badge.green,.overview-color-pill.green
+){background:#1b4436;color:#9af1c1;border-color:#326a52}
+html[data-theme="dark"] .health-dot.red{box-shadow:0 0 0 3px #4c2c36}
+html[data-theme="dark"] .health-dot.amber{box-shadow:0 0 0 3px #513c25}
+html[data-theme="dark"] .health-dot.green{box-shadow:0 0 0 3px #1d4636}
+html[data-theme="dark"] .tracker-badge.muted{background:#293950;color:#b9cce5;border-color:var(--line)}
+html[data-theme="dark"] .overview-color-pill:not(.red):not(.amber):not(.green){
+  background:#243850;color:#d1e0f1;border-color:var(--line)}
+/* Action controls, helper hints and verification feedback. */
+html[data-theme="dark"] :is(
+  .overview-open,.copy-button,.claude-copy-btn,.focus-task-primary .overview-open,
+  .review-undo
+){background:#244261;color:#d1e7ff;border-color:#52729a}
+html[data-theme="dark"] :is(
+  .overview-open:hover,.copy-button:hover,.claude-copy-btn:hover,
+  .focus-task-primary .overview-open:hover,.review-undo:hover
+){background:#305175;color:#f0f6ff;border-color:#7da4d3}
+html[data-theme="dark"] :is(.review-control,.reviewed-bar){
+  background:#1c4235;color:#b3f1cf;border-color:#397859}
+html[data-theme="dark"] .review-control:hover{background:#22513f}
+html[data-theme="dark"] :is(.review-returned,.action-reviewed-label){
+  background:#503b25;color:#f6d29a}
+html[data-theme="dark"] :is(.action-identity,.action-data-note,.focus-context-hint){
+  background:#213650;color:#c1d6ef;border-color:#476483}
+html[data-theme="dark"] .action-identity label strong{color:#e3efff}
+html[data-theme="dark"] .focus-action-kind{background:#26456a;color:#c0deff}
+html[data-theme="dark"] :is(.focus-decision-body,.copy-claude-note,.closeout-status){
+  background:#223750;color:#c6d9f1;border-color:#476080}
+html[data-theme="dark"] .focus-decision-body h4{color:#f0f5ff}
+html[data-theme="dark"] :is(.focus-decision-empty,.focus-choice:hover){
+  background:#263b55;color:#c4d4e9;border-color:#4d6787}
+html[data-theme="dark"] .focus-choice.selected{background:#294d71;color:#f4f9ff;border-color:#92b8f3}
+html[data-theme="dark"] .focus-choice span{color:#b5c8df}
+html[data-theme="dark"] :is(.focus-decision-save,.focus-feedback){
+  background:#1e4536;color:#b2f4d2;border-color:#367b56}
+html[data-theme="dark"] :is(.focus-decision-caution,.notice,.workflow-setup-note,
+  .workstream-data-status,.overview-unavailable){
+  background:#463820;color:#ffdb9f;border-color:#805f36}
+html[data-theme="dark"] :is(.focus-feedback.error,.notice.error){
+  background:#472a34;color:#ffbcc3;border-color:#9c5662}
+html[data-theme="dark"] :is(.focus-decision-notice,.action-data-note){color:#b9c9df}
+html[data-theme="dark"] .action-summary-card{color:#b5cae5}
+html[data-theme="dark"] .overview-stream-card .overview-open{border-color:#4d6b8e}
+/* Modal sign-in remains legible with the same theme preference. */
+html[data-theme="dark"] .auth-overlay{background:#070d19}
+html[data-theme="dark"] .auth-card{box-shadow:0 26px 90px rgba(0,0,0,.5)}
+html[data-theme="dark"] .auth-card p{color:#b5c6dc}
+html[data-theme="dark"] .auth-card h2{color:#f1f5fd}
+html[data-theme="dark"] .auth-card .brand-mark{color:#edf5ff}
+html[data-theme="dark"] :is(.overview-disclosure,.action-group,.focus-section){scrollbar-color:#566c86 #182537}
