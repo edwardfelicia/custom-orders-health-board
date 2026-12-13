@@ -1,13 +1,13 @@
 # Custom Orders Health Board
 
-Read-only dashboard for Norse Foundry custom orders. The static website is hosted using **GitHub Pages**, with **Firebase Authentication + Firestore** as the protected backend and **GitHub Actions** for read-only ClickUp synchronization.
+Read-only dashboard for Norse Foundry custom orders and The Guild Mold & Sample Tracker. The static website is hosted using **GitHub Pages**, with **Firebase Authentication + Firestore** as the protected backend and **GitHub Actions** for read-only ClickUp synchronization.
 
 ## Deployment state
 
 - GitHub Pages deployment workflow exists in `.github/workflows/pages.yml`.
-- The public dashboard contains no real orders or private credentials. The website itself is public, while order data is protected by Firestore rules.
+- The public GitHub repository contains no real orders or private credentials. The website itself is public, while synced order and mold/task metadata are protected by Firestore rules.
 - Firebase client configuration in `public/firebase-config.js` is currently a placeholder.
-- ClickUp sync is disabled until company approval and explicit activation.
+- ClickUp sync is enabled only when the GitHub repository variable `LIVE_SYNC_ENABLED` is `true`; it stays protected by GitHub Secrets.
 - All the app's ClickUp API calls are read-only GET requests; no email or task modifications.
 
 ## 1. Turn on GitHub Pages
@@ -61,7 +61,17 @@ When approved:
 3. Open **Actions > Sync ClickUp read-only > Run workflow**.
 4. Once successful, refresh the board. Scheduled sync runs at minutes 10 and 40 of each hour, subject to GitHub Actions delays.
 
-The sync reads the `New Custom Orders` ClickUp list, sanitizes task fields, and writes a snapshot to protected Firestore. It excludes contact details, invoice email, shipping address, task descriptions, and comments.
+The sync reads the `New Custom Orders` and `Mold & Sample Tracker` ClickUp lists, sanitizes task fields, and writes one snapshot to protected Firestore. It excludes contact details, invoice email, shipping address, task descriptions, comments, and attachments.
+
+
+## What each queue means
+
+- **Live custom-order pipeline:** Inquiry through Shipping. Red/amber/green flags follow the custom-order stage gates, due dates, Waiting On and payment record.
+- **Delivered / closeout:** Delivered is not Complete. It has its own queue. The old shipment due date and Waiting On age no longer produce false lateness warnings here. A specifically incomplete payment marker is red; a missing marker is amber to verify. Deliveries older than 7 days require an amber reconciliation review. Only complete/cancelled/abandoned leave the tracked custom-order workflow.
+- **Mold & Sample Tracker:** A separate queue of tasks from The Guild, list ID `901329093756`. The status system differs from custom orders (`not yet started`, `in progress`, `complete`), so we apply target-date and freshness checks instead of copying payment or Waiting On rules. Overdue target dates are red. A future target date is green unless it is within 2 days (amber). Missing target dates are amber. For items with no future target date, 4+ days since update is amber and 8+ days is red. Completed items are hidden from active lists.
+- **History:** Applies to New Custom Orders only. Stage duration history accumulates from observed changes.
+
+The tracker does not pull task descriptions, supplier emails, or attachment contents. Open the task in ClickUp for detailed instructions. Everything remains read-only: no ClickUp changes, messages, emails or customer follow-ups are sent.
 
 ## Key files
 
