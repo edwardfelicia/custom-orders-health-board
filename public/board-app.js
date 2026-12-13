@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, focusKey:'',focusIndex:0};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, focusKey:'',focusIndex:0,focusChoice:''};
   const portfolio=window.NFOverview;
   const focusQueue=window.NFFocusQueue;
   const actionCore=window.NFActionCore;
@@ -15,9 +15,11 @@
     if(id!==actionViewer){actionViewer=id;actionPlan=actionStore.load(actionStorage,id);}
   }
   function persistActionPlan(){
-    if(!actionStore.save(actionStorage,actionViewer,actionPlan)){
+    const saved=actionStore.save(actionStorage,actionViewer,actionPlan);
+    if(!saved){
       setNotice('Action plan kept in this session only. Sign in with your approved account and enable browser storage to persist it.','error');
     }
+    return saved;
   }
   function manilaISO(){
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',
@@ -87,6 +89,9 @@
     reviewed=reviews.mark(reviewed,kind,id,syncId());
     reviews.save(reviewStorage,reviewed);
     render();
+    if(state.workspace==='overview'){
+      showFocusFeedback('Reviewed only until the next successful sync. The warning remains red/amber until the underlying issue is resolved.');
+    }
   }
   function undoReviews(kind) {
     reviewed=reviews.restore(reviewed,kind,syncId());
@@ -623,21 +628,67 @@
       if(value&&!['me','other','verify'].includes(value))return;
       actionPlan=actionStore.change(actionPlan,kind,id,{owner:value});
     }else return;
-    persistActionPlan();
+    const saved=persistActionPlan();
     render();
+    const changeText=field==='review'?
+      (value?'Next review set for '+value+'.':'Next review date cleared.'):
+      'Next-action category recorded.';
+    showFocusFeedback(changeText+' '+(saved?'Saved in this browser for your signed-in account.':
+      'Kept in this tab only; browser storage is unavailable.')+
+      ' Red/amber health remains until ClickUp and a successful sync clear it.',!saved);
   }
   function focusOwnerOptions(selected) {
     return [
-      ['','Use verified ClickUp owner'],['me','My next move'],
-      ['other','Waiting on others'],['verify','Owner to verify']
+      ['','Use ClickUp assignment'],['me','I need to act'],
+      ['other','Someone else needs to act'],['verify','Owner not confirmed']
     ].map(function(row){
       return '<option value="'+row[0]+'"'+(selected===row[0]?' selected':'')+'>'+
         esc(row[1])+'</option>';
     }).join('');
   }
+  function focusChoicePanel(item,choice) {
+    const o=item.order,action=item.action;
+    const local=actionStore.get(actionPlan,item.key,o.task_id);
+    const info='<p class="focus-decision-notice">Choosing an option only shows guidance. It never changes ClickUp or clears a warning.</p>';
+    if(choice==='fix')return '<div class="focus-decision-body">'+
+      '<h4>Resolve the actual cause in ClickUp</h4>'+
+      '<p><strong>1.</strong> Check the flagged evidence. Correct an outdated field or complete the real next action, without inventing a status or deadline.</p>'+
+      '<p><strong>2.</strong> Save the verified update in ClickUp. This dashboard is read-only.</p>'+
+      '<p><strong>3.</strong> After the next successful ClickUp sync, check whether the alert actually turned green. If it remains red or amber, investigate the remaining flags.</p>'+
+      '<p class="focus-decision-caution"><strong>Not a Done button:</strong> selecting this option never marks the task fixed or complete.</p>'+
+      '</div>'+info;
+    if(choice==='waiting')return '<div class="focus-decision-body">'+
+      '<h4>Confirm the owner, then plan your next check</h4>'+
+      '<p><strong>1.</strong> Verify that the request or follow-up was actually sent. Update the real Waiting On / assignee information in ClickUp if needed.</p>'+
+      '<p><strong>2.</strong> Record who should act next and when you want to check again:</p>'+
+      '<div class="focus-fields">'+
+        '<label>Who needs to act?<select data-action-edit="owner" data-action-kind="'+esc(item.key)+
+          '" data-action-id="'+esc(o.task_id)+'" aria-label="Next action owner for '+esc(o.name)+'">'+
+          focusOwnerOptions(local.owner||'')+'</select></label>'+
+        '<label>When should I check back?<input type="date" data-action-edit="review"'+
+          ' data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+'"'+
+          ' aria-label="Next review date for '+esc(o.name)+'" value="'+esc(local.review||'')+'"></label>'+
+      '</div>'+
+      '<p class="focus-decision-save"><strong>Auto-saved in this browser</strong> when you change a field (if signed in and storage is available). A future date moves this task to Scheduled Reviews until due, but the red/amber alert remains.</p>'+
+      '<p class="focus-decision-caution">A review date does not send an email, change ClickUp, or prove that the person has replied.</p>'+
+      '</div>'+info;
+    if(choice==='verify')return '<div class="focus-decision-body">'+
+      '<h4>Gather evidence before taking action</h4>'+
+      '<p><strong>1.</strong> Open the actual ClickUp task and review its fields, comments, owners and relevant communications.</p>'+
+      '<p><strong>2.</strong> Use <strong>Copy prompt</strong> above if you want help investigating this warning in ChatGPT or Claude.</p>'+
+      '<p><strong>3.</strong> Once the next action is clear, choose <strong>Fix / update</strong> or <strong>Waiting / follow up</strong> above.</p>'+
+      '<p class="focus-decision-caution">Keep the task visible while evidence is missing. Do not change fields just to make a warning green.</p>'+
+      '</div>'+info;
+    return '<div class="focus-decision-empty">Open the task, check what is actually happening, then choose the situation below. No task is changed simply by choosing an option.</div>';
+  }
+  function showFocusFeedback(message,isError) {
+    const el=byId('focus-feedback');
+    el.hidden=!message;
+    el.className='focus-feedback'+(isError?' error':'');
+    el.textContent=message||'';
+  }
   function focusTaskCard(item) {
     const o=item.order,action=item.action;
-    const existing=actionStore.get(actionPlan,item.key,o.task_id);
     const promptKind=item.key==='custom'?'order':item.key==='guild'?'mold':item.key;
     const names={mine:'My next move',waiting:'Waiting on others',
       planned:'Review scheduled',verify:'Owner needs verification'};
@@ -645,35 +696,56 @@
     const reviewText=action.nextReview?
       '<span class="focus-review-source">'+esc(action.nextReview)+' · '+esc(action.reviewSource)+'</span>':
       '<span class="focus-review-source">No next review scheduled</span>';
-    const flagged=Array.isArray(o.flags)&&o.flags.length?o.flags:[];
+    const flags=Array.isArray(o.flags)?o.flags:[];
+    const choice=['fix','waiting','verify'].includes(state.focusChoice)?state.focusChoice:'';
+    const choices=[
+      ['fix','Fix / update','I can take action or correct ClickUp.'],
+      ['waiting','Waiting / follow up','Someone else needs to move next.'],
+      ['verify','Need help verifying','I am not sure what is true or next.']
+    ];
+    const sourceHint=action.group==='planned'?
+      'A follow-up is already scheduled for '+action.nextReview+'. The warning still needs to be resolved.':
+      action.dueReview?'A follow-up is due. Check what actually happened before scheduling another.':
+      action.ownerType==='other'?'ClickUp suggests someone else owns the next action; confirm that before choosing Waiting.':
+      action.ownerType==='me'?'ClickUp suggests your action is next. If you cannot act yet, investigate or set a follow-up.':
+      'ClickUp does not clearly establish the next action owner. Verify before assigning work.';
     return '<article class="focus-task">'+
       '<div class="focus-task-meta"><span class="overview-severity '+esc(o.health)+'">'+esc(o.health)+'</span>'+
         '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
         '<span class="focus-action-kind">'+esc(names[action.group]||'Check ownership')+'</span></div>'+
       '<h3 class="focus-task-title">'+link(o)+'</h3>'+
-      '<div class="focus-issue"><div class="focus-field-title">WHY IT IS FLAGGED</div>'+
-        '<div class="focus-flag-list">'+(flagged.length?flagged.map(function(flag){
+      '<div class="focus-issue"><div class="focus-field-title">STEP 1 · CHECK WHY IT IS FLAGGED</div>'+
+        '<div class="focus-flag-list">'+(flags.length?flags.map(function(flag){
           return '<span class="flag '+(flag.severity==='red'?'red':'amber')+'">'+esc(flag.reason)+'</span>';
         }).join(''):'<span class="focus-no-flags">Review the task to verify the health warning.</span>')+'</div></div>'+
-      '<p class="focus-ownership"><strong>Next action:</strong> '+esc(action.evidence)+
+      '<p class="focus-ownership"><strong>ClickUp context:</strong> '+esc(action.evidence)+
         (action.dueReview?' · <strong>Review due today or overdue</strong>':'')+'</p>'+
-      '<div class="focus-fields">'+
-        '<label>Next review (this browser)<input type="date" data-action-edit="review"'+
-          ' data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+'"'+
-          ' aria-label="Next review date for '+esc(o.name)+'" value="'+esc(existing.review||'')+'"></label>'+
-        '<label>Who owns the next action?<select data-action-edit="owner"'+
-          ' data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+'"'+
-          ' aria-label="Next action owner for '+esc(o.name)+'">'+focusOwnerOptions(existing.owner||'')+
-          '</select></label></div>'+
-      '<div class="focus-task-bottom"><div class="focus-task-actions">'+
+      '<p class="focus-context-hint"><strong>Clue from ClickUp:</strong> '+esc(sourceHint)+'</p>'+
+      '<div class="focus-task-primary">'+
         (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" class="overview-open focus-clickup-link">Open in ClickUp ↗</a>':'')+
-        claudeButton(o,promptKind)+
-        (item.reviewed?'<span class="action-reviewed-label">Reviewed this sync; still '+esc(o.health)+'</span>':
+        claudeButton(o,promptKind)+'</div>'+
+      '<section class="focus-decide" aria-label="Choose what should happen next">'+
+        '<div class="focus-decide-heading"><div class="focus-field-title">STEP 2 · WHAT DID YOU FIND?</div>'+
+        '<p>Choose the situation that matches the actual task. Only the instructions below change.</p></div>'+
+        '<div class="focus-choice-grid" role="group" aria-label="Next step for this task">'+
+          choices.map(function(row){
+            const selected=choice===row[0];
+            return '<button type="button" class="focus-choice'+(selected?' selected':'')+
+              '" data-focus-choice="'+row[0]+'" aria-pressed="'+String(selected)+
+              '" aria-controls="focus-decision-panel"><strong>'+row[1]+'</strong><span>'+row[2]+'</span></button>';
+          }).join('')+'</div>'+
+        '<div id="focus-decision-panel" class="focus-decision-panel" role="region" aria-label="Guidance for selected next step">'+
+          focusChoicePanel(item,choice)+'</div>'+
+      '</section>'+
+      '<div class="focus-checked"><div><strong>Only checked, not resolved?</strong>'+
+        '<span>Reviewed hides it until the next successful sync. Use a review date above for a real follow-up.</span></div>'+
+        (item.reviewed?'<span class="action-reviewed-label">Reviewed this sync · Still '+esc(o.health)+'</span>':
           reviewControl(o,item.reviewKind))+'</div>'+
-        reviewText+'</div>'+
-      '<p class="focus-health-note">An alert clears only after its actual cause is resolved in ClickUp and a fresh sync confirms the new health. Scheduling or reviewing does not make it green.</p>'+
+      '<div class="focus-task-footer">'+reviewText+
+        '<p class="focus-health-note">Red and amber reach zero only when the underlying ClickUp issue is genuinely resolved and a new sync confirms it. <strong>Next</strong> only moves to another task.</p></div>'+
     '</article>';
   }
+
   function drawFocus() {
     if(!state.board||!portfolio||!focusQueue||!actionCore)return;
     const model=portfolio.build(state.board,function(kind,id){
@@ -692,7 +764,9 @@
     const rows=filtered.items;
     state.focusIndex=focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
     const current=rows[state.focusIndex];
-    state.focusKey=current?focusQueue.key(current):'';
+    const nextKey=current?focusQueue.key(current):'';
+    if(nextKey!==state.focusKey)state.focusChoice='';
+    state.focusKey=nextKey;
     txt('focus-position',rows.length?(state.focusIndex+1)+' of '+rows.length:'0 of 0');
     txt('focus-queue-status',filtered.counts.ready+' to examine · '+
       filtered.counts.planned+' scheduled · '+filtered.counts.reviewed+' reviewed');
@@ -711,8 +785,8 @@
   function moveFocus(direction){
     if(!state.board)return;
     state.focusIndex=Math.max(0,state.focusIndex+direction);
-    state.focusKey='';
-    drawFocus();
+    state.focusKey='';state.focusChoice='';
+    showFocusFeedback('');drawFocus();
     byId('focus-card').focus({preventScroll:true});
   }
   function overviewCard(stream) {
@@ -974,6 +1048,14 @@
       byId(id).addEventListener('change',function(){
         state.focusIndex=0;state.focusKey='';drawFocus();
       });
+    });
+    byId('overview-workspace').addEventListener('click',function(event){
+      const button=event.target.closest('[data-focus-choice]');
+      if(button&&byId('focus-card').contains(button)&&['fix','waiting','verify'].includes(button.dataset.focusChoice)){
+        state.focusChoice=button.dataset.focusChoice;
+        showFocusFeedback('');
+        drawFocus();
+      }
     });
     byId('focus-prev').addEventListener('click',()=>moveFocus(-1));
     byId('focus-next').addEventListener('click',()=>moveFocus(1));

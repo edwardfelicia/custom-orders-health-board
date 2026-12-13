@@ -81,8 +81,9 @@ test('Red and amber counters take the user to a single focus task, not a long li
   assert.match(fn('boot'),/moveFocus\(-1\)/);
 });
 test('Focus mode allows action planning and does not falsely resolve health',()=>{
-  assert.match(fn('focusTaskCard'),/data-action-edit="review"/);
-  assert.match(fn('focusTaskCard'),/data-action-edit="owner"/);
+  assert.match(fn('focusChoicePanel'),/data-action-edit="review"/);
+  assert.match(fn('focusChoicePanel'),/data-action-edit="owner"/);
+  assert.match(fn('focusTaskCard'),/data-focus-choice="/);
   assert.match(fn('focusTaskCard'),/claudeButton\(o,promptKind\)/);
   assert.match(fn('focusTaskCard'),/reviewControl\(o,item\.reviewKind\)/);
   assert.match(fn('drawFocus'),/focusQueue\.build\(model\.priorities/);
