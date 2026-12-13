@@ -301,3 +301,7 @@ for up to two hours.
 
 No external cron service, payment account, new secret, or separate ChatGPT
 automation was introduced by this change.
+
+## Copy top-ten priority message for Vicky
+
+Use **Overview > Vicky attention list > Copy top 10 for Vicky**. The Custom Orders Vicky chase group's Copy button uses the same cross-workstream ranked draft, regardless of local stage or health display filters. Eligible items are current red/amber active tasks with explicit Custom Orders `Waiting On: Vicky` or one verified Vicky-named ClickUp assignee in other connected lists. Shared/ambiguous ownership, parked/terminal tasks, duplicate IDs and invalid ClickUp URLs are excluded. Rank is portfolio priority (Guild, Custom Orders, Product Roadmap, Improvements, Ad Hoc), with Roadmap launch cohort before health; then health severity and due/checkpoint date. The message includes up to **ten** direct task links. The dashboard does not verify whether a separate request was sent; check live tasks before sending the copied draft. Copying sends nothing and changes no ClickUp data.

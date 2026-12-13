@@ -2,6 +2,7 @@
   'use strict';
   const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, focusKey:'',focusIndex:0,focusChoice:''};
   const portfolio=window.NFOverview;
+  const vickyFollowups=window.NFVickyFollowups;
   const focusQueue=window.NFFocusQueue;
   const actionCore=window.NFActionCore;
   const trendView=window.NFTrendView;
@@ -410,7 +411,31 @@
       setNotice('Clipboard access failed. Use HTTPS, allow clipboard permission and try again.','error');
     });
   }
+  function copyVicky(button){
+    if(!state.board||!vickyFollowups)return;
+    const selected=vickyFollowups.select(state.board,portfolio);
+    const draft=vickyFollowups.message(selected);
+    if(!draft){setNotice('No qualifying Vicky task links found in available source snapshots.');return;}
+    const original=button.textContent;
+    copyText(draft).then(function(){
+      button.textContent='Copied ✓';
+      setNotice('Vicky draft copied with '+selected.items.length+' priority ClickUp links. Review before sending; no message was sent.');
+      setTimeout(function(){if(button.isConnected)button.textContent=original;},2200);
+    }).catch(function(){setNotice('Unable to copy Vicky message. Check clipboard permissions.','error');});
+  }
+  function drawVicky(){
+    if(!state.board||!vickyFollowups)return;
+    const selected=vickyFollowups.select(state.board,portfolio);
+    txt('vicky-digest-count',selected.eligible);
+    byId('vicky-copy-top10').disabled=selected.items.length===0;
+    txt('vicky-digest-status',selected.eligible?
+      'Showing top '+selected.items.length+' of '+selected.eligible+' eligible red/amber task(s)'+
+        (selected.unavailable?' · '+selected.unavailable+' source(s) unavailable':'')+'.':
+      'No eligible Vicky tasks in currently available sources'+
+        (selected.unavailable?' · '+selected.unavailable+' source(s) unavailable':'')+'.');
+  }
   function copyChase(name, button) {
+    if(name==='Vicky'){copyVicky(button);return;}
     const group=state.board.chase.find(function (g) {return g.name===name;});
     if (!group) return;
     const rows=stageOrders(group.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom')&&matchesCustomHealth(o);});
@@ -431,7 +456,7 @@
       .filter(function (g) {return g.orders.length;});
     byId('chase').innerHTML=groups.length?groups.map(function (g) {
       return '<div class="chase-group"><div class="chase-head"><div class="chase-name">'+esc(g.name)+
-        '<span class="count-pill">'+g.orders.length+'</span></div><button class="copy-button" data-copy="'+esc(g.name)+'">Copy list</button></div>'+
+        '<span class="count-pill">'+g.orders.length+'</span></div><button class="copy-button" data-copy="'+esc(g.name)+'">'+(g.name==='Vicky'?'Copy top 10 message':'Copy list')+'</button></div>'+
         g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'<br>'+claudeButton(o)+reviewControl(o,'custom')+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div>';}).join('')+'</div>';
     }).join(''):empty('No follow-ups here','Nothing waiting on others in this view.');
     byId('chase').querySelectorAll('[data-copy]').forEach(function (b) {
@@ -1236,7 +1261,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();drawRoadmap();
+    drawOverview();drawVicky();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -1418,6 +1443,7 @@
         actionExpanded[group]=!actionExpanded[group];drawActionFocus();
       });
     }
+    byId('vicky-copy-top10').addEventListener('click',function(){copyVicky(this);});
     byId('overview-workspace').addEventListener('click',function(event){
       const jump=event.target.closest('[data-action-jump]');
       if(jump){scrollToPanel('action-group-'+jump.dataset.actionJump);}

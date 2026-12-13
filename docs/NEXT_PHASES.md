@@ -256,3 +256,7 @@ without a separate user instruction and source/destination authorization.**
 
 Phase 3 trend data can inform that later design, but cannot alone substantiate
 individual impact or business ROI.
+
+## Implemented: Vicky consolidated top-ten copy action (2026-12-14)
+
+The Overview provides a **Vicky attention list** and a **Copy top 10 for Vicky** button. The Custom Orders Vicky chase group uses that same cross-source draft. From the authenticated read-only snapshot, select active red/amber tasks with explicit Waiting On Vicky (Custom Orders) or a sole verified Vicky-named assignee (other sources). Exclude parked, completed, shared/ambiguous ownership and invalid URLs. Prioritize in the same portfolio order as other queues (Guild > Custom Orders > Roadmap > Improvements > Ad Hoc), with Target Launch cohort ordering for Roadmap, then severity and due date. Copy no more than ten direct ClickUp links in a polite message. This does not check for sent reminders or send any message. The total eligible count and missing source coverage are displayed; sender must verify context before sending.

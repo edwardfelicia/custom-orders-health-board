@@ -5,9 +5,10 @@
 **Freshness rule:** This SHA is a historical checkpoint, **not** a claim that it is still HEAD. Before acting, fetch current `main`, recent commits, relevant files and check results. If newer commits exist, reconcile and update this file.
 
 ## Immediate objective
-Make technical work seamless across ChatGPT/Claude conversation limits. The canonical context now resides in this repository rather than in individual chat transcripts.
+Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboard and digests remain future work; cross-chat context persists in GitHub.
 
 ## Just completed
+- Added a Vicky attention list copy action in Overview and the Custom Orders Vicky chase group. It generates a polite message with up to ten ranked ClickUp links, with source-backed Vicky assignments; no automatic message sends. Unit tests were added and need verification.
 - Removed the Gmail Links feature and its client-side storage, UI, importer and assets; Copy prompt for Custom Orders instructs the AI to use **authorized Gmail search inside its own chat** after reading the exact ClickUp task. Commit: `f63e0bf5`.
 - This documentation foundation adds `PROJECT_CONTEXT.md`, `DEVELOPMENT_LOG.md`, `AI_HANDOFF.md` and a contribution checklist. It changes documentation only; it does not modify operations or product behavior.
 
@@ -19,6 +20,7 @@ Make technical work seamless across ChatGPT/Claude conversation limits. The cano
 - Historical Firestore Gmail-link documents: **not deleted**.
 
 ## Open issues / verification needed
+0. Verify Vicky selection tests, clipboard text and live deployment; do not mark tested/deployed without CI or browser evidence.
 1. Verify the deployed Custom Orders navigation shows only **Today | History | On-track** and current Copy prompt contains the chat-based Gmail investigation directions (clear old PWA cache only when needed).
 2. Run `npm test` and review CI/browser smoke results for the Gmail-removal revision. Record actual results and address failures; do not assume prior runs cover it.
 3. Verify live Phase 3 weekly health trend/diagnostic data after a complete successful ClickUp sync, including source freshness.

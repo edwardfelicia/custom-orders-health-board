@@ -2,6 +2,11 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Vicky consolidated top-ten copy-only message
+- **Decision:** Consolidate high-priority Vicky attention asks, capped at ten linked tasks, as one polite message to manually review and send. Drew's management dashboard and weekly/monthly digests remain a separate future phase.
+- **Implementation:** Source-backed Vicky assignment selection over current five-workstream alerts; Overview copy card and Custom Orders Vicky chase shortcut; no emails or ClickUp writes. Regression tests added.
+- **Verification:** Test/deployment results must be checked following the commit; no operational claims are inferred from code changes.
+
 ## 2026-12-14: Make GitHub documentation the cross-chat handoff
 - **Decision:** New ChatGPT or Claude conversations should bootstrap from `PROJECT_CONTEXT.md`, `AI_HANDOFF.md`, `NEXT_PHASES.md`, this log, latest commits and actual checks, rather than depending on a previous conversation window.
 - **Implementation:** Added durable project context, development log, current handoff, and an authoring checklist in the repo. Added a README entry point.
