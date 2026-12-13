@@ -226,3 +226,29 @@ footer{color:#9ba6b5;border-top:1px solid #e2e7ee;font-size:11px;padding-top:22p
 #all-active-orders-section{scroll-margin-top:24px;outline:none}
 @media(max-width:650px){.stat-action .stat-value{font-size:33px}
   .stat-action .stat-label{font-size:11px}}
+
+/* Project-level workstreams: independent summaries and subordinate sub-tabs. */
+.workspace-tabs{display:flex;flex-wrap:wrap;gap:9px;padding:7px;margin:0 0 23px;
+  background:#e9edf5;border:1px solid #dae2ef;border-radius:15px}
+.workspace-tab{flex:1 1 165px;min-height:47px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:#546881;font-weight:800;letter-spacing:.1px;font-size:14px;
+  padding:10px 16px;transition:background .15s,border-color .15s,color .15s}
+.workspace-tab:hover{background:#f5f8fc;color:#27476c}
+.workspace-tab.active{background:#fff;color:#204875;border-color:#d0dbe9;
+  box-shadow:0 3px 12px rgba(26,49,89,.08)}
+.workspace-tab:focus-visible,.tab:focus-visible{outline:3px solid #4b7ba8;outline-offset:2px}
+.workspace-panel{min-width:0}
+.workspace-panel .stats{margin-top:5px}
+.ontrack-section{margin:0 0 28px}
+.ontrack-section .hint{margin:3px 0 16px}
+#ontrack-panel,#guild-ontrack-panel{scroll-margin-top:22px;outline:none}
+#ontrack-panel .list-panel{margin-top:12px}
+#guild-workspace .mold-section{margin-top:0}
+#guild-workspace .tracker-filters{margin-top:10px}
+#custom-workspace .closeout-section{margin-top:24px}
+@media(max-width:650px){
+ .workspace-tabs{gap:7px;padding:5px;margin-bottom:18px}
+ .workspace-tab{flex:1 1 120px;min-height:44px;padding:9px 10px;font-size:12px}
+ .ontrack-section{margin-bottom:20px}
+ .tab{padding:11px 14px 13px;font-size:12px;min-height:42px}
+}

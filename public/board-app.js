@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', healthyOpen:false, closeoutHealthyOpen:false, parkedOpen:false, tab:'today'};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'guild'};
   const byId = function (id) { return document.getElementById(id); };
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const healthRank = {red:0,amber:1,green:2,parked:3};
@@ -90,7 +90,7 @@
     });
   }
   function drawMyMove() {
-    const rows=stageOrders(state.board.my_move);
+    const rows=stageOrders(state.board.my_move).filter(function(o){return o.health==='red'||o.health==='amber';});
     txt('my-move-count',rows.length);
     byId('my-move').innerHTML=rows.length?rows.map(tinyOrder).join(''):
       empty('Your queue is clear','Nothing needing your move in this view.');
@@ -131,7 +131,7 @@
   function copyChase(name, button) {
     const group=state.board.chase.find(function (g) {return g.name===name;});
     if (!group) return;
-    const rows=stageOrders(group.orders);
+    const rows=stageOrders(group.orders).filter(function(o){return o.health==='red'||o.health==='amber';});
     const lines=['Follow-up for '+name,''];
     rows.forEach(function (o,i) {
       lines.push((i+1)+'. '+o.name+' | '+o.status+' | '+waitText(o)+
@@ -145,7 +145,7 @@
     }).catch(function () {setNotice('Clipboard access is unavailable in this browser. Try a current HTTPS browser.','error');});
   }
   function drawChase() {
-    const groups=state.board.chase.map(function (g) {return {name:g.name,orders:stageOrders(g.orders)};})
+    const groups=state.board.chase.map(function (g) {return {name:g.name,orders:stageOrders(g.orders).filter(function(o){return o.health==='red'||o.health==='amber';})};})
       .filter(function (g) {return g.orders.length;});
     byId('chase').innerHTML=groups.length?groups.map(function (g) {
       return '<div class="chase-group"><div class="chase-head"><div class="chase-name">'+esc(g.name)+
@@ -171,6 +171,7 @@
     const health=byId('health-filter').value;
     const who=byId('waiting-filter').value;
     return sortedOrders(stageOrders(state.board.orders).filter(function (o) {
+      if (o.health==='green') return false;
       if (health!=='all' && o.health!==health) return false;
       if (who==='blank' && o.waiting_on) return false;
       if (who!=='all' && who!=='blank' && o.waiting_on!==who) return false;
@@ -195,24 +196,11 @@
       orders.map(tableOrder).join('')+'</tbody></table></div><div class="mobile-order">'+orders.map(mobileOrder).join('')+'</div>';
   }
   function drawAll() {
-    const rows=filteredOrders();txt('order-count',rows.length);
-    byId('show-on-track').setAttribute('aria-pressed',String(byId('health-filter').value==='green'));
-
-    const defaultCollapse=byId('health-filter').value==='all' && !state.healthyOpen;
-    const shown=defaultCollapse?rows.filter(function(o){return o.health!=='green';}):rows;
-    const hidden=rows.length-shown.length;
-    byId('all-orders').innerHTML=shown.length?renderTable(shown):
-      (hidden ? empty('Everything here is healthy','Green orders are collapsed below.') : renderTable(shown));
-    const collapse=byId('healthy-collapse');
-    if (hidden) {
-      collapse.innerHTML='<button class="secondary-toggle" id="healthy-button">Show '+hidden+' healthy orders +</button>';
-      byId('healthy-button').addEventListener('click',function(){state.healthyOpen=true;drawAll();});
-    } else if (state.healthyOpen && byId('health-filter').value==='all' && rows.some(function (o) {return o.health==='green';})) {
-      collapse.innerHTML='<button class="secondary-toggle" id="healthy-button">Collapse healthy orders −</button>';
-      byId('healthy-button').addEventListener('click',function(){state.healthyOpen=false;drawAll();});
-    } else collapse.innerHTML='';
+    const rows=filteredOrders();
+    txt('order-count',rows.length);
+    byId('all-orders').innerHTML=rows.length?renderTable(rows):
+      empty('No custom order alerts','Active orders with no current flags are on the On-track tab.');
   }
-
   function closeoutCard(o) {
     const time=o.days_in_status==null?'time not recorded':o.days_in_status+'d in Delivered';
     return '<article class="order-row closeout-row">'+dots(o)+
@@ -222,24 +210,14 @@
       '<span class="closeout-status">Delivered</span></article>';
   }
   function drawCloseout() {
-    const orders=state.board.closeout||[];
-    txt('closeout-count',orders.length);
-    const red=orders.filter(o=>o.health==='red').length;
-    const amber=orders.filter(o=>o.health==='amber').length;
-    txt('closeout-summary',red+' payment checks · '+amber+' reviews');
-    const shown=state.closeoutHealthyOpen?orders:orders.filter(o=>o.health!=='green');
-    const hidden=orders.length-shown.length;
-    byId('closeout-orders').innerHTML=shown.length?shown.map(closeoutCard).join(''):
-      empty(orders.length?'No closeout warnings':'No deliveries awaiting closeout',
-        orders.length?'These deliveries have no detected payment or age warnings. Review and mark Complete after reconciliation.':'Delivered orders appear here after syncing.');
-    const bottom=byId('closeout-healthy');
-    if(hidden) {
-      bottom.innerHTML='<button class="secondary-toggle" id="closeout-toggle">Show '+hidden+' green delivered orders +</button>';
-      byId('closeout-toggle').addEventListener('click',function(){state.closeoutHealthyOpen=true;drawCloseout();});
-    } else if(state.closeoutHealthyOpen && orders.some(o=>o.health==='green')) {
-      bottom.innerHTML='<button class="secondary-toggle" id="closeout-toggle">Hide green delivered orders -</button>';
-      byId('closeout-toggle').addEventListener('click',function(){state.closeoutHealthyOpen=false;drawCloseout();});
-    } else bottom.innerHTML='';
+    const delivered=state.board.closeout||[];
+    const actionable=delivered.filter(function(o){return o.health==='red'||o.health==='amber';});
+    txt('closeout-count',actionable.length);
+    const red=actionable.filter(function(o){return o.health==='red';}).length;
+    const amber=actionable.filter(function(o){return o.health==='amber';}).length;
+    txt('closeout-summary',red+' payment checks · '+amber+' follow-up reviews');
+    byId('closeout-orders').innerHTML=actionable.length?actionable.map(closeoutCard).join(''):
+      empty('No delivered orders need attention','Delivered orders without warnings appear on the On-track tab until completion.');
   }
   function moldCell(o) {
     return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td>'+
@@ -258,7 +236,8 @@
   function drawMold() {
     const tracker=state.board.mold_tracker||{};
     const all=tracker.orders||[];
-    txt('mold-count',all.length);
+    const alerts=all.filter(function(o){return o.health==='red'||o.health==='amber';});
+    txt('mold-count',alerts.length);
     const counts=tracker.counts||{red:0,amber:0,green:0,complete:0};
     byId('mold-summary').innerHTML=
       '<span class="tracker-badge red">'+esc(counts.red||0)+' urgent</span>'+
@@ -267,12 +246,12 @@
       (counts.complete?'<span class="tracker-badge muted">'+esc(counts.complete)+' complete</span>':'');
     const q=byId('mold-search').value.trim().toLowerCase();
     const health=byId('mold-filter').value;
-    const rows=all.filter(o=>(health==='all'||o.health===health)&&
+    const rows=alerts.filter(o=>(health==='all'||o.health===health)&&
       (!q||(o.name+' '+o.status).toLowerCase().includes(q)));
     const out=byId('mold-orders');
     if(!rows.length) {
-      out.innerHTML=empty(all.length?'Nothing matches the tracker filters':'No active tracker tasks',
-        all.length?'Clear the search or health filter.':'The Guild tasks appear here after the next successful ClickUp sync.');
+      out.innerHTML=empty(alerts.length?'Nothing matches the tracker filters':'No Guild alerts',
+        alerts.length?'Clear the search or health filter.':'Green tasks are on the On-track tab. New tasks appear after a successful sync.');
       return;
     }
     out.innerHTML='<div class="table-wrap desktop-table"><table><thead><tr><th>Health</th><th>Task</th>'+
@@ -290,6 +269,42 @@
     byId('parked-list').hidden=!state.parkedOpen;
     byId('parked-toggle').setAttribute('aria-expanded',String(state.parkedOpen));
     txt('parked-caret',state.parkedOpen?'Hide −':'Show +');
+  }
+  function drawGuildOntrack() {
+    const tracker=state.board.mold_tracker||{};
+    const all=(tracker.orders||[]).filter(function(o){return o.health==='green';});
+    txt('guild-ontrack-count',all.length);
+    const query=byId('guild-ontrack-search').value.trim().toLowerCase();
+    const rows=all.filter(function(o){return !query||(o.name+' '+o.status).toLowerCase().includes(query);});
+    if(byId('guild-ontrack-sort').value==='name')rows.sort(function(a,b){return a.name.localeCompare(b.name);});
+    else rows.sort(function(a,b){return (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31')||a.name.localeCompare(b.name);});
+    byId('guild-ontrack-orders').innerHTML=rows.length?
+      '<div class="table-wrap desktop-table"><table><thead><tr><th>Health</th><th>Task</th><th>Status</th><th>Target date</th><th>Last updated</th><th>Priority</th><th>Flags</th></tr></thead><tbody>'+
+      rows.map(moldCell).join('')+'</tbody></table></div><div class="mobile-order">'+rows.map(moldMobile).join('')+'</div>':
+      empty(all.length?'No matching Guild tasks':'No Guild tasks are on track','Try another search, or monitor the Today tab for tasks with warnings.');
+  }
+  function drawCustomOntrack() {
+    const all=(state.board.orders||[]).filter(function(o){return o.health==='green';});
+    txt('ontrack-count',all.length);
+    const query=byId('ontrack-search').value.trim().toLowerCase();
+    const who=byId('ontrack-waiting-filter').value;
+    const rows=all.filter(function(o){
+      if(who==='blank'&&o.waiting_on)return false;
+      if(who!=='blank'&&who!=='all'&&o.waiting_on!==who)return false;
+      return !query||[o.name,o.company,o.customer_name,o.status,o.order_no].join(' ').toLowerCase().includes(query);
+    });
+    const sort=byId('ontrack-sort').value;
+    rows.sort(function(a,b){
+      if(sort==='name')return a.name.localeCompare(b.name);
+      if(sort==='wait')return (b.days_waiting||0)-(a.days_waiting||0)||a.name.localeCompare(b.name);
+      return (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31')||a.name.localeCompare(b.name);
+    });
+    byId('ontrack-orders').innerHTML=rows.length?renderTable(rows):
+      empty(all.length?'No matching on-track orders':'No active orders are on track','Green orders will appear here once all current health flags clear.');
+    const delivered=(state.board.closeout||[]).filter(function(o){return o.health==='green';});
+    txt('ontrack-closeout-count',delivered.length);
+    byId('ontrack-closeout-orders').innerHTML=delivered.length?delivered.map(closeoutCard).join(''):
+      empty('No delivered orders without warnings','Any eligible delivered orders awaiting final closeout appear here.');
   }
   function renderToday() {if(!state.board)return;drawPipeline();drawMyMove();drawChase();drawCloseout();drawMold();drawAll();drawParked();}
   function drawHistory() {
@@ -322,7 +337,11 @@
     txt('count-red',board.counts.red);txt('count-amber',board.counts.amber);
     txt('count-green',board.counts.green);txt('count-active',board.counts.active);
     txt('count-parked',board.counts.parked);txt('count-closeout',board.counts.closeout||0);txt('today-date',manilaDayNow());
-    renderToday();drawHistory();
+    const guild=board.mold_tracker&&board.mold_tracker.counts||{};
+    txt('guild-count-red',guild.red||0);txt('guild-count-amber',guild.amber||0);
+    txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
+    txt('guild-count-complete',guild.complete||0);
+    renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
   }
   function loadBoard() {
     window.boardBridge.getBoard().then(function(data){ state.board=data;render();setNotice('',null); })
@@ -336,51 +355,111 @@
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }
-  function showOnTrackOrders() {
-    if (!state.board) return;
-    // A single click must show ALL green active orders, even when an earlier
-    // stage, search term, or Waiting On filter was restricting the table.
-    selectTab('today');
-    state.stage='';
-    state.healthyOpen=true;
-    byId('search').value='';
-    byId('health-filter').value='green';
-    byId('waiting-filter').value='all';
-    byId('sort-select').value='health';
-    renderToday();
-    const destination=byId('all-active-orders-section');
-    const reducedMotion=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    destination.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});
+  function scrollToPanel(id) {
+    const destination=byId(id);
+    if(!destination)return;
+    const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    destination.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
     destination.focus({preventScroll:true});
   }
+  function showOnTrackOrders() {
+    if(!state.board)return;
+    selectWorkspace('custom');
+    byId('ontrack-search').value='';
+    byId('ontrack-waiting-filter').value='all';
+    byId('ontrack-sort').value='due';
+    selectTab('ontrack');
+    drawCustomOntrack();
+    scrollToPanel('ontrack-panel');
+  }
+  function showGuildOnTrack() {
+    if(!state.board)return;
+    selectWorkspace('guild');
+    byId('guild-ontrack-search').value='';
+    byId('guild-ontrack-sort').value='due';
+    selectGuildTab('ontrack');
+    drawGuildOntrack();
+    scrollToPanel('guild-ontrack-panel');
+  }
   function selectTab(tab) {
+    if(!['today','history','ontrack'].includes(tab))tab='today';
     state.tab=tab;
-    byId('today-panel').hidden=tab!=='today';byId('history-panel').hidden=tab!=='history';
-    document.querySelectorAll('.tab').forEach(function(button){
-      const active=button.dataset.tab===tab;
+    for(const name of ['today','history','ontrack'])byId(name==='ontrack'?'ontrack-panel':name+'-panel').hidden=name!==tab;
+    document.querySelectorAll('[data-custom-tab]').forEach(function(button){
+      const active=button.dataset.customTab===tab;
       button.classList.toggle('active',active);
-      if (active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+      if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
+    byId('show-on-track').setAttribute('aria-pressed',String(tab==='ontrack'));
+  }
+  function selectGuildTab(tab) {
+    if(!['today','ontrack'].includes(tab))tab='today';
+    state.guildTab=tab;
+    byId('guild-today-panel').hidden=tab!=='today';
+    byId('guild-ontrack-panel').hidden=tab!=='ontrack';
+    document.querySelectorAll('[data-guild-tab]').forEach(function(button){
+      const active=button.dataset.guildTab===tab;
+      button.classList.toggle('active',active);
+      if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    });
+    byId('show-guild-on-track').setAttribute('aria-pressed',String(tab==='ontrack'));
+  }
+  function readStoredWorkspace() {
+    try { const value=window.localStorage&&window.localStorage.getItem('nf-dashboard-workspace-v1');
+      return value==='custom'||value==='guild'?value:'guild'; }
+    catch(e) {return 'guild';}
+  }
+  function selectWorkspace(workspace, save) {
+    if(workspace!=='guild'&&workspace!=='custom')workspace='guild';
+    state.workspace=workspace;
+    byId('guild-workspace').hidden=workspace!=='guild';
+    byId('custom-workspace').hidden=workspace!=='custom';
+    document.querySelectorAll('[data-workspace]').forEach(function(button){
+      const active=button.dataset.workspace===workspace;
+      button.classList.toggle('active',active);
+      if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    });
+    if(save!==false){try {if(window.localStorage)window.localStorage.setItem('nf-dashboard-workspace-v1',workspace);}catch(e){}}
   }
   function boot() {
     txt('today-date',manilaDayNow());
+    selectWorkspace(readStoredWorkspace(),false);
+    selectTab('today');
+    selectGuildTab('today');
     byId('sync-btn').addEventListener('click',syncBoard);
     byId('show-on-track').addEventListener('click',showOnTrackOrders);
-    // One delegated handler remains active after filters and refreshes re-render the cards.
-    byId('today-panel').addEventListener('click',function(event){
-      const button=event.target.closest('[data-claude-id]');
-      if(button && byId('today-panel').contains(button))copyClaudePrompt(button);
+    byId('show-guild-on-track').addEventListener('click',showGuildOnTrack);
+    // Delegate per-task actions over the whole workstream to support hidden tabs.
+    ['custom-workspace','guild-workspace'].forEach(function(id){
+      byId(id).addEventListener('click',function(event){
+        const button=event.target.closest('[data-claude-id]');
+        if(button&&byId(id).contains(button))copyClaudePrompt(button);
+      });
     });
-    byId('clear-stage').addEventListener('click',function () {state.stage='';renderToday();});
-    byId('parked-toggle').addEventListener('click',function () {state.parkedOpen=!state.parkedOpen;drawParked();});
+    byId('clear-stage').addEventListener('click',function(){state.stage='';renderToday();});
+    byId('parked-toggle').addEventListener('click',function(){state.parkedOpen=!state.parkedOpen;drawParked();});
     ['search','health-filter','waiting-filter','sort-select'].forEach(function(id){
       byId(id).addEventListener(id==='search'?'input':'change',drawAll);
     });
     byId('history-period').addEventListener('change',drawHistory);
     byId('mold-search').addEventListener('input',drawMold);
     byId('mold-filter').addEventListener('change',drawMold);
-    document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){selectTab(this.dataset.tab);});});
-    window.addEventListener('board-auth-ready', loadBoard);
+    ['guild-ontrack-search','guild-ontrack-sort'].forEach(function(id){
+      byId(id).addEventListener(id==='guild-ontrack-search'?'input':'change',drawGuildOntrack);
+    });
+    ['ontrack-search','ontrack-waiting-filter','ontrack-sort'].forEach(function(id){
+      byId(id).addEventListener(id==='ontrack-search'?'input':'change',drawCustomOntrack);
+    });
+    document.querySelectorAll('[data-custom-tab]').forEach(function(b){
+      b.addEventListener('click',function(){selectTab(this.dataset.customTab);});
+    });
+    document.querySelectorAll('[data-guild-tab]').forEach(function(b){
+      b.addEventListener('click',function(){selectGuildTab(this.dataset.guildTab);});
+    });
+    document.querySelectorAll('[data-workspace]').forEach(function(b){
+      b.addEventListener('click',function(){selectWorkspace(this.dataset.workspace);});
+    });
+    window.addEventListener('board-auth-ready',loadBoard);
     loadBoard();
     window.setInterval(function(){if(!document.hidden)loadBoard();},300000);
   }
