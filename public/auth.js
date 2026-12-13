@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, onAuthStateChanged, signOut }
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
   from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
@@ -49,62 +49,10 @@ if (!configured) {
   // hd is only a login hint; Firestore rules enforce the actual domain restriction.
   provider.setCustomParameters({hd:domain});
   const cloudGateway=createCloudGateway(db,()=>allowed(ready.user)?ready.user:null);
-  const gmailScope='https://www.googleapis.com/auth/gmail.metadata';
-  const gmailAccount='questmaster@norsefoundry.com';
-  let gmailAccessToken='';
-  async function authorizeGmailMetadata(){
-    await readyPromise;
-    const signed=ready.user;
-    if(!allowed(signed)||String(signed.email||'').toLowerCase()!==gmailAccount)
-      throw new Error('Gmail metadata is limited to the board-approved company account.');
-    const metadataProvider=new GoogleAuthProvider();
-    metadataProvider.addScope(gmailScope);
-    metadataProvider.setCustomParameters({hd:domain,prompt:'consent'});
-    // Explicit popup initiated by the user. No Gmail permission requested at
-    // ordinary dashboard sign-in and no token ever stored or sent to Firebase.
-    const result=await reauthenticateWithPopup(signed,metadataProvider);
-    if(!allowed(result.user)||result.user.uid!==signed.uid||
-       String(result.user.email).toLowerCase()!==String(signed.email).toLowerCase())
-      throw new Error('The Gmail account must match the approved dashboard account.');
-    const credential=GoogleAuthProvider.credentialFromResult(result);
-    if(!credential?.accessToken)throw new Error('Google did not return a Gmail consent token.');
-    gmailAccessToken=credential.accessToken;
-    return {email:String(signed.email).toLowerCase(),scope:'metadata-only'};
-  }
-  async function readLinkedGmailMetadata(threadId){
-    if(!gmailAccessToken)throw new Error('Click Connect Gmail metadata first.');
-    if(!window.NFGmailCore)throw new Error('Gmail link parser is unavailable');
-    const email=String(ready.user?.email||'').toLowerCase();
-    if(!allowed(ready.user)||email!==gmailAccount)
-      throw new Error('The approved Gmail session is no longer active');
-    const id=String(threadId||'');
-    // Parse validates characters, but never fetches arbitrary mailbox messages.
-    window.NFGmailCore.canonical(id,email);
-    const headers=['From','Subject','Date'];
-    const params=new URLSearchParams({format:'metadata'});
-    for(const value of headers)params.append('metadataHeaders',value);
-    const response=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/threads/'+
-      encodeURIComponent(id)+'?'+params.toString(),{
-      method:'GET',headers:{Authorization:'Bearer '+gmailAccessToken},
-      cache:'no-store',credentials:'omit'
-    });
-    if(response.status===401){gmailAccessToken='';throw new Error('Gmail session expired. Reconnect to continue.');}
-    if(response.status===404)throw new Error('This Gmail web link was not recognized as an API thread ID. Verify in Gmail or provide the API thread ID.');
-    if(!response.ok){
-      // The old generic 403 banner hid whether Gmail API was disabled, the
-      // granted token lacked the requested scope, or an admin blocked access.
-      // Expose only Google's standardized reason, never a raw error payload.
-      const apiError=await response.json().catch(()=>({}));
-      throw new Error(window.NFGmailCore.describeApiFailure(response.status,apiError));
-    }
-    const raw=await response.json();
-    return window.NFGmailCore.summarizeThread(raw,email);
-  }
   window.boardBridge={
     ...cloudGateway,
     getViewerId:()=>allowed(ready.user)?String(ready.user.uid||''):'',
     getViewerEmail:()=>allowed(ready.user)?String(ready.user.email||'').toLowerCase():'',
-    authorizeGmailMetadata,readLinkedGmailMetadata,
     getBoard: async () => {
       await readyPromise;
       if(!allowed(ready.user)) throw new Error('Sign in with an approved Norse Foundry Google account.');
@@ -122,7 +70,6 @@ if (!configured) {
   signOutButton.addEventListener('click',signOutAndReload);
   accountSignOutButton.addEventListener('click',signOutAndReload);
   onAuthStateChanged(auth,user=>{
-    if(!user||user.uid!==ready.user?.uid)gmailAccessToken='';
     ready.user=user;
     updateAccountStatus(user);
     if (!ready.resolved) {ready.resolved=true;onReady();}
