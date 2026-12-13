@@ -37,3 +37,12 @@ html[data-theme="dark"] .gmail-link-card strong a{color:#b9ddff}
 @media(max-width:680px){.gmail-section{padding:14px}.gmail-form-grid{grid-template-columns:1fr}
  .gmail-form-grid .gmail-wide{grid-column:auto}.gmail-card-actions{width:100%}
  .gmail-card-actions label{width:100%}}
+
+.gmail-import{margin-top:24px;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--blue-soft)}
+.gmail-import h3{font-size:14px;margin:0 0 8px;color:var(--ink)}
+.gmail-import-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.gmail-import-row label{font-size:11px;font-weight:700;color:var(--ink)}
+.gmail-import-row input{max-width:100%;font-size:11px;color:var(--ink)}
+.gmail-import-row .button:disabled{opacity:.55;cursor:not-allowed}
+html[data-theme="dark"] .gmail-import{background:#1a314b}
+html[data-theme="dark"] .gmail-import-row input{color:#edf4ff}
