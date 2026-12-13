@@ -150,7 +150,7 @@
     byId('chase').innerHTML=groups.length?groups.map(function (g) {
       return '<div class="chase-group"><div class="chase-head"><div class="chase-name">'+esc(g.name)+
         '<span class="count-pill">'+g.orders.length+'</span></div><button class="copy-button" data-copy="'+esc(g.name)+'">Copy list</button></div>'+
-        g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'<br>'+claudeButton(o)+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div';}).join('')+'</div>';
+        g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'<br>'+claudeButton(o)+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div>';}).join('')+'</div>';
     }).join(''):empty('No follow-ups here','Nothing waiting on others in this view.');
     byId('chase').querySelectorAll('[data-copy]').forEach(function (b) {
       b.addEventListener('click',function () {copyChase(this.dataset.copy,this);});
