@@ -13,7 +13,7 @@ Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custo
 
 The provided saved list views showed **8 Improvement Initiatives and 17 Ad Hoc Tasks** on December 13, 2026. An additional unfiltered ClickUp list read found **10 active Improvement Initiatives plus 19 completed initiatives**. The monitoring backend intentionally reads the **whole authorized list**, including active items omitted by the saved view, and counts completed items separately. These are one-time source audit numbers, not hard-coded dashboard statistics.
 
-All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, workspace-specific health counters, clickable task links, the Copy Claude prompt handoff, and browser-local Reviewed controls.
+All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, workspace-specific health counters, clickable task links, a provider-neutral Copy prompt handoff for authorized ChatGPT or Claude projects, a Firebase-verified signed-in account indicator, and browser-local Reviewed controls.
 
 **Today** shows red/amber work, **On-track** shows green work. Reviewed suppresses an alert in the same browser until the next successful sync; unresolved alerts return. It does not mark ClickUp tasks complete, change risk, or sync across devices.
 
@@ -27,7 +27,7 @@ These two task lists have the same verified ClickUp workflow (To do, In progress
 - **Complete**: excluded from the active attention/on-track queues and counted separately.
 - Due-date alerts mean a **ClickUp action checkpoint**, not proof that a shipment, automation ROI or external production commitment was missed.
 - Health is derived from metadata only. The board **cannot confirm whether a follow-up was scheduled, sent or answered** without checking the underlying task or a future explicitly authorized Gmail link.
-- Copy Claude prompts require inspection of comments, threaded replies and supporting evidence, with proposed updates and no writes until approved.
+- Copy prompts require inspection of comments, threaded replies and supporting evidence, with proposed updates and no writes until approved.
 
 All ClickUp fetches are read-only GET. No task descriptions, comments, attachments, emails or customer records are saved to the GitHub repository.
 
@@ -83,7 +83,7 @@ The attached December 13 development update is treated as a record of previously
 - **Payment**: missing information is not automatically nonpayment; Deposit Paid and Paid in Full have distinct meanings; Multiple Order does not independently prove final shipping balance settlement.
 - **Abandonment** is a conditional review after the Playbook's 30-day no-response rule, never an automatic decision; actual emails and payment must be verified.
 - **Due dates** mean task/review checkpoints, not inherently missed factory delivery. Production ETA can remain blank until confirmed.
-- **Copy Claude prompt** follows the Health Board Case Resolution process: inspect sources, classify each flag, propose justified field edits, hold changes and communications for approval, re-read any approved edits, then predict flags after the next sync.
+- **Copy prompt** follows the Health Board Case Resolution process: inspect sources, classify each flag, propose justified field edits, hold changes and communications for approval, re-read any approved edits, then predict flags after the next sync.
 - **Reviewed** hides a red/amber item in the current browser until the next successful ClickUp synchronization. It does not change ClickUp or permanently silence a genuine alert.
 - Existing sync remains at **approximately :10 and :40 each hour** (Asia/Manila clock minutes; GitHub cron UTC). Refresh view only re-reads Firestore.
 - The **Test read-only dashboard rules** GitHub Action is manual-only to prevent notifications on every push. Run the tests before merging larger code changes.
@@ -114,7 +114,7 @@ Display which **verified Gmail conversations** belong to each ClickUp custom ord
 - Order details panel: **Email threads** (Client, Billing, Artwork, Shipping), each showing verified subject, latest activity date, last sender role, last sent/received time, reply needed flag and an **Open in Gmail** link.
 - Distinguish **scheduled/draft**, **sent**, and **replied**. A scheduled send must not count as delivered or resolved until sent is verified.
 - Indicators: waiting for client response, my reply needed, pending approved follow-up and thread last active date. These are *action-state* labels, not proof of operational risk by themselves.
-- Copy Claude prompt can pass verified thread links and ask Claude to check the full thread only when that connector/project has explicit authorization; never invent the contents.
+- Copy prompt can pass verified thread links and ask Claude to check the full thread only when that connector/project has explicit authorization; never invent the contents.
 - No automatic sending, archiving, marking read, labeling, or altering ClickUp without explicit user approval.
 
 ### Suggested phased rollout

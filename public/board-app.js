@@ -135,7 +135,7 @@
   }
   function claudeButton(o, kind) {
     return '<button type="button" class="claude-copy-btn" data-claude-id="'+esc(o.task_id)+
-      '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy Claude prompt for '+esc(o.name)+'">Copy Claude prompt</button>';
+      '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy prompt for '+esc(o.name)+'">Copy prompt</button>';
   }
   function tinyOrder(o) {
     return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
@@ -215,7 +215,7 @@
     const label=button.textContent;
     copyText(prompt).then(function(){
       button.textContent='Copied!';
-      setNotice('Claude prompt copied for "'+item.name+'". Paste it into the matching approved Claude project. No messages or tasks were changed.');
+      setNotice('Prompt copied for "'+item.name+'". Paste it into ChatGPT or Claude in an appropriately authorized project or conversation. No messages or tasks were changed.');
       setTimeout(function(){if(button.isConnected)button.textContent=label;},2500);
     }).catch(function(){
       setNotice('Clipboard access failed. Use HTTPS, allow clipboard permission and try again.','error');

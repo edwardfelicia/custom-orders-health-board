@@ -196,7 +196,7 @@ footer{color:#9ba6b5;border-top:1px solid #e2e7ee;font-size:11px;padding-top:22p
   .mold-section .text-button{font-size:10px;padding:8px 4px}
 }
 
-/* Per-item Claude handoff. All text is copied locally; no AI API requests. */
+/* Per-item prompt handoff. All text is copied locally; no AI API requests. */
 .copy-claude-note{margin:13px 0 18px;padding:10px 14px;border:1px solid #dce8f5;
   background:#f1f6fc;border-radius:10px;color:#556a82;font-size:11px;line-height:1.55}
 .copy-claude-note strong{color:#28537c}
@@ -306,4 +306,27 @@ footer{color:#9ba6b5;border-top:1px solid #e2e7ee;font-size:11px;padding-top:22p
 @media(max-width:650px){
   .workstream-heading{align-items:flex-start}
   .workstream-heading .text-button{font-size:10px;white-space:normal;text-align:right}
+}
+
+/* Firebase-verified account badge: never visible without authorized sign-in. */
+.account-status{display:flex;align-items:center;gap:9px;padding:7px 10px;
+  background:rgba(111,196,155,.1);border:1px solid rgba(144,218,178,.35);
+  border-radius:10px;color:#e8f5eb;min-width:0;max-width:330px}
+.account-badge{font-size:11px;font-weight:800;color:#9de7b7;white-space:nowrap}
+.account-identity{font-size:11px;font-weight:600;min-width:0;max-width:175px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-signout{border:0;background:transparent;padding:5px 1px;
+  color:#e2b85a;font-size:11px;font-weight:750;white-space:nowrap}
+.account-signout:hover{text-decoration:underline}
+.account-signout:focus-visible{outline:2px solid #e2b85a;outline-offset:3px;border-radius:3px}
+@media(max-width:1080px){
+  .topbar{flex-wrap:wrap}
+  .header-right{flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end}
+}
+@media(max-width:650px){
+  .topbar{gap:11px}
+  .header-right{width:100%;flex:1 1 100%;justify-content:space-between;gap:8px}
+  .account-status{order:3;flex:1 1 100%;max-width:none;justify-content:space-between;
+    padding:7px 10px}
+  .account-identity{flex:1 1 auto;max-width:none}
 }

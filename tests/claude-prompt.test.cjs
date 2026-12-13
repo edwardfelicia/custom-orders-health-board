@@ -27,7 +27,8 @@ test('Copy Claude prompt contains exact task and verified snapshot context',()=>
 });
 test('Order handoff requires sources and holds writes and messages',()=>{
   const text=prompts.order(sample);
-  assert.match(text,/NF Custom Orders Claude project/);
+  assert.match(text,/authorized ChatGPT or Claude project or conversation/);
+  assert.match(text,/NF Custom Orders Playbook/);
   assert.match(text,/full relevant email thread/);
   assert.match(text,/who, where, date/);
   assert.match(text,/Playbook stage/);
@@ -89,4 +90,25 @@ test('Improvements prompt covers measurable outcomes without inventing facts',()
  assert.match(text,/measurable outcome, next deliverable/);
  assert.match(text,/not a Custom Orders task/);
  assert.match(text,/Do not claim a result before syncing/i);
+});
+
+test('Copied prompts are provider neutral without changing safeguards',()=>{
+  const custom=prompts.order(sample);
+  const guild=prompts.mold({task_id:'g1',name:'Mold task',status:'in progress',flags:[]});
+  const adhoc=prompts.adhoc({task_id:'a1',name:'Ad Hoc task',status:'to do',flags:[]});
+  for(const text of [custom,guild,adhoc]) {
+    assert.match(text,/ChatGPT or Claude/);
+    assert.doesNotMatch(text,/approved Claude project/);
+  }
+  assert.match(custom,/Do not change ClickUp fields or send any message/);
+  assert.match(guild,/Do not send messages or change ClickUp automatically/);
+  assert.match(adhoc,/Hold all messages and task edits until I explicitly approve them/);
+});
+test('Every copied task button is labeled Copy prompt, not Claude',()=>{
+  const ui=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+  assert.match(ui,/aria-label="Copy prompt for /);
+  assert.match(ui,/>Copy prompt<\/button>/);
+  assert.doesNotMatch(ui,/>Copy Claude prompt<\/button>/);
+  assert.doesNotMatch(html,/Copy Claude prompt/);
 });

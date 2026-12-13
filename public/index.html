@@ -11,6 +11,11 @@
     <header class="topbar">
       <div class="brand-lockup"><div class="brand-mark">NF<span>.</span></div><div><div class="eyebrow">OPERATIONS / THE GUILD + CUSTOM ORDERS</div><div class="brand-title">Operations Board</div></div></div>
       <div class="header-right">
+        <div id="account-status" class="account-status" role="status" aria-live="polite" aria-label="Signed-in account" hidden>
+          <span class="account-badge"><span aria-hidden="true">●</span> Signed in</span>
+          <strong id="account-identity" class="account-identity"></strong>
+          <button id="account-signout" class="account-signout" type="button">Sign out</button>
+        </div>
         <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small></div>
         <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh view</button>
       </div>
@@ -40,7 +45,7 @@
         <span class="tab-caption">THE GUILD · MOLD &amp; SAMPLE TRACKER</span>
       </nav>
       <div id="guild-today-panel">
-        <p class="copy-claude-note">Use <strong>Copy Claude prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to temporarily clear an alert; unresolved issues return after the next successful sync. No ClickUp changes are sent.</p>
+        <p class="copy-claude-note">Use <strong>Copy prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to temporarily clear an alert; unresolved issues return after the next successful sync. No ClickUp changes are sent.</p>
         <section class="section mold-section" aria-label="The Guild mold and sample work">
           <div class="section-heading">
             <div><div class="eyebrow">THE GUILD / TODAY</div>

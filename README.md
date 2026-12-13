@@ -64,11 +64,17 @@ When approved:
 The sync reads the `New Custom Orders`, `Mold & Sample Tracker`, `Improvement Initiatives`, and `Adhoc Tasks` ClickUp lists, sanitizes task fields, and atomically writes one snapshot to protected Firestore. It excludes contact details, invoice email, shipping address, task descriptions, comments, and attachments.
 
 
+## Signed-in account and prompt handoff
+
+After an **authorized, verified Norse Foundry Google sign-in**, the header displays **Signed in**, the account email (visible only in that browser), and a Sign out button. The label comes directly from Firebase Authentication; it is not written to the repository or Firestore task snapshots. Unauthorized accounts do not receive the signed-in badge.
+
+All task queues label their clipboard action **Copy prompt**, suitable for ChatGPT or Claude in the appropriate authorized project. Copying doesn't send messages or change tasks. Prompts still require actual evidence, Playbook access, explicit approval for any writes, and verification after the next sync.
+
 ## Current navigation
 
 Four independently scored workspaces are available. The Guild opens by default in a new browser and the last-selected workspace is remembered locally.
 
-- **The Guild**: Today displays only red/amber Mold & Sample Tracker alerts. On-track displays the green tasks, including their target dates, filters and Copy Claude prompt buttons. Guild-specific counters do not include Custom Orders.
+- **The Guild**: Today displays only red/amber Mold & Sample Tracker alerts. On-track displays the green tasks, including their target dates, filters and Copy prompt buttons. Guild-specific counters do not include Custom Orders.
 - **Custom Orders**: Today displays red/amber active order alerts, follow-ups, closeout warnings and parked work. History preserves the existing order outcomes. On-track displays green active orders plus delivered orders without closeout warnings.
 - **Improvement Initiatives**: Today / On-track follow list `1400670000001914`, using confirmed statuses, assignees, due-date checkpoints and freshness.
 - **Ad Hoc Tasks**: Today / On-track follow list `901327827443`, using confirmed statuses, assignees, priority, due-date checkpoints and freshness.
@@ -99,7 +105,7 @@ The board remains a **read-only snapshot and alerting tool**. A warning is not p
 - **Milestones:** An overdue ClickUp due date means a scheduled checkpoint passed, not proof of a missed supplier delivery promise. A blank Production ETA is acceptable until Vicky verifies production start. The dashboard does not fabricate an ETA.
 - **Setup gaps:** Missing ClickUp fields (Delivered On, Issue Type or Sample Paid option) and legacy statuses in use are reported from the existing custom-field/list-task sync response. The UI supports the new stage names in advance of the separate ClickUp configuration, but never creates, renames or updates ClickUp statuses or fields.
 
-The **Copy Claude prompt** now asks for a sourced, per-warning case resolution: confirm actual task/thread evidence; classify the flag; propose minimal ClickUp field updates with sources; hold changes and communications for EJ approval; and predict the next synced state. The Guild tracker keeps its own rules and is not affected by New Custom Orders payment, status or delivery rules. The previous every-30-minute sync and snapshot-scoped Reviewed checkbox are unchanged.
+The **Copy prompt** now asks for a sourced, per-warning case resolution: confirm actual task/thread evidence; classify the flag; propose minimal ClickUp field updates with sources; hold changes and communications for EJ approval; and predict the next synced state. The Guild tracker keeps its own rules and is not affected by New Custom Orders payment, status or delivery rules. The previous every-30-minute sync and snapshot-scoped Reviewed checkbox are unchanged.
 
 ## What each queue means
 

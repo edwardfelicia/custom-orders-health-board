@@ -8,6 +8,9 @@ const overlay=document.getElementById('auth-overlay');
 const message=document.getElementById('auth-message');
 const signInButton=document.getElementById('auth-signin');
 const signOutButton=document.getElementById('auth-signout');
+const accountStatus=document.getElementById('account-status');
+const accountIdentity=document.getElementById('account-identity');
+const accountSignOutButton=document.getElementById('account-signout');
 const domain='norsefoundry.com';
 const ready = { resolved:false, user:null };
 let onReady;
@@ -19,6 +22,20 @@ function show(text,login=false,logout=false){
 function allowed(user){
   return !!(user && user.emailVerified && String(user.email||'').toLowerCase().endsWith('@'+domain)
     && user.providerData.some(p=>p.providerId==='google.com'));
+}
+// The account badge is derived from Firebase Auth, never from cached task data.
+// An unverified or unauthorized Google account never appears as signed in.
+function updateAccountStatus(user) {
+  if (!allowed(user)) {
+    accountStatus.hidden=true;
+    accountIdentity.textContent='';
+    accountIdentity.removeAttribute('title');
+    return;
+  }
+  const email=String(user.email||'');
+  accountIdentity.textContent=email;
+  accountIdentity.setAttribute('title',email);
+  accountStatus.hidden=false;
 }
 const configured = !!(firebaseConfig.projectId && !firebaseConfig.projectId.includes('REPLACE_')
   && firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('REPLACE_'));
@@ -41,9 +58,15 @@ if (!configured) {
   };
   signInButton.addEventListener('click',()=>signInWithPopup(auth,provider).catch(e=>show(
     'Sign-in failed: '+(e.code||'Check your Google account and retry.'),true,false)));
-  signOutButton.addEventListener('click',()=>signOut(auth).then(()=>location.reload()));
+  function signOutAndReload() {
+    signOut(auth).then(()=>location.reload()).catch(e=>show(
+      'Sign-out failed: '+(e.code||'Please retry.'),false,true));
+  }
+  signOutButton.addEventListener('click',signOutAndReload);
+  accountSignOutButton.addEventListener('click',signOutAndReload);
   onAuthStateChanged(auth,user=>{
     ready.user=user;
+    updateAccountStatus(user);
     if (!ready.resolved) {ready.resolved=true;onReady();}
     if (allowed(user)) {
       overlay.hidden=true;overlay.style.display='none';
@@ -52,6 +75,7 @@ if (!configured) {
       show('This account is not authorized. Use the approved Norse Foundry account.',false,true);
     } else show('Only authorized Norse Foundry accounts may read orders.',true,false);
   },e=>{
+    updateAccountStatus(null);
     if(!ready.resolved){ready.resolved=true;onReady();}
     show('Authentication unavailable: '+(e.code||'Unknown error'),true,false);
   });
