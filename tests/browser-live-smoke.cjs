@@ -37,7 +37,10 @@ const product=(id,name,target,rank,progress,stats)=>({
 });
 const period={opened:3,reached_sample:1,conversion_pct:null,delivered_or_complete:1,abandoned:0,cancelled:0};
 const board={
- meta:{title:'QA synthetic board',timezone:'Asia/Manila',last_sync:here,latest_result:'ok',latest_error:'',stale_hours:2,source:'QA fixture'},
+ meta:{title:'QA synthetic board',timezone:'Asia/Manila',last_sync:here,latest_result:'ok',latest_error:'',stale_hours:2,source:'QA fixture',
+    source_sync:['guild','custom','roadmap','improvements','adhoc'].map(key=>({
+      key,label:key,tasks_read:key==='roadmap'?898:14,api_calls:3,last_success:here,notes:[]
+    }))},
  counts:{active:3,red:1,amber:1,green:1,parked:1,parked_overdue:0,closeout:1,closeout_red:0,closeout_amber:1},
  pipeline:[{stage:'Inquiry',total:3,red:1,amber:1}],
  my_move:[customRed,customGreen],chase:[{name:'Vicky',orders:[customAmber]}],
@@ -54,6 +57,15 @@ const board={
    improvements:{orders:[task('qa-improve','QA Improvement Alert','red')],counts:{active:1,red:1,amber:0,green:0,complete:0}},
    adhoc:{orders:[task('qa-adhoc','QA Ad Hoc Alert','amber'),task('qa-adhoc-green','QA Ad Hoc Green','green')],counts:{active:2,red:0,amber:1,green:1,complete:0}}
  },
+ trends:{version:1,timezone:'Asia/Manila',first_observed:'2026-12-14',
+    last_sync:here,retention_weeks:12,persistence_days:7,
+    weeks:[{week_start:'2026-12-14',days_observed:2,last_sync:here,streams:{
+      guild:{new_alerts:1,cleared_warnings:1,completed:0,red:0,amber:1},
+      custom:{new_alerts:3,cleared_warnings:2,cleared_same_status:1,completed:1,red:1,amber:2},
+      roadmap:{new_alerts:1,cleared_warnings:0,completed:1,red:1,amber:1,dependency_blocked:12,persistent_dependency_blocked:4},
+      improvements:{new_alerts:1,cleared_warnings:0,red:1},
+      adhoc:{new_alerts:1,cleared_warnings:0,red:0,amber:1}
+    }}]},
  history:{outcomes:{'30':period,'90':period,all:period},stage_times:[],finished:[]}
 };
 // This module is served at auth.js *only in the synthetic browser context*.
@@ -81,11 +93,20 @@ const fakeAuth=[
 async function syntheticContext(viewport) {
   const ctx=await browser.newContext({viewport,permissions:['clipboard-read','clipboard-write','notifications'],serviceWorkers:'block'});
   await ctx.addInitScript({content:'window.__qaBoard='+JSON.stringify(board)+';'});
-  // Keep the published HTML/styles/assets, but load the pull request's
-  // candidate scripts so fixes are verified before deployment.
-  for(const file of ['board-app.js','action-core.js'])
+  // Production availability is tested separately. Candidate PR shell and
+  // scripts are injected on the public origin for isolated, synthetic QA.
+  await ctx.route('**/custom-orders-health-board/',route=>route.fulfill({
+    status:200,contentType:'text/html',body:localFile('index.html')}));
+  const candidates=[
+    'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
+    'review-state.js','overview-core.js','action-state.js','cloud-model.js',
+    'pomodoro-core.js','action-core.js','focus-queue.js','claude-prompts.js',
+    'trend-view.js','board-app.js','pomodoro-app.js','theme.js'
+  ];
+  for(const file of candidates)
     await ctx.route('**/'+file+'*',route=>route.fulfill({
-      status:200,contentType:'text/javascript',body:localFile(file)}));
+      status:200,contentType:file.endsWith('.css')?'text/css':'text/javascript',
+      body:localFile(file)}));
   await ctx.route('**/auth.js*',route=>route.fulfill({status:200,contentType:'text/javascript',body:fakeAuth}));
   const p=await ctx.newPage(),errors=[];
   p.setDefaultTimeout(4500);
@@ -125,6 +146,25 @@ async function main(){
     assert.match(await page.locator('#overview-source-state').innerText(),/5\/5 sources reporting/);
     assert.equal(await page.locator('.overview-stream-card').count(),5);
     assert.equal(await page.locator('#sync-state').innerText(),'Synced');
+  });
+  await check('Weekly trend UI shows verified source totals, baseline and retention',async()=>{
+    await page.locator('[data-workspace="overview"]').first().click();
+    await page.locator('#overview-trends-details summary').click();
+    const info=await page.locator('#trends-coverage').innerText();
+    assert.match(info,/Recording since 2026-12-14/);
+    assert.match(info,/12 retained calendar weeks/);
+    assert.equal(await page.locator('#trends-metrics .trends-metric').count(),7);
+    assert.match(await page.locator('#trends-metrics').innerText(),/Persistent dependencies/);
+    assert.equal(await page.locator('#trends-table tbody tr').count(),5);
+    assert.equal(await page.locator('#trends-sources .trends-source').count(),5);
+  });
+  await check('Trend filters keep roadmap dependency blockers separate from alert health',async()=>{
+    await page.locator('#trends-workstream').selectOption('roadmap');
+    const metrics=await page.locator('#trends-metrics').innerText();
+    assert.match(metrics,/Dependency blocked\s+12/);
+    assert.match(metrics,/Persistent dependencies\s+4/);
+    assert.equal(await page.locator('#trends-week').inputValue(),'2026-12-14');
+    await page.locator('#trends-workstream').selectOption('all');
   });
   await check('All five operational workspaces can be opened',async()=>{
     for(const name of ['guild','custom','roadmap','improvements','adhoc']){
