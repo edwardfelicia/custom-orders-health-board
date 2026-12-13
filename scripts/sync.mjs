@@ -6,6 +6,7 @@ const core=require('../src/board-core.cjs');
 const mold=require('../src/mold-tracker.cjs');
 const work=require('../src/workstream-tracker.cjs');
 const roadmap=require('../src/product-roadmap.cjs');
+const trends=require('../src/trend-health.cjs');
 
 const project=process.env.FIREBASE_PROJECT_ID;
 const secret=process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -35,12 +36,37 @@ try {
     mold.normalizeTask_(task,stamp,moldFeed.definitions),today));
   moldOrders.sort(mold.rank_);
   const roadmapBoard=roadmap.assemble(roadmapSource.tasks,stamp,today,roadmapSource.definitions);
+  const adhocTasks=adhocFeed.tasks.map(task=>work.scoreTask_(
+    work.normalizeTask_(task,'adhoc',stamp,adhocFeed.definitions),today));
+  const improvementTasks=improvementFeed.tasks.map(task=>work.scoreTask_(
+    work.normalizeTask_(task,'improvements',stamp,improvementFeed.definitions),today));
   const workstreams={
-    adhoc:work.assemble_(adhocFeed.tasks.map(task=>
-      work.scoreTask_(work.normalizeTask_(task,'adhoc',stamp,adhocFeed.definitions),today)),'adhoc'),
-    improvements:work.assemble_(improvementFeed.tasks.map(task=>
-      work.scoreTask_(work.normalizeTask_(task,'improvements',stamp,improvementFeed.definitions),today)),'improvements')
+    adhoc:work.assemble_(adhocTasks,'adhoc'),
+    improvements:work.assemble_(improvementTasks,'improvements')
   };
+  // This compact task-level evidence is never published or sent to the browser.
+  // It is needed to distinguish an actual completion, active warning, and
+  // waiting for a ClickUp dependency, without ever storing task descriptions.
+  const trace=roadmapBoard.trend_items;
+  delete roadmapBoard.trend_items;
+  const currentTrends=trends.evolve(old.trend_state,{
+    custom:orders,guild:moldOrders,roadmap:trace,
+    adhoc:adhocTasks,improvements:improvementTasks
+  },stamp,today);
+  const sourceSync=[
+    {key:'guild',label:'The Guild',tasks_read:moldFeed.tasks.length,
+      api_calls:moldFeed.calls,last_success:stamp,notes:[]},
+    {key:'custom',label:'Custom Orders',tasks_read:tasks.length,
+      api_calls:calls,last_success:stamp,notes:[]},
+    {key:'roadmap',label:'Product Roadmap',tasks_read:roadmapSource.tasks.length,
+      api_calls:roadmapSource.calls,last_success:stamp,
+      notes:roadmapBoard.source_warnings.slice(0,8)},
+    {key:'improvements',label:'Improvement Initiatives',
+      tasks_read:improvementFeed.tasks.length,api_calls:improvementFeed.calls,
+      last_success:stamp,notes:[]},
+    {key:'adhoc',label:'Ad Hoc Tasks',tasks_read:adhocFeed.tasks.length,
+      api_calls:adhocFeed.calls,last_success:stamp,notes:[]}
+  ];
   console.log('Roadmap source diagnostics:',JSON.stringify(roadmapBoard.source_diagnostics),
     'groups:',JSON.stringify(roadmapBoard.counts),
     'warnings:',roadmapBoard.source_warnings.length);
@@ -66,7 +92,10 @@ try {
   }
   board.meta.setup_pending=pending;
   board.workstreams={...workstreams,roadmap:roadmapBoard};
-  const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,version:3};
+  board.trends=trends.publish(currentTrends);
+  board.meta.source_sync=sourceSync;
+  const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
+    trend_state:currentTrends,version:4};
   const publishedData={payload:board,synced_at:stamp};
   for(const data of [privateData,publishedData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
