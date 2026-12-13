@@ -72,17 +72,18 @@ All task queues label their clipboard action **Copy prompt**, suitable for ChatG
 
 ## Current navigation
 
-Four independently scored workspaces are available. The Guild opens by default in a new browser and the last-selected workspace is remembered locally.
+Five dashboard views are available: **Overview** plus four independently scored workspaces. Overview opens by default on the first visit after this update; later visits remember the last selected workspace in the browser.
 
+- **Overview**: four-source portfolio counters, one deduplicated cross-workstream priority list, search/filter and red/amber drill-down. Reviewed alerts are counted separately. No new ClickUp permissions or sources.
 - **The Guild**: Today displays only red/amber Mold & Sample Tracker alerts. On-track displays the green tasks, including their target dates, filters and Copy prompt buttons. Guild-specific counters do not include Custom Orders.
 - **Custom Orders**: Today displays red/amber active order alerts, follow-ups, closeout warnings and parked work. History preserves the existing order outcomes. On-track displays green active orders plus delivered orders without closeout warnings.
 - **Improvement Initiatives**: Today / On-track follow list `1400670000001914`, using confirmed statuses, assignees, due-date checkpoints and freshness.
 - **Ad Hoc Tasks**: Today / On-track follow list `901327827443`, using confirmed statuses, assignees, priority, due-date checkpoints and freshness.
-- The green summary card in every workspace opens that workspace's On-track tab.
+- The green summary card in every workspace opens that workspace's On-track tab. Red/amber summary cards now filter the corresponding Today's alerts.
 - Green is a current health assessment, not a promise that the task is complete.
 - All sync, security and ClickUp changes remain read-only, and the source of truth is ClickUp.
 
-The future **Product Roadmap**, **five-workstream portfolio Overview** and **Gmail thread mapping** remain proposals only; see [Future development plan](docs/NEXT_PHASES.md). No Product Roadmap or Gmail source has been connected. Ad Hoc Tasks and Improvement Initiatives are now included in the scheduled read-only sync.
+The future **Product Roadmap**, expanded five-workstream Overview, next-follow-up management, weekly trends and **Gmail thread mapping** remain proposals; see [Future development plan](docs/NEXT_PHASES.md). No Product Roadmap or Gmail source has been connected. Ad Hoc Tasks and Improvement Initiatives are now included in the scheduled read-only sync.
 
 ## Temporary Reviewed checkbox
 

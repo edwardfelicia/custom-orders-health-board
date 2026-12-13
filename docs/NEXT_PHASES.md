@@ -1,6 +1,6 @@
 # NF Operations Health Board | Current delivery and future development plan
 
-Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custom Orders, Improvement Initiatives, and Ad Hoc Tasks**. Product Roadmap, portfolio Overview and Gmail mapping remain future phases. The board is read-only.
+Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custom Orders, Improvement Initiatives, and Ad Hoc Tasks**. **Phase 1 Operations Overview is implemented.** Product Roadmap, action-owner/follow-up improvements and Gmail mapping remain future phases. The board is read-only.
 
 ## Implemented workstreams
 
@@ -14,6 +14,8 @@ Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custo
 The provided saved list views showed **8 Improvement Initiatives and 17 Ad Hoc Tasks** on December 13, 2026. An additional unfiltered ClickUp list read found **10 active Improvement Initiatives plus 19 completed initiatives**. The monitoring backend intentionally reads the **whole authorized list**, including active items omitted by the saved view, and counts completed items separately. These are one-time source audit numbers, not hard-coded dashboard statistics.
 
 All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, workspace-specific health counters, clickable task links, a provider-neutral Copy prompt handoff for authorized ChatGPT or Claude projects, a Firebase-verified signed-in account indicator, and browser-local Reviewed controls.
+
+**Overview** is the default view on first load after this update. It combines the existing protected snapshot into four independent health summaries and one deduplicated cross-workstream priority list. Red and amber counts are **unreviewed** alerts. Reviewed alerts are counted separately and return after the next successful sync if unresolved. Overview includes Delivered closeout warnings and excludes deliberately parked Custom Orders from immediate alerts. Unavailable sources are labeled unavailable, not falsely shown as healthy. Red/amber counters drill down to filtered Today queues. The first 12 priority signals are shown with search, workspace/health filters and Show all. Signals are sorted by health severity, then ClickUp due/review date, not by verified business risk.
 
 **Today** shows red/amber work, **On-track** shows green work. Reviewed suppresses an alert in the same browser until the next successful sync; unresolved alerts return. It does not mark ClickUp tasks complete, change risk, or sync across devices.
 
@@ -35,7 +37,7 @@ All ClickUp fetches are read-only GET. No task descriptions, comments, attachmen
 
 The Guild is temporary. When work is finished, hide or retire its workspace without deleting historical audit data or changing the other workstreams.
 
-## Future phase: five-workstream portfolio Overview
+## Future phase: expand the Overview after Product Roadmap is connected
 
 Full portfolio structure:
 1. The Guild (currently monitored, temporary/removable).
@@ -44,7 +46,7 @@ Full portfolio structure:
 4. Improvement Initiatives (currently monitored; expand outcome/milestone tracking later).
 5. Ad Hoc Tasks (currently monitored; refine next-action/owner tracking later).
 
-Introduce **Overview** as a top-level workspace when Product Roadmap is connected and definitions are agreed. Until then, each workstream has its own counters. Overview will aggregate workstream health and data freshness without incorrectly treating different rule sets as equivalent.
+**Overview is already operational for four sources.** When Product Roadmap is authorized and connected, extend it to a fifth source. Later, add per-source sync diagnostics, verified action owner, next review dates, and history/trends. Keep workflow-specific severity definitions distinct, and preserve detailed workstream tabs.
 
 ### Portfolio metrics
 - One card per workstream: red, amber, green, paused, closed, active, most recent successful sync, and stale-source warnings.
@@ -70,8 +72,23 @@ A. Confirm the future Product Roadmap source and any required new fields inside 
 B. Agree on distinct red/amber rules, due-date semantics, definition of green and rules for parked/completed per workstream.
 C. Retain the current per-list adapters. A single atomic Firestore write ensures failed reads never partially overwrite another workstream. Later add individual source sync/error indicators and recovery policies rather than misreporting stale data as healthy.
 D. Normalize state into a single Firestore board snapshot accessible only to approved authorized accounts.
-E. Add Overview cards and drill-down links; preserve existing Today/On-track/History workflows.
+E. ✅ Four-source Overview cards, red/amber drill-downs and the cross-workstream priority list are implemented. Extend to Product Roadmap once authorized; preserve Today/On-track/History workflows.
 F. Audit counters, privacy, accessibility and mobile layout. No automatic task changes, messages or invoices.
+
+
+## Planned Phase 2: action ownership and next follow-up date
+
+- Separate "My next move" from "Waiting on others" across workstreams using verified ownership, not title or comment guesses.
+- Distinguish the next internal review date from external contractual deadlines and production ETA.
+- Keep the genuine red/amber health classification visible even when the user's next follow-up is scheduled later.
+- Improve the Reviewed experience so scheduled actions do not repeatedly surface as immediate work until due.
+- Never treat a scheduled ClickUp comment or Gmail message as actually sent before confirming it.
+
+## Planned Phase 3: weekly health trends
+
+- Show new alerts, resolved warnings, persistent blockers and completed tasks per workstream.
+- Distinguish a green data correction from genuine task progress or completion.
+- Capture only limited historical state needed for these metrics, with an explicit retention policy and source-specific sync diagnostics.
 
 ## Custom Orders Playbook alignment (already merged from parallel development)
 

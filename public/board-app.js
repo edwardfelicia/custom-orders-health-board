@@ -341,8 +341,8 @@
     txt('mold-count',alerts.length);
     const counts=tracker.counts||{red:0,amber:0,green:0,complete:0};
     byId('mold-summary').innerHTML=
-      '<span class="tracker-badge red">'+esc(counts.red||0)+' urgent</span>'+
-      '<span class="tracker-badge amber">'+esc(counts.amber||0)+' watch</span>'+
+      '<span class="tracker-badge red">'+esc(alerts.filter(o=>o.health==='red').length)+' urgent</span>'+
+      '<span class="tracker-badge amber">'+esc(alerts.filter(o=>o.health==='amber').length)+' watch</span>'+
       '<span class="tracker-badge green">'+esc(counts.green||0)+' on track</span>'+
       (counts.complete?'<span class="tracker-badge muted">'+esc(counts.complete)+' complete</span>':'');
     const q=byId('mold-search').value.trim().toLowerCase();
