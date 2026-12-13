@@ -119,7 +119,31 @@
       'End with: Next move; ClickUp; Alerts and expected health; Owner and next review; Held drafts.'
     ].join('\n');
   }
+
+  function roadmap(o){
+    if(!o||!o.task_id)throw new Error('Missing roadmap task ID');
+    return [
+      'Product Roadmap action review: '+value(o.product_name)+' / '+value(o.name),
+      'ClickUp task: '+value(o.url),
+      'Product ID: '+value(o.product_id),
+      'Target Launch: '+value(o.target_launch)+' (period, not approved exact date)',
+      'ClickUp Project Progress: '+(o.project_progress===null?'Not set':value(o.project_progress)+'%'),
+      'Task status: '+value(o.status)+'; assignee: '+value(o.owner)+
+        '; due/review checkpoint: '+value(o.due_date),
+      'Board flags: '+flags(o),
+      'This read-only board filtered the task as having satisfied dependencies in the last successful sync.',
+      '',
+      'Work only in an explicitly authorized Product Roadmap project with the live Norse Foundry Product Roadmap Playbook.',
+      'Read the parent product, exact task, relevant subtasks, real dependencies, descriptions, comments, attachments and applicable live Playbook sections.',
+      'Confirm prerequisites and actual owner. Distinguish coordination, Drew commercial decisions, Emily launch/content approvals and Vicky factory facts.',
+      'Treat the Target Launch and progress as ClickUp metadata, not proof of production feasibility or an approved date.',
+      'State the next legitimate action, responsible owner, prerequisites and expected output. Distinguish evidence from inferences.',
+      'Draft any necessary internal questions, including Drew questions when required, but hold all posting and ClickUp changes until explicitly approved.',
+      'Do not copy Custom Orders payment or factory timing assumptions into this roadmap.',
+      'Do not write into the Playbook unless the user separately requests that edit.'
+    ].join('\\n');
+  }
   function adhoc(o){return workstream(o,'adhoc');}
   function improvements(o){return workstream(o,'improvements');}
-  return {order:order, mold:mold, adhoc:adhoc, improvements:improvements};
+  return {order:order, mold:mold, roadmap:roadmap, adhoc:adhoc, improvements:improvements};
 }));

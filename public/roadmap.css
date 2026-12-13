@@ -1,0 +1,22 @@
+/* Product Roadmap, intentionally separated from generic task scoring. */
+.roadmap-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:20px 0}
+.roadmap-summary>div{border:1px solid var(--border,rgba(145,155,180,.28));border-radius:13px;padding:16px;display:grid;gap:8px;background:var(--surface,rgba(120,130,150,.08))}
+.roadmap-summary span{font-size:.83rem;opacity:.8}.roadmap-summary strong{font-size:1.6rem}
+.roadmap-tabs{flex-wrap:wrap}.roadmap-content{padding-top:16px}
+.roadmap-product{border:1px solid rgba(138,148,170,.3);border-radius:14px;margin:12px 0;overflow:hidden;background:rgba(110,120,145,.06)}
+.roadmap-product-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;padding:18px;flex-wrap:wrap}
+.roadmap-product-head strong{font-size:1.05rem}.roadmap-product-meta{font-size:.86rem;opacity:.85;margin-top:6px;line-height:1.6}
+.roadmap-period{border-radius:8px;background:rgba(96,122,215,.16);padding:5px 9px;white-space:nowrap;font-weight:650;font-size:.84rem}
+.roadmap-progress{height:9px;background:rgba(120,130,145,.25);border-radius:8px;overflow:hidden;margin:0 18px 12px}
+.roadmap-progress>div{height:100%;background:#35a77c;border-radius:8px}
+.roadmap-progress-caption{display:flex;justify-content:space-between;gap:12px;margin:0 18px 13px;font-size:.83rem;opacity:.8}
+.roadmap-product details{padding:0 18px 16px}
+.roadmap-product summary{cursor:pointer;font-weight:600;padding:8px 0}
+.roadmap-task{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-top:1px solid rgba(130,140,165,.2);padding:11px 0;flex-wrap:wrap}
+.roadmap-task small{display:block;opacity:.75;margin-top:4px}
+.roadmap-task-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.roadmap-review-box{padding:18px;border-radius:12px;border:1px solid rgba(130,140,165,.35);background:rgba(120,130,150,.08);margin-bottom:22px}
+.roadmap-review-box p{margin:9px 0 16px;line-height:1.5}.roadmap-review-box button{cursor:pointer}
+.roadmap-simple-item{display:flex;justify-content:space-between;gap:15px;padding:10px 0;border-bottom:1px solid rgba(145,155,180,.22)}
+.roadmap-simple-item small{opacity:.75}.roadmap-empty{padding:25px 0;opacity:.8}
+@media(max-width:700px){.roadmap-product-head{padding:14px}.roadmap-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.roadmap-product details{padding:0 14px 12px}}
