@@ -104,9 +104,9 @@ test('Manual and automatic refresh retain stale-warning state until a fresh snap
  ctx.updateSnapshot=data=>ctx.updateHeader(data.meta);
  const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
  ctx.loadBoard();await tick();
- assert.match(notice,/older than 2 hours/);
+ assert.match(notice,/ClickUp data is/);
  ctx.syncBoard();await tick();
- assert.match(notice,/older than 2 hours/);
+ assert.match(notice,/ClickUp data is/);
  assert.equal(button.disabled,false);
  old.last_sync=new Date().toISOString();
  ctx.syncBoard();await tick();
@@ -134,4 +134,29 @@ test('Selecting a workstream stays on this device and remote cloud prefs cannot 
  assert.equal(state.workspace,'guild');
  assert.equal(nodes['guild-workspace'].hidden,false);
  assert.deepEqual(chosen,[['nf-dashboard-workspace-v2','guild']]);
+});
+
+test('Thirty-minute expected cadence is shown honestly and old data is never labelled Synced',()=>{
+ const header=fn('updateHeader');
+ const age=m=>new Date(Date.now()-m*60000).toISOString();
+ const elements={'sync-dot':{className:''},'sync-state':{textContent:''},
+   'sync-time':{textContent:''}},messages=[];
+ const ctx={Date,byId:id=>elements[id],txt:(id,value)=>{elements[id].textContent=value;},
+   setNotice:m=>messages.push(m),syncTime:()=> 'Dec 14, 2:04 AM (Manila)'};
+ vm.createContext(ctx);vm.runInContext(header,ctx);
+ const examine=m=>{
+   vm.runInContext('updateHeader({last_sync:'+JSON.stringify(age(m))+
+     ',latest_result:"ok",latest_error:"",stale_hours:2})',ctx);
+   return {label:elements['sync-state'].textContent,
+     notice:messages.at(-1),time:elements['sync-time'].textContent,
+     dot:elements['sync-dot'].className};
+ };
+ assert.equal(examine(30).label,'Synced');
+ assert.equal(examine(50).label,'Sync delayed');
+ assert.match(examine(50).notice,/ClickUp data is/);
+ const overdue=examine(68);
+ assert.equal(overdue.label,'Sync overdue');
+ assert.match(overdue.time,/expected about every 30 min/);
+ assert.match(overdue.notice,/site Refresh button cannot run ClickUp/);
+ assert.match(overdue.dot,/warning/);
 });

@@ -312,12 +312,11 @@ async function main(){
     assert.equal(item.action,'reply');
     assert(!Object.keys(item).some(x=>/body|subject|token|from|message|snippet/i.test(x)));
     assert.match(await page.locator('#gmail-links-list').innerText(),/QA Custom Red/);
-    await page.locator('#gmail-connect').click();
-    await page.locator('[data-gmail-check]').first().click();
-    await page.waitForFunction(()=>document.querySelector('#gmail-links-list')?.textContent.includes('QA synthetic subject'));
+    assert.equal(await page.locator('#gmail-connect').count(),0);
+    assert.equal(await page.locator('[data-gmail-check]').count(),0);
+    assert.match(await page.locator('#gmail-links-list').innerText(),/Linked manually/);
     const calls=await page.evaluate(()=>window.__qaCalls);
-    assert(calls.some(c=>c[0]==='authorizeGmailMetadata'));
-    assert(calls.some(c=>c[0]==='readLinkedGmailMetadata'));
+    assert(!calls.some(c=>c[0]==='authorizeGmailMetadata'||c[0]==='readLinkedGmailMetadata'));
     assert(!calls.some(c=>c[0]==='sendMail'));
   });
   await check('Gmail link status updates and unlink never touch ClickUp or Gmail mailboxes',async()=>{
@@ -444,8 +443,9 @@ async function main(){
   await check('Refresh re-reads snapshot and stale data creates an explicit warning',async()=>{
     await page.evaluate(()=>{window.__qaBoard.meta.last_sync=new Date(Date.now()-3*3600000).toISOString()});
     await page.locator('#sync-btn').click();
-    await page.waitForFunction(()=>document.querySelector('#notice')?.textContent.includes('older than'));
-    assert.match(await page.locator('#notice').innerText(),/older than 2 hours/);
+    await page.waitForFunction(()=>document.querySelector('#notice')?.textContent.includes('ClickUp data is'));
+    assert.match(await page.locator('#notice').innerText(),/Scheduled updates are expected about every 30 minutes/);
+    assert.equal(await page.locator('#sync-state').innerText(),'Sync overdue');
     assert(await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='getBoard').length)>=2);
   });
   await check('Synthetic browser has no uncaught JavaScript exceptions',async()=>{

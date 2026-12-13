@@ -1,12 +1,12 @@
 /* Phase 4 Gmail thread mapping. No message content is stored or mailed.
  * Explicit user save persists only verified per-task pointers to private cloud.
- * Metadata is read on demand after the user grants Gmail metadata scope.
+ * Mailbox metadata is paused; linked threads open directly in Gmail.
  */
 (function(root){
  'use strict';
  const core=root.NFGmailCore;
  if(!core)return;
- const state={orders:[],links:{},metadata:{},connected:false,viewer:'',off:null,
+ const state={orders:[],links:{},viewer:'',off:null,
    starting:false,ready:false,filter:'all',importRecords:[],importBusy:false};
  const byId=id=>document.getElementById(id);
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>
@@ -47,32 +47,22 @@
  }
  function linkCard(doc){
    const key=core.threadKey(doc),task=state.orders.find(o=>o.task_id===doc.taskId);
-   const meta=state.metadata[doc.threadId];
    const orderName=task?.name||'ClickUp task '+doc.taskId;
    const taskLink=/^https:\/\/app\.clickup\.com\//.test(task?.url||'')?task.url:
      'https://app.clickup.com/t/'+encodeURIComponent(doc.taskId);
-   const statusText=meta?
-     ('Gmail metadata verified · '+esc(meta.messageCount)+' messages'+
-       (meta.lastActivity?' · '+esc(new Intl.DateTimeFormat('en-US',{
-         timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'
-       }).format(new Date(meta.lastActivity))):'')+
-       ' · '+(meta.direction==='sent'?'Last message sent':meta.direction==='received'?
-         'Last message received':'Direction unknown')):
-     'Linked manually · Gmail metadata not checked';
+   const gmailUrl=viewerEmail()?
+     'https://mail.google.com/mail/u/'+encodeURIComponent(viewerEmail())+'/#all/'+doc.threadId:
+     doc.url;
    return '<article class="gmail-link-card" data-gmail-key="'+esc(key)+'">'+
      '<div><strong><a href="'+esc(taskLink)+'" target="_blank" rel="noopener noreferrer">'+
        esc(orderName)+'</a></strong>'+
-     '<div class="gmail-card-sub">'+esc(category[doc.category])+' · '+
-       esc(statusText)+'</div>'+
-     (meta?'<div class="gmail-card-sub">'+esc(meta.subject)+'</div>':'')+'</div>'+
+     '<div class="gmail-card-sub">'+esc(category[doc.category])+
+       ' · Linked manually; review in Gmail before taking action</div></div>'+
      '<div class="gmail-card-actions">'+
        '<label>Action <select data-gmail-action="'+esc(key)+'" aria-label="Gmail action classification for '+esc(orderName)+'">'+
          core.ACTIONS.map(x=>'<option value="'+esc(x)+'"'+
            (doc.action===x?' selected':'')+'>'+esc(label[x])+'</option>').join('')+'</select></label>'+
-       '<a class="overview-open" href="'+esc(viewerEmail()?
-         'https://mail.google.com/mail/u/'+encodeURIComponent(viewerEmail())+'/#all/'+doc.threadId:
-         doc.url)+'" target="_blank" rel="noopener noreferrer">Open Gmail ↗</a>'+
-       '<button type="button" class="overview-open" data-gmail-check="'+esc(key)+'">Check metadata</button>'+
+       '<a class="overview-open" href="'+esc(gmailUrl)+'" target="_blank" rel="noopener noreferrer">Open Gmail ↗</a>'+
        '<button type="button" class="gmail-unlink" data-gmail-remove="'+esc(key)+'">Unlink</button>'+
      '</div></article>';
  }
@@ -89,9 +79,7 @@
    byId('gmail-links-list').innerHTML=filtered.length?filtered.map(linkCard).join(''):
      '<p class="gmail-empty">'+(all.length?'No links match the current filter.':
        'No verified thread links saved. Select a ClickUp order and paste its Gmail thread URL.')+'</p>';
-   byId('gmail-connection-state').textContent=state.connected?
-     'Gmail metadata access granted for this browser session. Only explicitly linked threads are read when you click Check metadata.':
-     'No Gmail mailbox access. Existing saved pointers can still open Gmail; Connect Gmail is optional.';
+
  }
  async function subscribe(){
    const b=root.boardBridge,id=viewer();
@@ -100,7 +88,7 @@
      return;
    }
    if(state.viewer===id&&(state.ready||state.starting))return;
-   state.viewer=id;state.starting=true;state.ready=false;state.connected=false;state.metadata={};
+   state.viewer=id;state.starting=true;state.ready=false;
    if(state.off){state.off();state.off=null;}
    status('Loading private Gmail thread links…','pending');
    try{
@@ -135,34 +123,6 @@
      status('Thread pointer saved to your private cloud. Gmail content was not copied.','ok');
    }catch(error){status('Could not save: '+String(error?.message||error),'error');}
  }
- async function connect(){
-   try{
-     status('Requesting Gmail metadata permission in the Google popup…','pending');
-     const result=await root.boardBridge.authorizeGmailMetadata();
-     state.connected=true;render();
-     status('Gmail metadata access enabled for '+result.email+
-       '. No inbox scan was performed.','ok');
-   }catch(error){
-     state.connected=false;render();
-     status('Gmail metadata connection unavailable: '+
-       String(error?.code||error?.message||'Check company Google consent configuration')+
-       '. Manual links remain available.','error');
-   }
- }
- async function check(recordKey){
-   if(!state.connected){status('Connect Gmail metadata first. No emails were read.','pending');return;}
-   const doc=state.links[recordKey];
-   if(!core.validRecord(doc))return;
-   try{
-     status('Checking metadata for the selected linked conversation only…','pending');
-     state.metadata[doc.threadId]=await root.boardBridge.readLinkedGmailMetadata(doc.threadId);
-     render();
-     status('Verified linked thread metadata. No message body was read or stored.','ok');
-   }catch(error){
-     status('Metadata lookup unavailable: '+String(error?.message||error)+
-       '. The manual Gmail link was preserved.','error');
-   }
- }
  async function changeAction(key,action){
    const doc=state.links[key];
    if(!core.validRecord(doc)||!core.ACTIONS.includes(action))return;
@@ -177,7 +137,6 @@
    if(!root.confirm('Unlink this Gmail thread from the ClickUp task? The email stays in Gmail.'))return;
    try{
      await root.boardBridge.deleteGmailLink(doc.taskId,doc.threadId);
-     delete state.metadata[doc.threadId];
      status('Thread link removed from your dashboard. Gmail was not modified.','ok');
    }catch(error){status('Could not unlink: '+String(error?.message||error),'error');}
  }
@@ -232,22 +191,19 @@
    byId('gmail-action-filter').addEventListener('change',event=>{
      state.filter=event.target.value;render();
    });
-   byId('gmail-connect').addEventListener('click',connect);
    byId('gmail-links-list').addEventListener('change',event=>{
      const ctrl=event.target.closest('[data-gmail-action]');
      if(ctrl)changeAction(ctrl.dataset.gmailAction,ctrl.value);
    });
    byId('gmail-links-list').addEventListener('click',event=>{
-     const checkButton=event.target.closest('[data-gmail-check]');
      const removeButton=event.target.closest('[data-gmail-remove]');
-     if(checkButton)check(checkButton.dataset.gmailCheck);
      if(removeButton)remove(removeButton.dataset.gmailRemove);
    });
    root.addEventListener('board-auth-ready',subscribe);
    subscribe();
    showOrders();render();
  }
- root.NFGmailMap={setOrders:orders,render,connect};
+ root.NFGmailMap={setOrders:orders,render};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
  else boot();
 }(typeof window!=='undefined'?window:globalThis));

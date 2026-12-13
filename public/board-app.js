@@ -309,12 +309,24 @@
   }
   function updateHeader(meta) {
     const dot=byId('sync-dot');
-    const stale = !meta.last_sync || (Date.now() - new Date(meta.last_sync).getTime()) > (Number(meta.stale_hours)||2)*3600000;
-    dot.className='sync-dot'+(meta.latest_result==='error'?' error':stale?' warning':'');
-    txt('sync-state',meta.latest_result==='error'?'Sync error':stale?'Sync needs attention':'Synced');
-    txt('sync-time',meta.last_sync?'Last synced '+syncTime(meta.last_sync):'Awaiting first sync');
+    // The dashboard re-reads Firestore every 5 minutes while open. That is not
+    // a ClickUp sync. Expect a server sync about every 30 minutes; warn at
+    // 45 minutes and report overdue at 60. Never trust the snapshot's cached
+    // "stale" flag, which was calculated only when it was first published.
+    const ms=meta.last_sync?Date.now()-Date.parse(meta.last_sync):NaN;
+    const age=Number.isFinite(ms)?Math.max(0,Math.floor(ms/60000)):NaN;
+    const overdue=!Number.isFinite(age)||age>=60;
+    const delayed=!overdue&&age>=45;
+    dot.className='sync-dot'+(meta.latest_result==='error'?' error':overdue||delayed?' warning':'');
+    txt('sync-state',meta.latest_result==='error'?'Sync error':overdue?'Sync overdue':delayed?'Sync delayed':'Synced');
+    txt('sync-time',meta.last_sync?
+      'Last synced '+syncTime(meta.last_sync)+(Number.isFinite(age)?' · '+age+' min ago':'')+
+      ' · expected about every 30 min':'Awaiting first sync · expected every 30 min');
     if (meta.latest_error) setNotice('The latest sync failed: '+meta.latest_error+'. Showing the last good snapshot.','error');
-    else if (stale) setNotice(meta.last_sync?'This snapshot is older than '+meta.stale_hours+' hours. Check GitHub Actions for a fresh ClickUp sync.':'No ClickUp snapshot yet. Run the read-only Sync ClickUp workflow in GitHub Actions after approval.');
+    else if (overdue) setNotice(meta.last_sync?
+      'ClickUp data is '+age+' minutes old. Scheduled updates are expected about every 30 minutes, but no fresh snapshot has arrived. Check the GitHub Actions Sync ClickUp workflow; the site Refresh button cannot run ClickUp.':
+      'No ClickUp snapshot yet. Run the read-only Sync ClickUp workflow in GitHub Actions after approval.');
+    else if(delayed) setNotice('ClickUp data is '+age+' minutes old. The approximately 30-minute GitHub Actions sync may be delayed. Refreshing this page cannot start it.');
     else setNotice('');
   }
   function stageOrders(list) {return state.stage ? list.filter(function (o) {return o.stage===state.stage;}) : list;}

@@ -261,13 +261,11 @@ Reply needed, Waiting, or Informational. The app stores only task/thread pointer
 and user-entered action status in Firebase under the approved user's private
 collection. Unlinking does not delete anything in Gmail.
 
-**Optional separate Google consent:** The Connect Gmail metadata button requests
-gmail.metadata through Firebase Google reauthentication. It does not scan the
-mailbox. Clicking Check metadata reads only an already-linked thread, and shows
-the subject, message count, last date and direction in temporary browser memory.
-No Gmail headers, message bodies, API tokens or email addresses are persisted.
-Gmail API access requires company configuration and restricted-scope approval.
-If access is unavailable, manual thread links still work.
+**Gmail metadata lookup paused:** Google denied the optional restricted Gmail
+API scope, so Connect Gmail and Check metadata have been removed from the UI.
+The existing private task-thread link records, bulk importer, and Open Gmail
+links remain intact. No extra Gmail OAuth permission is requested. Use Copy
+prompt for case-by-case investigation with authorized source access.
 
 No automatic subject matching, scheduled sends, ClickUp writes, decision
 approvals, mailbox scans or messages to Drew are implemented here.
@@ -298,29 +296,30 @@ into shared Firestore preferences, and legacy cloud workspace values are ignored
 This does **not** change synchronization of explicit task annotations,
 reviewed flags, theme preferences, owner assignments or focus session state.
 
-## Diagnosing Gmail metadata access errors
+## ClickUp snapshot schedule and freshness
 
-The optional **Connect Gmail (metadata only)** popup authorizes the separate
-dashboard's OAuth client. This is NOT the same connection as ChatGPT's Gmail
-plugin, and successful Google sign-in does not imply that the Gmail API is
-enabled for this app. A 403 is a Google service response, not a Firestore
-link failure. Clicking **Check metadata** now reports Google's specific error
-reason (service disabled, insufficient scopes, admin policy or generic denial).
-The app does not display the full Google error body or any access token.
+The read-only ClickUp sync workflow is configured for **:13 and :43 each hour**
+(UTC and Manila share minute offsets). GitHub scheduled workflows are best
+effort, so cron delivery is not a guaranteed 30-minute SLA. The dashboard
+Refresh button and its five-minute Firestore polling **do not call ClickUp**.
 
-If it reports `SERVICE_DISABLED` or `accessNotConfigured`, a Google Cloud
-project owner must enable the Gmail API in the Cloud Console for the dashboard
-Firebase project `custom-orders-mgmt-dashboard`. If it reports
-`insufficientPermissions`, review the OAuth consent configuration and grant of
-the restricted `https://www.googleapis.com/auth/gmail.metadata` scope. If
-blocked by organizational policy, a Google Workspace administrator must review
-**Security > Access and data control > API controls > App access control** and
-decide whether the exact dashboard OAuth client may use this scope. Do not
-attempt to bypass company restrictions. Existing manual Gmail thread links
-remain usable even without this permission.
+The header shows the age of the last successful ClickUp snapshot. It expects
+an update roughly every 30 minutes, warns **Sync delayed** after 45 minutes
+and **Sync overdue** after 60 minutes instead of leaving a green Synced label
+for up to two hours.
 
-Official references:
-https://developers.google.com/workspace/gmail/api/guides/handle-errors
-https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.threads/get
-https://developers.google.com/workspace/gmail/api/auth/scopes
-https://knowledge.workspace.google.com/admin/apps/control-which-third-party-and-internal-apps-access-google-workspace-data
+### Troubleshooting when no GitHub schedule events appear
+
+1. Open Actions > Sync ClickUp read-only, and filter by schedule event.
+2. Confirm .github/workflows/sync.yml exists on main and the workflow is active.
+3. A human GitHub repo owner with write access can commit a minor cron edit
+   on main using their own GitHub account to re-register the schedule actor.
+   Merges through an integration are not proof this actor is active.
+4. Look for at least two new event=schedule runs. If none appear, contact
+   GitHub Support with workflow ID 452183849 and the repository address.
+5. For a guaranteed 30-minute SLA, use an authorized independent scheduler
+   to call workflow_dispatch or a secured backend. External hosting and
+   credentials need separate approval; never embed Actions tokens in Pages.
+
+No external cron service, payment account, new secret, or separate ChatGPT
+automation was introduced by this change.

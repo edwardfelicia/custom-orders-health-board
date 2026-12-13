@@ -35,7 +35,7 @@
           </select>
         </label>
         <span id="cloud-save-status" class="cloud-save-status" data-status="pending" role="status" aria-live="polite">☁ Sign in to sync</span>
-        <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small></div>
+        <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small><small class="sync-action"><a href="https://github.com/edwardfelicia/custom-orders-health-board/actions/workflows/sync.yml" target="_blank" rel="noopener noreferrer">Run ClickUp sync in GitHub ↗</a></small></div>
         <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh view</button>
       </div>
     </header>
@@ -368,10 +368,7 @@
           <p class="hint">Link the actual Gmail conversation to the correct ClickUp order yourself. A thread can belong to multiple orders, and an order can have multiple threads. Never assume a matching subject or unanswered Gmail message proves a pending task.</p>
           <p class="hint">Only task IDs, Gmail thread pointers, category and your manual action classification are saved to your private account. No email bodies, headers, contacts, OAuth tokens or message dates are stored in the dashboard database. Nothing is emailed or changed in ClickUp.</p>
           <div id="gmail-status" class="gmail-status" role="status" aria-live="polite">Sign in to load your private thread links.</div>
-          <div class="gmail-connect-row">
-            <button type="button" class="button" id="gmail-connect">Connect Gmail (metadata only)</button>
-            <span class="gmail-connect-hint" id="gmail-connection-state">This optional Google authorization reads only threads you explicitly link and check. Google Workspace admin and OAuth restricted-scope approval may be required.</span>
-          </div>
+          <p class="hint">Gmail metadata lookup is paused because Google denied access. Your saved links, CSV import and Copy prompt remain available. The dashboard does not request Gmail mailbox permissions.</p>
           <form id="gmail-add-form">
             <div class="gmail-form-grid">
               <label class="gmail-wide">Find ClickUp task <input id="gmail-task-search" type="search" placeholder="Search custom order title or client"></label>
@@ -406,7 +403,7 @@
             </select>
           </div>
           <div id="gmail-links-list" aria-live="polite"></div>
-          <p class="hint">Gmail metadata access is explicitly optional and stays in browser memory for the session. The app does not scan your inbox or automatically send follow-ups. If the Google permission is not available, your manually linked conversations remain accessible using Open Gmail.</p>
+          <p class="hint">The dashboard does not scan your inbox or send emails. Open a linked conversation in Gmail, or use Copy prompt to investigate a specific ClickUp case.</p>
         </section>
       </div>
       </section>
