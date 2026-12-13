@@ -1,0 +1,420 @@
+/** Custom Orders Health Board. Free, read-only ClickUp edition. */
+const BOARD_TZ = 'Asia/Manila';
+const BOARD_LIST_ID = '901327795187';
+const BOARD_DOMAIN = 'norsefoundry.com';
+const BOARD_SHEET_NAMES = ['Config', 'Orders', 'ChangeLog', 'SyncLog'];
+const TERMINAL_STATUSES = ['abandoned', 'cancelled', 'complete'];
+const STAGE_ORDER = ['Inquiry', 'Quote', 'Sample', 'Deposit', 'Artwork', 'Pre-production', 'Production', 'Final payment', 'Shipping', 'Delivered'];
+const STATUS_STAGES = {
+  'paused': 'Parked',
+  'inquiry': 'Inquiry',
+  'quote sent': 'Quote',
+  'sample invoiced': 'Sample',
+  'sample shipped': 'Sample',
+  'awaiting deposit': 'Deposit',
+  'artwork: in progress': 'Artwork',
+  'artwork: for approval': 'Artwork',
+  'pre-production confirm': 'Pre-production',
+  'in production': 'Production',
+  'final payment': 'Final payment',
+  'in shipping': 'Shipping',
+  'delivered': 'Delivered',
+  'abandoned': 'Closed',
+  'cancelled': 'Closed',
+  'complete': 'Closed'
+};
+const BOARD_FIELD_IDS = {
+  waiting_on: '91e265d2-9556-4ad8-8f69-1a18082d7484',
+  payment_status: '59d82e37-89b2-4348-9d2e-c97ef4eafe3c',
+  production_eta: '5e6d2e6c-38ef-4644-bbe4-2ac3dbe2135f',
+  company_name_short: '2811a2d5-c477-4766-b592-3781714eee9a',
+  company_name: 'f7c5da6a-1fe0-42c0-9eb3-50e6eb791d0a',
+  customer_name: '868e2ca0-65f8-4fef-b846-5488b67cd259',
+  order_number_short: '8f7f7c59-0782-4521-a1c8-4fccbb113c79',
+  order_number: '9e308f69-d707-4fca-9612-7b6bdc77da67'
+};
+const ORDER_COLUMNS = [
+  'task_id','name','url','status','stage','waiting_on','payment_status',
+  'due_date','production_eta','company','customer_name','order_no',
+  'date_created','date_updated','date_closed','status_since','status_since_source',
+  'waiting_since','health','flags_json','synced_at'
+];
+const CHANGE_COLUMNS = ['detected_at','task_id','field','old_value','new_value'];
+const SYNC_COLUMNS = ['started_at','duration_ms','tasks_read','api_calls','result','error_text'];
+const CONFIG_DEFAULTS = [
+  ['list_id', BOARD_LIST_ID, 'Only New Custom Orders, no other ClickUp lists.'],
+  ['timezone', BOARD_TZ, 'Health checks use Manila calendar days.'],
+  ['due_soon_days', '2', 'H2'],
+  ['my_move_amber_days', '3', 'H4'],
+  ['my_move_red_days', '7', 'H4'],
+  ['chase_vicky_amber', '5', 'H5, proposed'],
+  ['chase_vicky_red', '10', 'H5, proposed'],
+  ['chase_drew_amber', '2', 'H5, proposed'],
+  ['chase_drew_red', '5', 'H5, proposed'],
+  ['chase_tim_amber', '5', 'H5, proposed'],
+  ['chase_tim_red', '10', 'H5, proposed'],
+  ['chase_arra_amber', '3', 'H5, proposed'],
+  ['chase_arra_red', '7', 'H5, proposed'],
+  ['chase_customer_quote_amber', '7', 'H5, follow-up window'],
+  ['chase_customer_quote_red', '13', 'H5, follow-up window'],
+  ['chase_customer_inquiry_amber', '10', 'H5, no red for inquiry'],
+  ['chase_customer_payment_amber', '5', 'H5, proposed'],
+  ['chase_customer_payment_red', '10', 'H5, proposed'],
+  ['chase_customer_other_amber', '7', 'H5, proposed'],
+  ['chase_customer_other_red', '14', 'H5, proposed'],
+  ['closeout_days', '7', 'H8'],
+  ['abandon_days', '33', 'H11'],
+  ['stale_sync_hours', '2', 'Last healthy sync older than this warns on the page.'],
+  ['allowed_viewers', '', 'Optional comma-separated NF account emails. Empty means domain viewers.']
+];
+const CONFIG_COLUMNS = ['key','value','note'];
+
+
+function configNumber_(cfg, key, fallback) {
+  const num = Number(cfg[key]);
+  return (cfg[key] !== '' && Number.isFinite(num) && num >= 0) ? num : fallback;
+}
+function getStage_(status) { return STATUS_STAGES[String(status || '').toLowerCase()] || 'Unknown'; }
+function isTerminal_(status) { return TERMINAL_STATUSES.indexOf(String(status || '').toLowerCase()) >= 0; }
+function dayISO_(value) {
+  if (value === null || value === undefined || value === '') return '';
+  const date = value instanceof Date ? value : new Date(Number(value) || value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone:BOARD_TZ, year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(date);
+  const p = name => parts.find(item => item.type === name).value;
+  return p('year') + '-' + p('month') + '-' + p('day');
+}
+function dateTimeISO_(value) {
+  if (value === null || value === undefined || value === '') return '';
+  const date = value instanceof Date ? value : new Date(Number(value) || value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : '';
+}
+function manilaToday_(time) { return dayISO_(time || new Date()); }
+function daysBetween_(fromDay, toDay) {
+  if (!fromDay || !toDay) return null;
+  // Compare calendar dates, not elapsed milliseconds. Manila is always UTC+8.
+  const a = String(fromDay).slice(0, 10).split('-').map(Number);
+  const b = String(toDay).slice(0, 10).split('-').map(Number);
+  if (a.length !== 3 || b.length !== 3 || a.some(isNaN) || b.some(isNaN)) return null;
+  return Math.round((Date.UTC(b[0], b[1]-1, b[2]) - Date.UTC(a[0], a[1]-1, a[2])) / 86400000);
+}
+function safeTaskUrl_(task) {
+  const v = String(task.url || '');
+  return /^https:\/\/app\.clickup\.com\//.test(v) ? v : 'https://app.clickup.com/t/' + encodeURIComponent(String(task.id));
+}
+
+function fieldText_(task, fieldId, fieldDefs, asDropdown) {
+  const fields = task.custom_fields || [];
+  const field = fields.find(function (item) { return String(item.id) === fieldId; });
+  if (!field || field.value === null || field.value === undefined || field.value === '') return '';
+  const val = field.value;
+  if (!asDropdown) {
+    if (typeof val === 'string' || typeof val === 'number') return String(val);
+    return '';
+  }
+  const def = fieldDefs[fieldId] || field;
+  const opts = ((def.type_config || {}).options || []);
+  // ClickUp dropdown values may be option ID or numeric orderindex.
+  const option = opts.find(function (opt) {
+    return String(opt.id) === String(val) || String(opt.orderindex) === String(val) ||
+      (val && typeof val === 'object' && String(opt.id) === String(val.id));
+  });
+  if (option) return String(option.name || option.label || '');
+  if (val && typeof val === 'object' && val.name) return String(val.name);
+  return 'Unknown option: ' + String(val);
+}
+function normalizeTask_(task, defs, prev, stamp) {
+  const id = String(task.id || '');
+  if (!id) throw new Error('ClickUp returned a task without an id.');
+  const status = String((task.status || {}).status || '').trim().toLowerCase();
+  const waiting = fieldText_(task, BOARD_FIELD_IDS.waiting_on, defs, true);
+  const pay = fieldText_(task, BOARD_FIELD_IDS.payment_status, defs, true);
+  const company = fieldText_(task, BOARD_FIELD_IDS.company_name_short, defs, false) ||
+    fieldText_(task, BOARD_FIELD_IDS.company_name, defs, false);
+  const orderNo = fieldText_(task, BOARD_FIELD_IDS.order_number_short, defs, false) ||
+    fieldText_(task, BOARD_FIELD_IDS.order_number, defs, false);
+  const statusUnchanged = prev && prev.status === status;
+  const waitingUnchanged = prev && prev.waiting_on === waiting;
+  const statusSince = statusUnchanged && prev.status_since ? prev.status_since :
+    (prev ? stamp : (dateTimeISO_(task.date_updated) || stamp));
+  const source = statusUnchanged && prev.status_since_source ? prev.status_since_source :
+    (prev ? 'snapshot' : 'estimate');
+  const waitingSince = waitingUnchanged && prev.waiting_since ? prev.waiting_since :
+    (prev ? stamp : statusSince);
+  return {
+    task_id:id, name:String(task.name || '(untitled)'), url:safeTaskUrl_(task),
+    status:status, stage:getStage_(status), waiting_on:waiting, payment_status:pay,
+    due_date:dayISO_(task.due_date),
+    production_eta:dayISO_(fieldText_(task, BOARD_FIELD_IDS.production_eta, defs, false)),
+    company:company, customer_name:fieldText_(task, BOARD_FIELD_IDS.customer_name, defs, false),
+    order_no:orderNo, date_created:dateTimeISO_(task.date_created),
+    date_updated:dateTimeISO_(task.date_updated), date_closed:dateTimeISO_(task.date_closed),
+    status_since:statusSince, status_since_source:source, waiting_since:waitingSince,
+    health:'green', flags_json:'[]', synced_at:stamp
+  };
+}
+
+/** Health rules H1 through H12. Pure functions, easily tested offline. */
+const HEALTH_ORDER = {red:0, amber:1, green:2, parked:3, closed:4};
+const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function readableDay_(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso).slice(0, 10))) return 'unknown';
+  const bits = String(iso).slice(0, 10).split('-');
+  return MONTH_ABBR[Number(bits[1]) - 1] + ' ' + Number(bits[2]);
+}
+function daysInCurrentStatus_(o, today) { return daysBetween_(String(o.status_since || '').slice(0,10), today); }
+function daysWaiting_(o, today) { return daysBetween_(String(o.waiting_since || o.status_since || '').slice(0,10), today); }
+function addHealthFlag_(flags, id, severity, reason) { flags.push({id:id, severity:severity, reason:reason}); }
+function chaseLimits_(o, cfg) {
+  const who = String(o.waiting_on || '').toLowerCase();
+  if (['vicky','drew','tim','arra'].indexOf(who) >= 0) {
+    return [configNumber_(cfg, 'chase_' + who + '_amber', 5), configNumber_(cfg, 'chase_' + who + '_red', 10)];
+  }
+  if (who !== 'customer') return null;
+  if (o.status === 'inquiry') return [configNumber_(cfg,'chase_customer_inquiry_amber',10),null];
+  if (o.status === 'quote sent') return [configNumber_(cfg,'chase_customer_quote_amber',7),configNumber_(cfg,'chase_customer_quote_red',13)];
+  if (['sample invoiced','awaiting deposit','final payment'].indexOf(o.status) >= 0) {
+    return [configNumber_(cfg,'chase_customer_payment_amber',5),configNumber_(cfg,'chase_customer_payment_red',10)];
+  }
+  return [configNumber_(cfg,'chase_customer_other_amber',7),configNumber_(cfg,'chase_customer_other_red',14)];
+}
+function scoreOrder_(input, cfg, today) {
+  const o = Object.assign({}, input);
+  const flags = [];
+  const dueDelta = daysBetween_(today, o.due_date);
+  const inStatus = daysInCurrentStatus_(o, today);
+  const waitingDays = daysWaiting_(o, today);
+  o.stage = getStage_(o.status);
+  o.days_in_status = inStatus;
+  o.days_waiting = waitingDays;
+  o.due_in_days = dueDelta;
+  o.is_parked = o.status === 'paused';
+  o.is_terminal = isTerminal_(o.status);
+  const estimated = o.status_since_source === 'estimate' ? ' (estimated)' : '';
+
+  if (o.is_terminal) {
+    o.health = 'closed'; o.flags = flags; o.flags_json = '[]'; return o;
+  }
+  if (o.status === 'paused') {
+    if (dueDelta !== null && dueDelta < 0) {
+      addHealthFlag_(flags,'H10','amber','Paused, review date ' + readableDay_(o.due_date) + ' passed ' + (-dueDelta) + ' days ago');
+    }
+    o.health = flags.length ? 'amber' : 'parked'; o.flags = flags;
+    o.flags_json = JSON.stringify(flags); return o;
+  }
+
+  // H1: past due, including orders whose last update was very recent.
+  if (dueDelta !== null && dueDelta < 0) addHealthFlag_(flags,'H1','red','Due ' + readableDay_(o.due_date) + ', ' + (-dueDelta) + ' days past');
+  // H2: your move and due in the next 2 days (including today).
+  if (dueDelta !== null && dueDelta >= 0 && dueDelta <= configNumber_(cfg,'due_soon_days',2) &&
+      (!o.waiting_on || o.waiting_on === 'Nobody')) {
+    addHealthFlag_(flags,'H2','amber','Due in ' + dueDelta + ' days, your move');
+  }
+  // H3: missing due date is always visible on active orders.
+  if (!o.due_date) addHealthFlag_(flags,'H3','amber','No due date set');
+  // H4: user must act or move the field to the right person.
+  if (o.waiting_on === 'Nobody' && waitingDays !== null) {
+    const amberDays = configNumber_(cfg,'my_move_amber_days',3);
+    const redDays = configNumber_(cfg,'my_move_red_days',7);
+    if (waitingDays >= redDays) addHealthFlag_(flags,'H4','red','Your move for ' + waitingDays + ' days' + estimated);
+    else if (waitingDays >= amberDays) addHealthFlag_(flags,'H4','amber','Your move for ' + waitingDays + ' days' + estimated);
+  }
+  // H5: follow-up cadence varies by person and stage.
+  const limits = chaseLimits_(o,cfg);
+  if (limits && waitingDays !== null) {
+    const label = 'Waiting on ' + o.waiting_on + ' ' + waitingDays + ' days' + estimated;
+    if (limits[1] !== null && waitingDays >= limits[1]) addHealthFlag_(flags,'H5','red',label);
+    else if (waitingDays >= limits[0]) addHealthFlag_(flags,'H5','amber',label);
+  }
+  // H6: unknown owner cannot disappear into a green list.
+  if (!o.waiting_on) addHealthFlag_(flags,'H6','amber','Set Waiting On');
+  if (String(o.waiting_on || '').indexOf('Unknown option:') === 0) {
+    addHealthFlag_(flags,'H6','amber','Waiting On dropdown option could not be resolved');
+  }
+  // H7: the UI deliberately says "marked", not "unpaid".
+  const pay = String(o.payment_status || '');
+  if (['pre-production confirm','in production'].indexOf(o.status) >= 0 && (!pay || pay === 'Balance Due')) {
+    addHealthFlag_(flags,'H7','red','Production without deposit marked');
+  }
+  if (['in shipping','delivered'].indexOf(o.status) >= 0 &&
+      ['Paid in Full','No Payment Needed','Multiple Order'].indexOf(pay) < 0) {
+    addHealthFlag_(flags,'H7','red','Shipped without balance marked paid (check for Drew exception)');
+  }
+  if (o.status === 'awaiting deposit' && pay === 'Deposit Paid') {
+    addHealthFlag_(flags,'H7','amber','Deposit marked paid, status not moved');
+  }
+  if (o.status === 'final payment' && pay === 'Paid in Full') {
+    addHealthFlag_(flags,'H7','amber','Paid in full, status not moved');
+  }
+  // H8: delivery alone is not a fully reconciled closeout.
+  if (o.status === 'delivered' && inStatus !== null && inStatus >= configNumber_(cfg,'closeout_days',7)) {
+    addHealthFlag_(flags,'H8','amber','Delivered ' + inStatus + ' days ago' + estimated + ', close out');
+  }
+  // H9: past production ETA only applies during pre-production and production.
+  const etaDelta = daysBetween_(today,o.production_eta);
+  if (['pre-production confirm','in production'].indexOf(o.status) >= 0 && etaDelta !== null && etaDelta < 0) {
+    addHealthFlag_(flags,'H9','red','Production ETA ' + readableDay_(o.production_eta) + ' passed ' + (-etaDelta) + ' days ago');
+  }
+  // H11: recommend a decision. Never auto-mark abandoned.
+  if (o.status === 'quote sent' && o.waiting_on === 'Customer' &&
+      inStatus !== null && inStatus >= configNumber_(cfg,'abandon_days',33)) {
+    addHealthFlag_(flags,'H11','amber','No reply ' + inStatus + ' days' + estimated + ', consider abandoning');
+  }
+  // H12: never silently map an unknown status into the standard pipeline.
+  if (o.stage === 'Unknown') addHealthFlag_(flags,'H12','red','Unknown status "' + o.status + '", update code mapping');
+
+  o.health = flags.some(function (f) { return f.severity === 'red'; }) ? 'red' :
+    (flags.some(function (f) { return f.severity === 'amber'; }) ? 'amber' : 'green');
+  o.flags = flags;
+  o.flags_json = JSON.stringify(flags);
+  return o;
+}
+function prioritySort_(a,b) {
+  return (HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health]) ||
+    ((a.due_date || '9999-12-31').localeCompare(b.due_date || '9999-12-31')) ||
+    String(a.name).localeCompare(String(b.name));
+}
+
+function buildOutcomes_(orders, changeRows, today, windowDays) {
+  const cutoff = windowDays ? dayISO_(new Date(Date.now() - windowDays * 86400000)) : '';
+  const opened = orders.filter(function (o) {
+    return Boolean(o.date_created && (!cutoff || String(o.date_created).slice(0,10) >= cutoff));
+  });
+  const touchedAdvanced = {};
+  changeRows.filter(function (change) { return change.field === 'status'; }).forEach(function (change) {
+    const stage = getStage_(change.new_value);
+    if (STAGE_ORDER.indexOf(stage) >= STAGE_ORDER.indexOf('Sample')) touchedAdvanced[change.task_id] = true;
+  });
+  const reached = opened.filter(function (o) {
+    const stageIndex = STAGE_ORDER.indexOf(o.stage);
+    return stageIndex >= STAGE_ORDER.indexOf('Sample') || o.status === 'complete' || touchedAdvanced[o.task_id];
+  });
+  const finishes = orders.filter(function (o) {
+    const finishedDate = String(o.date_closed || o.date_updated || '').slice(0,10);
+    return isTerminal_(o.status) && (!cutoff || finishedDate >= cutoff);
+  });
+  return {
+    period:windowDays || 'all',opened:opened.length,reached_sample:reached.length,
+    conversion_pct:opened.length ? Math.round(1000 * reached.length / opened.length) / 10 : null,
+    delivered_or_complete:orders.filter(function (o) {
+      const date = String(o.date_closed || o.date_updated || '').slice(0,10);
+      return ['delivered','complete'].indexOf(o.status) >= 0 && (!cutoff || date >= cutoff);
+    }).length,
+    abandoned:finishes.filter(function (o) {return o.status === 'abandoned';}).length,
+    cancelled:finishes.filter(function (o) {return o.status === 'cancelled';}).length,
+    complete:finishes.filter(function (o) {return o.status === 'complete';}).length
+  };
+}
+function median_(numbers) {
+  if (!numbers.length) return null;
+  const sorted = numbers.slice().sort(function(a,b){return a-b;});
+  const mid = Math.floor(sorted.length/2);
+  return sorted.length%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2;
+}
+function buildStageTimes_(orders, changes) {
+  const finished = {};
+  orders.filter(function (o) { return isTerminal_(o.status); }).forEach(function (o) { finished[o.task_id]=true; });
+  const grouped = {};
+  changes.forEach(function (c) {
+    if (c.field !== 'status' || c.old_value === '(baseline)' || !finished[c.task_id]) return;
+    (grouped[c.task_id] = grouped[c.task_id] || []).push(c);
+  });
+  const durations = {};
+  Object.keys(grouped).forEach(function (taskId) {
+    const arr = grouped[taskId].sort(function (a,b) { return a.detected_at.localeCompare(b.detected_at); });
+    for (let i=0; i<arr.length-1; i++) {
+      const prev=arr[i], next=arr[i+1], stage=getStage_(prev.new_value);
+      if (STAGE_ORDER.indexOf(stage) < 0) continue;
+      const days = daysBetween_(prev.detected_at.slice(0,10),next.detected_at.slice(0,10));
+      if (days !== null && days >= 0) (durations[stage] = durations[stage] || []).push(days);
+    }
+  });
+  return STAGE_ORDER.map(function(stage) {
+    const vals = durations[stage] || [];
+    return {stage:stage,samples:vals.length,median_days:median_(vals),slowest_days:vals.length ? Math.max.apply(null,vals) : null};
+  });
+}
+function buildHistory_(orders, changes) {
+  const today = manilaToday_(new Date());
+  return {
+    outcomes:{'30':buildOutcomes_(orders,changes,today,30),'90':buildOutcomes_(orders,changes,today,90),'all':buildOutcomes_(orders,changes,today,null)},
+    stage_times:buildStageTimes_(orders,changes),
+    finished:orders.filter(function (o) { return isTerminal_(o.status); }).map(function (o) {
+      const closed = o.date_closed || '';
+      const duration = closed && o.date_created ? daysBetween_(o.date_created.slice(0,10),closed.slice(0,10)) : null;
+      return { task_id:o.task_id,name:o.name,url:o.url,company:o.company,customer_name:o.customer_name,
+        status:o.status,created:o.date_created,closed:closed,total_days:duration};
+    }).sort(function (a,b) {return String(b.closed).localeCompare(String(a.closed));})
+  };
+}
+
+function rowToBoard_(row, today) {
+  let flags = Array.isArray(row.flags) ? row.flags : [];
+  if (!flags.length && row.flags_json) {
+    try { flags = JSON.parse(row.flags_json); }
+    catch (e) { flags = [{id:'DATA',severity:'amber',reason:'Health flags could not be read'}]; }
+  }
+  return {
+    ...row,
+    flags,
+    is_parked:row.status === 'paused', is_terminal:isTerminal_(row.status),
+    days_waiting:daysWaiting_(row,today),
+    days_in_status:daysInCurrentStatus_(row,today)
+  };
+}
+function assembleBoard_(orders, changes, syncRows, cfg, stamp) {
+  const now = new Date(stamp);
+  const today = manilaToday_(now);
+  const rows = orders.map(o => rowToBoard_(o,today));
+  const latest = syncRows.length ? syncRows[syncRows.length-1] : null;
+  const lastOk = syncRows.slice().reverse().find(e => e.result === 'ok');
+  const lastSync = lastOk ? lastOk.started_at : (rows[0] ? rows[0].synced_at : '');
+  const staleHrs = configNumber_(cfg,'stale_sync_hours',2);
+  const syncAgeHours = lastSync ? (now.getTime()-new Date(lastSync).getTime())/3600000 : null;
+  const active = rows.filter(o=>!o.is_terminal && !o.is_parked);
+  const parked = rows.filter(o=>o.is_parked);
+  const counts = {
+    red:active.filter(o=>o.health==='red').length,
+    amber:active.filter(o=>o.health==='amber').length + parked.filter(o=>o.health==='amber').length,
+    green:active.filter(o=>o.health==='green').length,
+    parked:parked.length,parked_overdue:parked.filter(o=>o.health==='amber').length,active:active.length
+  };
+  const pipeline = STAGE_ORDER.map(stage=>{
+    const group=active.filter(o=>o.stage===stage);
+    return {stage,total:group.length,red:group.filter(o=>o.health==='red').length,
+      amber:group.filter(o=>o.health==='amber').length};
+  });
+  const myMove = active.filter(o=>!o.waiting_on || o.waiting_on==='Nobody' ||
+    o.flags.some(f=>['H6','H7','H8'].includes(f.id))).sort(prioritySort_);
+  const chase=['Vicky','Drew','Customer','Tim','Arra'].map(name=>({
+    name,orders:active.filter(o=>o.waiting_on===name)
+      .sort((a,b)=>(b.days_waiting||0)-(a.days_waiting||0)||prioritySort_(a,b))
+  })).filter(group=>group.orders.length);
+  return {
+    meta:{ title:'Custom Orders Health Board',timezone:BOARD_TZ,last_sync:lastSync,
+      latest_attempt:latest?latest.started_at:'',latest_result:latest?latest.result:'not configured',
+      latest_error:latest&&latest.result==='error'?latest.error_text:'',
+      stale:syncAgeHours===null||syncAgeHours>staleHrs,stale_hours:staleHrs,
+      source:'ClickUp, New Custom Orders',data_is_live:Boolean(lastSync) },
+    counts,pipeline,my_move:myMove,chase,orders:active.sort(prioritySort_),
+    parked:parked.sort(prioritySort_),history:buildHistory_(rows,changes)
+  };
+}
+function makeChanges_(oldRows,newRows,stamp) {
+  const prev = Object.fromEntries(oldRows.map(r=>[r.task_id,r]));
+  const changed=[];
+  for(const next of newRows){
+    const older=prev[next.task_id];
+    for(const field of ['status','waiting_on','payment_status','due_date']) {
+      const from=older ? String(older[field]||'') : '(baseline)';
+      const to=String(next[field]||'');
+      if(!older || from!==to) changed.push({detected_at:stamp,task_id:next.task_id,
+        field,old_value:from,new_value:to});
+    }
+  }
+  return changed;
+}
+const CONFIG = Object.fromEntries(CONFIG_DEFAULTS.map(([key, value])=>[key,value]));
+module.exports={ BOARD_LIST_ID,BOARD_FIELD_IDS, CONFIG, configNumber_, dayISO_,
+  dateTimeISO_, manilaToday_, daysBetween_, getStage_, scoreOrder_,prioritySort_,
+  normalizeTask_, makeChanges_, assembleBoard_,buildHistory_};
