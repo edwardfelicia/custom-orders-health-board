@@ -38,8 +38,9 @@
     if(!prefs)return;
     if(typeof prefs.theme==='string'&&window.NFTheme?.setFromCloud)
       window.NFTheme.setFromCloud(prefs.theme);
-    if(prefs.workspace&&['overview','guild','custom','roadmap','improvements','adhoc'].includes(prefs.workspace)&&
-      state.workspace!==prefs.workspace)selectWorkspace(prefs.workspace,false);
+    // Workspace navigation is intentionally per-device. Cloud preferences are
+    // shared with a phone, and must never navigate that device remotely.
+    // Legacy cloud 'workspace' is ignored; localStorage remembers each device.
     const filters={
       'focus-queue-filter':prefs.focusQueue,
       'focus-health-filter':prefs.focusHealth,
@@ -1359,8 +1360,8 @@
       if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
     if(save!==false){
+      // Keep the user's current workspace local to this browser/device only.
       try{window.localStorage?.setItem('nf-dashboard-workspace-v2',workspace)}catch(e){}
-      if(personalReady)saveCloudPrefs({workspace});
     }
     updateCounterShortcuts();
   }
