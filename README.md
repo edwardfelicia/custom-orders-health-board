@@ -78,6 +78,20 @@ Set an optional **Next review** date on a task in Overview. Dates saved here are
 
 Scheduled review dates move items out of the immediate My next move list until due, but red/amber health counters remain unchanged. Reviewed temporarily hides a task from Today until the next successful sync, but it never changes task health. Scheduled comments and Gmail messages are not treated as sent.
 
+## Appearance and workstream priority
+
+Choose **System**, **Light**, or **Dark** using the **Theme** selector in the header. System follows the device appearance and updates when the device preference changes. Light and Dark override it. The choice persists **in this browser** only; no login, ClickUp task, or workstream data is changed.
+
+Workstream handling priority (highest first):
+
+1. **The Guild**
+2. **Custom Orders**
+3. **Product Roadmap** (reserved for later, **not connected**, excluded from all task counts)
+4. **Improvement Initiatives**
+5. **Ad Hoc Tasks**
+
+The top navigation, Overview priority signals, one-at-a-time Focus queue, and the cross-workstream action queues follow this order. **Within each workstream**, red is shown before amber and earlier ClickUp due/review dates are displayed first. This means a Guild amber warning can appear before a Custom Orders red warning in the combined queue; use the **Red only** filter to inspect red items across all workstreams. Health scoring itself remains unchanged.
+
 ## Daily workflow: one alert at a time
 
 1. Open Overview. The red/amber numbers show **actual health flags** across four synchronized sources, not your personal to-do count.
