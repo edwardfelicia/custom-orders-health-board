@@ -288,3 +288,12 @@ Gmail nor ClickUp are modified, and the CSV is never committed to GitHub.
 One-time discovery scans done through ChatGPT's authorized Gmail and ClickUp
 connectors are separate from the browser's Gmail OAuth metadata permission.
 The dashboard itself still does not scan all mailbox messages automatically.
+
+## Device-local workspace navigation
+
+The currently selected Overview, Guild, Custom Orders, Product Roadmap,
+Improvement Initiatives or Ad Hoc workspace is remembered in each device's
+browser storage. Navigating on desktop no longer writes the `workspace` field
+into shared Firestore preferences, and legacy cloud workspace values are ignored.
+This does **not** change synchronization of explicit task annotations,
+reviewed flags, theme preferences, owner assignments or focus session state.
