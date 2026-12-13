@@ -190,128 +190,189 @@ function daysInCurrentStatus_(o, today) { return daysBetween_(String(o.status_si
 function daysWaiting_(o, today) { return daysBetween_(String(o.waiting_since || o.status_since || '').slice(0,10), today); }
 function addHealthFlag_(flags, id, severity, reason) { flags.push({id:id, severity:severity, reason:reason}); }
 function chaseLimits_(o, cfg) {
-  const who = String(o.waiting_on || '').toLowerCase();
-  if (['vicky','drew','tim','arra'].indexOf(who) >= 0) {
-    return [configNumber_(cfg, 'chase_' + who + '_amber', 5), configNumber_(cfg, 'chase_' + who + '_red', 10)];
+  const who=String(o.waiting_on || '').toLowerCase();
+  if (['vicky','drew','tim','arra'].includes(who)) {
+    return [configNumber_(cfg,'chase_'+who+'_amber',5),
+      configNumber_(cfg,'chase_'+who+'_red',10)];
   }
-  if (who !== 'customer') return null;
-  if (o.status === 'inquiry') return [configNumber_(cfg,'chase_customer_inquiry_amber',10),null];
-  if (o.status === 'quote sent') return [configNumber_(cfg,'chase_customer_quote_amber',7),configNumber_(cfg,'chase_customer_quote_red',13)];
-  if (['sample invoiced','awaiting deposit','final payment'].indexOf(o.status) >= 0) {
-    return [configNumber_(cfg,'chase_customer_payment_amber',5),configNumber_(cfg,'chase_customer_payment_red',10)];
+  if (who!=='customer') return null;
+  // Inquiry is a legitimate resting stage while a client decides (R64).
+  // A missing or past due review date is handled by H1/H3 instead.
+  if (o.status==='inquiry') return null;
+  if (o.status==='quote sent') return [
+    configNumber_(cfg,'chase_customer_quote_amber',7),
+    configNumber_(cfg,'chase_customer_quote_red',13)
+  ];
+  if (['sample invoiced','awaiting deposit','final payment'].includes(o.status)) {
+    return [configNumber_(cfg,'chase_customer_payment_amber',5),
+      configNumber_(cfg,'chase_customer_payment_red',10)];
   }
-  return [configNumber_(cfg,'chase_customer_other_amber',7),configNumber_(cfg,'chase_customer_other_red',14)];
+  // New Sample may be awaiting physical approval, not an unpaid invoice.
+  return [configNumber_(cfg,'chase_customer_other_amber',7),
+    configNumber_(cfg,'chase_customer_other_red',14)];
 }
 function scoreOrder_(input, cfg, today) {
-  const o = Object.assign({}, input);
-  const flags = [];
-  const dueDelta = daysBetween_(today, o.due_date);
-  const inStatus = daysInCurrentStatus_(o, today);
-  const waitingDays = daysWaiting_(o, today);
-  o.stage = getStage_(o.status);
-  o.days_in_status = inStatus;
-  o.days_waiting = waitingDays;
-  o.due_in_days = dueDelta;
-  o.is_parked = o.status === 'paused';
-  o.is_terminal = isTerminal_(o.status);
-  const estimated = o.status_since_source === 'estimate' ? ' (estimated)' : '';
+  const o=Object.assign({},input);
+  const flags=[];
+  const dueDelta=daysBetween_(today,o.due_date);
+  const inStatus=daysInCurrentStatus_(o,today);
+  const waitingDays=daysWaiting_(o,today);
+  const deliveryDays=daysBetween_(o.delivered_on,today);
+  o.stage=getStage_(o.status);
+  o.days_in_status=inStatus;
+  o.days_waiting=waitingDays;
+  o.days_since_delivery=deliveryDays;
+  o.due_in_days=dueDelta;
+  o.is_parked=o.status==='paused';
+  o.is_terminal=isTerminal_(o.status);
+  const estimated=o.status_since_source==='estimate'?' (estimated)':'';
+  const pay=String(o.payment_status||'').trim();
+  const settled=['Paid in Full','No Payment Needed'].includes(pay);
+  const productionAuthorized=settled||pay==='Deposit Paid';
 
-  if (o.is_terminal) {
-    o.health = 'closed'; o.flags = flags; o.flags_json = '[]'; return o;
-  }
-  if (o.status === 'paused') {
-    if (dueDelta !== null && dueDelta < 0) {
-      addHealthFlag_(flags,'H10','amber','Paused, review date ' + readableDay_(o.due_date) + ' passed ' + (-dueDelta) + ' days ago');
-    }
-    o.health = flags.length ? 'amber' : 'parked'; o.flags = flags;
-    o.flags_json = JSON.stringify(flags); return o;
-  }
-
-  // Delivered is a closeout queue, not an overdue shipment.
-  // The original due date no longer measures fulfillment once delivery happened.
-  if (o.status === 'delivered') {
-    const pay = String(o.payment_status || '').trim();
-    const settled = ['Paid in Full', 'No Payment Needed', 'Multiple Order'].includes(pay);
-    if (!settled && pay) {
-      addHealthFlag_(flags, 'H7', 'red', 'Delivered, final payment is marked "' + pay + '". Verify reconciliation or Drew exception');
-    } else if (!settled) {
-      addHealthFlag_(flags, 'H7', 'amber', 'Delivered, final payment status is not marked. Verify before closing');
-    }
-    if (inStatus !== null && inStatus >= configNumber_(cfg, 'closeout_days', 7)) {
-      addHealthFlag_(flags, 'H8', 'amber', 'Delivered ' + inStatus + ' days ago' + estimated + ', reconcile and mark Complete');
-    }
-    o.health = flags.some(f => f.severity === 'red') ? 'red' :
-      (flags.length ? 'amber' : 'green');
-    o.flags = flags;
-    o.flags_json = JSON.stringify(flags);
+  function finish() {
+    o.health=flags.some(f=>f.severity==='red')?'red':(flags.length?'amber':'green');
+    o.flags=flags;
+    o.flags_json=JSON.stringify(flags);
     return o;
   }
+  function checkShipmentPayment() {
+    // Multiple Order and blanks cannot establish payment, while No Payment
+    // Needed is an explicitly recorded trade/credit/no-bill path (R99).
+    if (settled) return;
+    if (!pay || pay==='Multiple Order') {
+      addHealthFlag_(flags,'H7','amber',
+        'Shipment payment/exception unverified (Payment Status: '+(pay||'not set')+'). Check records');
+    } else {
+      addHealthFlag_(flags,'H7','red',
+        'Shipment stage with Payment Status "'+pay+'". Verify final balance or Drew-approved exception');
+    }
+  }
 
-  // H1: past due, including orders whose last update was very recent.
-  if (dueDelta !== null && dueDelta < 0) addHealthFlag_(flags,'H1','red','Due ' + readableDay_(o.due_date) + ', ' + (-dueDelta) + ' days past');
-  // H2: your move and due in the next 2 days (including today).
-  if (dueDelta !== null && dueDelta >= 0 && dueDelta <= configNumber_(cfg,'due_soon_days',2) &&
-      (!o.waiting_on || o.waiting_on === 'Nobody')) {
-    addHealthFlag_(flags,'H2','amber','Due in ' + dueDelta + ' days, your move');
+  if (o.is_terminal) {
+    o.health='closed';o.flags=flags;o.flags_json='[]';return o;
   }
-  // H3: missing due date is always visible on active orders.
-  if (!o.due_date) addHealthFlag_(flags,'H3','amber','No due date set');
-  // H4: user must act or move the field to the right person.
-  if (o.waiting_on === 'Nobody' && waitingDays !== null) {
-    const amberDays = configNumber_(cfg,'my_move_amber_days',3);
-    const redDays = configNumber_(cfg,'my_move_red_days',7);
-    if (waitingDays >= redDays) addHealthFlag_(flags,'H4','red','Your move for ' + waitingDays + ' days' + estimated);
-    else if (waitingDays >= amberDays) addHealthFlag_(flags,'H4','amber','Your move for ' + waitingDays + ' days' + estimated);
+  if (o.is_parked) {
+    if (dueDelta!==null&&dueDelta<0) {
+      addHealthFlag_(flags,'H10','amber','Paused review date '+readableDay_(o.due_date)+
+        ' passed '+(-dueDelta)+' days ago');
+    }
+    o.health=flags.length?'amber':'parked';o.flags=flags;o.flags_json=JSON.stringify(flags);return o;
   }
-  // H5: follow-up cadence varies by person and stage.
-  const limits = chaseLimits_(o,cfg);
-  if (limits && waitingDays !== null) {
-    const label = 'Waiting on ' + o.waiting_on + ' ' + waitingDays + ' days' + estimated;
-    if (limits[1] !== null && waitingDays >= limits[1]) addHealthFlag_(flags,'H5','red',label);
-    else if (waitingDays >= limits[0]) addHealthFlag_(flags,'H5','amber',label);
+  if (o.status==='delivered') {
+    // The shipment due date is no longer a delivery-delay check.
+    // The 30-day watch can only start from an explicit Delivered On date (R100).
+    checkShipmentPayment();
+    if (o.delivered_on_field_exists===false) {
+      addHealthFlag_(flags,'H8','amber',
+        'Delivered On field not configured in ClickUp; receipt date and 30-day watch unverified');
+    } else if (!o.delivered_on) {
+      addHealthFlag_(flags,'H8','amber',
+        'Delivered On not recorded. Verify client receipt before starting the 30-day watch');
+    } else if (deliveryDays!==null && deliveryDays<0) {
+      addHealthFlag_(flags,'H8','amber',
+        'Delivered On '+readableDay_(o.delivered_on)+' is in the future. Verify receipt date');
+    } else if (deliveryDays!==null &&
+      deliveryDays>=configNumber_(cfg,'closeout_days',30)) {
+      addHealthFlag_(flags,'H8','amber',
+        '30-day watch since Delivered On has elapsed ('+deliveryDays+
+        ' days). Confirm no open Issue, all shipments, payment and assigned actions before Complete');
+    }
+    // Within 30 days Delivered can be green while still in its watch period.
+    return finish();
   }
-  // H6: unknown owner cannot disappear into a green list.
-  if (!o.waiting_on) addHealthFlag_(flags,'H6','amber','Set Waiting On');
-  if (String(o.waiting_on || '').indexOf('Unknown option:') === 0) {
+
+  // H1/H2/H3: the ClickUp due date is a next milestone / follow-up,
+  // not proof the factory missed a customer delivery promise (R66).
+  if (dueDelta!==null && dueDelta<0) {
+    addHealthFlag_(flags,'H1','red','ClickUp due/review date '+
+      readableDay_(o.due_date)+' passed '+(-dueDelta)+' days ago');
+  }
+  if (dueDelta!==null && dueDelta>=0 &&
+    dueDelta<=configNumber_(cfg,'due_soon_days',2) &&
+    (!o.waiting_on || o.waiting_on==='Nobody')) {
+    addHealthFlag_(flags,'H2','amber','Review due in '+dueDelta+' days, your move');
+  }
+  if (!o.due_date) addHealthFlag_(flags,'H3','amber','No next review or milestone due date recorded');
+
+  if (o.waiting_on==='Nobody' && waitingDays!==null) {
+    const amberDays=configNumber_(cfg,'my_move_amber_days',3);
+    const redDays=configNumber_(cfg,'my_move_red_days',7);
+    if (waitingDays>=redDays) addHealthFlag_(flags,'H4','red',
+      'Your move for '+waitingDays+' days'+estimated);
+    else if (waitingDays>=amberDays) addHealthFlag_(flags,'H4','amber',
+      'Your move for '+waitingDays+' days'+estimated);
+  }
+  // ClickUp field-change ages are estimates, not email or factory evidence.
+  const limits=chaseLimits_(o,cfg);
+  if (limits && waitingDays!==null) {
+    const label='Waiting on '+o.waiting_on+' '+waitingDays+' days'+estimated+
+      ' (ClickUp estimate; verify actual milestone)';
+    if (limits[1]!==null && waitingDays>=limits[1]) {
+      addHealthFlag_(flags,'H5','red',label);
+    } else if (waitingDays>=limits[0]) {
+      addHealthFlag_(flags,'H5','amber',label);
+    }
+  }
+  if (!o.waiting_on) addHealthFlag_(flags,'H6','amber','Set Waiting On to the actual next owner');
+  if (String(o.waiting_on||'').startsWith('Unknown option:')) {
     addHealthFlag_(flags,'H6','amber','Waiting On dropdown option could not be resolved');
   }
-  // H7: the UI deliberately says "marked", not "unpaid".
-  const pay = String(o.payment_status || '');
-  if (['pre-production confirm','in production'].indexOf(o.status) >= 0 && (!pay || pay === 'Balance Due')) {
-    addHealthFlag_(flags,'H7','red','Production without deposit marked');
-  }
-  if (['in shipping','delivered'].indexOf(o.status) >= 0 &&
-      ['Paid in Full','No Payment Needed','Multiple Order'].indexOf(pay) < 0) {
-    addHealthFlag_(flags,'H7','red','Shipped without balance marked paid (check for Drew exception)');
-  }
-  if (o.status === 'awaiting deposit' && pay === 'Deposit Paid') {
-    addHealthFlag_(flags,'H7','amber','Deposit marked paid, status not moved');
-  }
-  if (o.status === 'final payment' && pay === 'Paid in Full') {
-    addHealthFlag_(flags,'H7','amber','Paid in full, status not moved');
-  }
-  // H8: delivery alone is not a fully reconciled closeout.
-  if (o.status === 'delivered' && inStatus !== null && inStatus >= configNumber_(cfg,'closeout_days',7)) {
-    addHealthFlag_(flags,'H8','amber','Delivered ' + inStatus + ' days ago' + estimated + ', close out');
-  }
-  // H9: past production ETA only applies during pre-production and production.
-  const etaDelta = daysBetween_(today,o.production_eta);
-  if (['pre-production confirm','in production'].indexOf(o.status) >= 0 && etaDelta !== null && etaDelta < 0) {
-    addHealthFlag_(flags,'H9','red','Production ETA ' + readableDay_(o.production_eta) + ' passed ' + (-etaDelta) + ' days ago');
-  }
-  // H11: recommend a decision. Never auto-mark abandoned.
-  if (o.status === 'quote sent' && o.waiting_on === 'Customer' &&
-      inStatus !== null && inStatus >= configNumber_(cfg,'abandon_days',33)) {
-    addHealthFlag_(flags,'H11','amber','No reply ' + inStatus + ' days' + estimated + ', consider abandoning');
-  }
-  // H12: never silently map an unknown status into the standard pipeline.
-  if (o.stage === 'Unknown') addHealthFlag_(flags,'H12','red','Unknown status "' + o.status + '", update code mapping');
 
-  o.health = flags.some(function (f) { return f.severity === 'red'; }) ? 'red' :
-    (flags.some(function (f) { return f.severity === 'amber'; }) ? 'amber' : 'green');
-  o.flags = flags;
-  o.flags_json = JSON.stringify(flags);
-  return o;
+  if (o.stage==='Production') {
+    if (!productionAuthorized) {
+      const missingOrSample=!pay||pay==='Sample Paid';
+      addHealthFlag_(flags,'H7',missingOrSample?'red':'amber',
+        'Production payment/exception gate not verified (Payment Status: '+
+        (pay||'not set')+'). Check deposit and Drew rulings; do not assume unpaid');
+    }
+  }
+  if (o.status==='in shipping') checkShipmentPayment();
+  if (o.status==='awaiting deposit' &&
+    ['Deposit Paid','Paid in Full','No Payment Needed'].includes(pay)) {
+    addHealthFlag_(flags,'H7','amber',
+      'Payment gate marked satisfied while still Awaiting deposit; verify current stage before moving');
+  }
+  if (o.status==='final payment'&&settled) {
+    addHealthFlag_(flags,'H7','amber',
+      'Payment marked settled; verify separate shipping authorization and next stage');
+  }
+
+  // H9 is only tested when an ETA was explicitly recorded. A blank ETA is
+  // correct until Vicky confirms the start, even in Production (R99).
+  const etaDelta=daysBetween_(today,o.production_eta);
+  if (o.stage==='Production' && etaDelta!==null && etaDelta<0) {
+    addHealthFlag_(flags,'H9','red','Recorded production ETA '+
+      readableDay_(o.production_eta)+' passed '+(-etaDelta)+
+      ' days ago. Verify the supplier milestone and updated ETA');
+  }
+
+  // R66 depends on the client's last reply, NF's last actual outbound email
+  // and *no payment*. The board has none of that email/payment history.
+  // This is a possible check only, never a finding of abandonment.
+  if (o.status==='quote sent' && o.waiting_on==='Customer' &&
+    !pay && waitingDays!==null &&
+    waitingDays>=configNumber_(cfg,'abandon_days',30)) {
+    addHealthFlag_(flags,'H11','amber',
+      'Possible 30-day follow-up review ('+waitingDays+
+      ' days in ClickUp'+estimated+'). Verify last NF email, client replies and zero payments before proposing Abandoned');
+  }
+
+  if (o.status==='issue') {
+    addHealthFlag_(flags,'H13','red',
+      'Issue stage is open'+(o.issue_type?' ('+o.issue_type+')':'')+
+      '. Confirm scope, owner and Drew-approved remedy; do not mark Complete');
+    if (o.issue_type_field_exists===false) {
+      addHealthFlag_(flags,'H14','amber','Issue Type field not configured in ClickUp');
+    } else if (!o.issue_type) {
+      addHealthFlag_(flags,'H14','amber','Issue Type not recorded');
+    }
+  }
+  if (o.stage==='Unknown') {
+    addHealthFlag_(flags,'H12','red','Unrecognized ClickUp status "'+
+      o.status+'". Check stage mapping; do not silently place into pipeline');
+  }
+  return finish();
 }
 function prioritySort_(a,b) {
   return (HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health]) ||
