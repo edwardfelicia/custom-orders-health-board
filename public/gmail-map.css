@@ -1,0 +1,39 @@
+/* Per-user Gmail thread map: metadata-only, no inbox body or automatic sends. */
+.gmail-section{border:1px solid var(--line);background:var(--white);border-radius:15px;padding:20px}
+.gmail-section>.section-heading{margin-bottom:10px}
+.gmail-section .hint{margin:8px 0 15px}
+.gmail-status{padding:9px 12px;border-radius:9px;background:var(--blue-soft);border:1px solid var(--line);color:var(--ink);font-size:11px;line-height:1.5;margin-bottom:14px}
+.gmail-status[data-status=error]{border-color:var(--red);color:var(--red)}
+.gmail-status[data-status=ok]{border-color:var(--green);color:var(--ink)}
+.gmail-connect-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}
+.gmail-connect-row .button{font-size:11px;padding:9px 12px;white-space:normal}
+.gmail-connect-hint{font-size:10px;color:var(--muted);flex:1 1 240px}
+.gmail-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gmail-form-grid label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-weight:720;font-size:11px}
+.gmail-form-grid input,.gmail-form-grid select,.gmail-toolbar input,.gmail-toolbar select,
+.gmail-card-actions select{min-width:0;width:100%;padding:9px 11px;border:1px solid var(--line);
+ background:var(--white);color:var(--ink);border-radius:8px;color-scheme:normal;font-size:12px}
+.gmail-form-grid .gmail-wide{grid-column:1/-1}
+.gmail-add{margin-top:12px}
+.gmail-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:24px 0 12px}
+.gmail-toolbar input{flex:2 1 190px}.gmail-toolbar select{flex:1 1 155px}
+.gmail-link-card{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;
+ padding:15px;margin:9px 0;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.gmail-link-card strong{font-size:12px}
+.gmail-link-card strong a{color:var(--blue);text-decoration:none}
+.gmail-link-card strong a:hover{text-decoration:underline}
+.gmail-card-sub{font-size:11px;color:var(--muted);line-height:1.5;margin-top:5px}
+.gmail-card-actions{display:flex;align-items:end;flex-wrap:wrap;gap:7px}
+.gmail-card-actions label{display:grid;gap:4px;color:var(--muted);font-size:10px;font-weight:700;min-width:145px}
+.gmail-card-actions .overview-open,.gmail-unlink{padding:8px 10px;font-size:11px}
+.gmail-unlink{border:1px solid var(--line);background:var(--white);color:var(--muted);border-radius:8px}
+.gmail-empty{padding:20px 12px;color:var(--muted);text-align:center;border:1px dashed var(--line);border-radius:9px}
+html[data-theme="dark"] :is(.gmail-form-grid input,.gmail-form-grid select,
+ .gmail-toolbar input,.gmail-toolbar select,.gmail-card-actions select){
+ background:#15253a;color:#eff5ff;border-color:#5c7895;color-scheme:dark}
+html[data-theme="dark"] .gmail-unlink{background:#2a3850;color:#e6efff;border-color:#6882a1}
+html[data-theme="dark"] .gmail-section .button{background:#2a4a6c;color:#f1f7ff;border-color:#7194ba}
+html[data-theme="dark"] .gmail-link-card strong a{color:#b9ddff}
+@media(max-width:680px){.gmail-section{padding:14px}.gmail-form-grid{grid-template-columns:1fr}
+ .gmail-form-grid .gmail-wide{grid-column:auto}.gmail-card-actions{width:100%}
+ .gmail-card-actions label{width:100%}}
