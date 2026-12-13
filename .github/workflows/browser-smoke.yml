@@ -1,0 +1,25 @@
+name: Live public browser QA (synthetic account)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - tests/browser-live-smoke.cjs
+      - .github/workflows/browser-smoke.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated browser QA dependency
+        run: npm install --no-save --no-audit --no-fund --no-package-lock playwright@1.57.0
+      - name: Install Chromium
+        run: npx playwright install chromium
+      - name: Test deployed public app with synthetic auth only
+        run: node tests/browser-live-smoke.cjs
