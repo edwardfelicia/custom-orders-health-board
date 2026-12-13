@@ -90,9 +90,13 @@ if (!configured) {
     });
     if(response.status===401){gmailAccessToken='';throw new Error('Gmail session expired. Reconnect to continue.');}
     if(response.status===404)throw new Error('This Gmail web link was not recognized as an API thread ID. Verify in Gmail or provide the API thread ID.');
-    if(!response.ok)throw new Error(response.status===403?
-      'Gmail metadata access was denied. Check company approval and Gmail API / OAuth setup.':
-      'Gmail metadata lookup failed (HTTP '+response.status+').');
+    if(!response.ok){
+      // The old generic 403 banner hid whether Gmail API was disabled, the
+      // granted token lacked the requested scope, or an admin blocked access.
+      // Expose only Google's standardized reason, never a raw error payload.
+      const apiError=await response.json().catch(()=>({}));
+      throw new Error(window.NFGmailCore.describeApiFailure(response.status,apiError));
+    }
     const raw=await response.json();
     return window.NFGmailCore.summarizeThread(raw,email);
   }

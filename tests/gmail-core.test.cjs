@@ -65,3 +65,31 @@ test('Safe CSV parser handles embedded commas and escaped quotes; refuses malfor
  assert.throws(()=>api.csvRows('"unterminated'));
  assert.throws(()=>api.csvRows('x'.repeat(65537)));
 });
+
+test('Gmail API diagnostics distinguish cloud API disabled and missing OAuth scopes',()=>{
+ const disabled={error:{status:'PERMISSION_DENIED',
+   message:'Gmail API has not been used in project 123 before or it is disabled',
+   details:[{reason:'SERVICE_DISABLED'}]}};
+ assert.match(api.describeApiFailure(403,disabled),/SERVICE_DISABLED.*not enabled/);
+ assert.match(api.describeApiFailure(403,disabled),/custom-orders-mgmt-dashboard/);
+ const scope={error:{errors:[{reason:'insufficientPermissions'}],
+   message:'Request had insufficient authentication scopes'}};
+ assert.match(api.describeApiFailure(403,scope),/metadata scope/);
+});
+test('Gmail API diagnostics identify admin-blocked access and never expose raw errors or secrets',()=>{
+ const policy={error:{status:'PERMISSION_DENIED',
+   message:'admin_policy_enforced token=SECRET_DO_NOT_LEAK',
+   errors:[{reason:'admin_policy_enforced'}]}};
+ const msg=api.describeApiFailure(403,policy);
+ assert.match(msg,/Workspace administrator/);
+ assert(!msg.includes('SECRET_DO_NOT_LEAK'));
+ const generic=api.describeApiFailure(403,{error:{status:'PERMISSION_DENIED',
+   message:'sensitive user address person@example.com'}});
+ assert.match(generic,/HTTP 403/);
+ assert(!generic.includes('person@example.com'));
+});
+test('Gmail API diagnostics produce explicit fallback for unclassified failures',()=>{
+ assert.match(api.describeApiFailure(403,{error:{status:'PERMISSION_DENIED'}}),/Google reason: PERMISSION_DENIED/);
+ assert.match(api.describeApiFailure(429,{error:{status:'RESOURCE_EXHAUSTED'}}),/HTTP 429/);
+ assert.match(api.describeApiFailure(500,null),/HTTP 500/);
+});
