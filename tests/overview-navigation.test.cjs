@@ -112,3 +112,26 @@ test('Manual and automatic refresh retain stale-warning state until a fresh snap
  ctx.syncBoard();await tick();
  assert.equal(notice,'');
 });
+
+test('Selecting a workstream stays on this device and remote cloud prefs cannot navigate it',()=>{
+ const local=fn('selectWorkspace'),remote=fn('applyCloudPrefs');
+ assert.match(local,/nf-dashboard-workspace-v2/);
+ assert.doesNotMatch(local,/saveCloudPrefs\(\{workspace\}\)/);
+ assert.doesNotMatch(remote,/selectWorkspace\(prefs\.workspace/);
+ const chosen=[],storage={setItem:(k,v)=>chosen.push([k,v])};
+ const tabs=['overview','guild','custom','roadmap','improvements','adhoc'];
+ const nodes=Object.fromEntries(tabs.map(x=>[x+'-workspace',{hidden:true}]));
+ const state={workspace:'overview'};
+ const doc={querySelectorAll:()=>tabs.map(x=>({
+   dataset:{workspace:x},classList:{toggle(){}},
+   setAttribute(){},removeAttribute(){}
+ }))};
+ const ctx={state,window:{localStorage:storage},document:doc,
+   byId:id=>nodes[id],updateCounterShortcuts(){}};
+ vm.createContext(ctx);
+ vm.runInContext(local,ctx);
+ vm.runInContext("selectWorkspace('guild')",ctx);
+ assert.equal(state.workspace,'guild');
+ assert.equal(nodes['guild-workspace'].hidden,false);
+ assert.deepEqual(chosen,[['nf-dashboard-workspace-v2','guild']]);
+});
