@@ -1,6 +1,63 @@
 (function () {
   'use strict';
   const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'guild'};
+  const reviews = window.NFReviewState;
+  let reviewStorage = null;
+  try { reviewStorage = window.localStorage; } catch (_) { /* In-memory reviews still work. */ }
+  let reviewed = reviews.load(reviewStorage);
+  function syncId() { return state.board && state.board.meta && state.board.meta.last_sync || ''; }
+  function isVisible(o, kind) {
+    return !reviews.isHidden(reviewed,kind||'custom',o.task_id,syncId());
+  }
+  function reviewControl(o, kind) {
+    if (o.health!=='red' && o.health!=='amber') return '';
+    const workspace=kind==='mold'?'mold':'custom';
+    return '<label class="review-control"><input type="checkbox" data-review-id="'+esc(o.task_id)+
+      '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until next sync"> Reviewed</label>'+
+      (reviews.isReturned(reviewed,workspace,o.task_id,syncId())?
+        '<span class="review-returned" title="This item was reviewed and still has alerts after the latest sync.">↻ Still needs attention</span>':'');
+  }
+  function refreshReviewBars() {
+    for (const kind of ['custom','mold']) {
+      const bar=byId(kind==='custom'?'custom-reviewed-bar':'guild-reviewed-bar');
+      if (!bar) continue;
+      const total=reviews.countHidden(reviewed,kind,syncId());
+      bar.hidden=total===0;
+      const count=bar.querySelector('[data-reviewed-count]');
+      if (count) count.textContent=String(total);
+    }
+  }
+  function updateSnapshot(data) {
+    state.board=data;
+    const flagged=[];
+    (data.orders||[]).concat(data.closeout||[]).forEach(function(o) {
+      if ((o.health==='red'||o.health==='amber') && o.task_id) flagged.push(reviews.key('custom',o.task_id));
+    });
+    ((data.mold_tracker && data.mold_tracker.orders)||[]).forEach(function(o) {
+      if ((o.health==='red'||o.health==='amber') && o.task_id) flagged.push(reviews.key('mold',o.task_id));
+    });
+    reviewed=reviews.reconcile(reviewed,syncId(),flagged);
+    reviews.save(reviewStorage,reviewed);
+    render();
+  }
+  function markReviewed(box) {
+    if (!box.checked) return;
+    const kind=box.dataset.reviewKind;
+    const id=box.dataset.reviewId;
+    const source=kind==='mold'?
+      ((state.board.mold_tracker && state.board.mold_tracker.orders)||[]):
+      [].concat(state.board.orders||[],state.board.closeout||[]);
+    const item=source.find(function(o) {return String(o.task_id)===id;});
+    if (!item || !syncId() || (item.health!=='red' && item.health!=='amber')) return;
+    reviewed=reviews.mark(reviewed,kind,id,syncId());
+    reviews.save(reviewStorage,reviewed);
+    render();
+  }
+  function undoReviews(kind) {
+    reviewed=reviews.restore(reviewed,kind,syncId());
+    reviews.save(reviewStorage,reviewed);
+    render();
+  }
   const byId = function (id) { return document.getElementById(id); };
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const healthRank = {red:0,amber:1,green:2,parked:3};
@@ -49,10 +106,10 @@
     return '<button type="button" class="claude-copy-btn" data-claude-id="'+esc(o.task_id)+
       '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy Claude prompt for '+esc(o.name)+'">Copy Claude prompt</button>';
   }
-  function tinyOrder(o) {
+  function tinyOrder(o, allowReview) {
     return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
       '<div class="order-sub">'+esc(client(o))+' · '+esc(o.status)+' · Waiting on '+esc(o.waiting_on||'not set')+'</div>'+
-      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+'</div>'+dueBox(o)+'</article>';
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+(allowReview?reviewControl(o,'custom'):'')+'</div>'+dueBox(o)+'</article>';
   }
   function empty(title, detail) {
     return '<div class="empty"><strong>'+esc(title)+'</strong>'+esc(detail||'')+'</div>';
@@ -76,10 +133,13 @@
   function drawPipeline() {
     const items=state.board.pipeline;
     byId('pipeline').innerHTML=items.map(function (p) {
+      const visible=(state.board.orders||[]).filter(function(o){return o.stage===p.stage&&isVisible(o,'custom');});
+      const visibleRed=visible.filter(function(o){return o.health==='red';}).length;
+      const visibleAmber=visible.filter(function(o){return o.health==='amber';}).length;
       return '<button type="button" data-stage="'+esc(p.stage)+'" class="stage-chip '+(state.stage===p.stage?'selected':'')+'" aria-pressed="'+(state.stage===p.stage)+'">'+
         '<span class="stage-title">'+esc(p.stage)+'</span><span class="stage-main">'+p.total+'</span><span class="stage-meta">'+
-        (p.red?'<strong class="stage-red">'+p.red+' red</strong>':'0 red')+' · '+
-        (p.amber?'<strong class="stage-amber">'+p.amber+' amber</strong>':'0 amber')+'</span></button>';
+        (visibleRed?'<strong class="stage-red">'+visibleRed+' red</strong>':'0 red')+' · '+
+        (visibleAmber?'<strong class="stage-amber">'+visibleAmber+' amber</strong>':'0 amber')+'</span></button>';
     }).join('');
     byId('clear-stage').hidden=!state.stage;
     byId('pipeline').querySelectorAll('[data-stage]').forEach(function (el) {
@@ -90,9 +150,9 @@
     });
   }
   function drawMyMove() {
-    const rows=stageOrders(state.board.my_move).filter(function(o){return o.health==='red'||o.health==='amber';});
+    const rows=stageOrders(state.board.my_move).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');});
     txt('my-move-count',rows.length);
-    byId('my-move').innerHTML=rows.length?rows.map(tinyOrder).join(''):
+    byId('my-move').innerHTML=rows.length?rows.map(function(o){return tinyOrder(o,true);}).join(''):
       empty('Your queue is clear','Nothing needing your move in this view.');
   }
   function copyText(value) {
@@ -131,7 +191,7 @@
   function copyChase(name, button) {
     const group=state.board.chase.find(function (g) {return g.name===name;});
     if (!group) return;
-    const rows=stageOrders(group.orders).filter(function(o){return o.health==='red'||o.health==='amber';});
+    const rows=stageOrders(group.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');});
     const lines=['Follow-up for '+name,''];
     rows.forEach(function (o,i) {
       lines.push((i+1)+'. '+o.name+' | '+o.status+' | '+waitText(o)+
@@ -145,12 +205,12 @@
     }).catch(function () {setNotice('Clipboard access is unavailable in this browser. Try a current HTTPS browser.','error');});
   }
   function drawChase() {
-    const groups=state.board.chase.map(function (g) {return {name:g.name,orders:stageOrders(g.orders).filter(function(o){return o.health==='red'||o.health==='amber';})};})
+    const groups=state.board.chase.map(function (g) {return {name:g.name,orders:stageOrders(g.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');})};})
       .filter(function (g) {return g.orders.length;});
     byId('chase').innerHTML=groups.length?groups.map(function (g) {
       return '<div class="chase-group"><div class="chase-head"><div class="chase-name">'+esc(g.name)+
         '<span class="count-pill">'+g.orders.length+'</span></div><button class="copy-button" data-copy="'+esc(g.name)+'">Copy list</button></div>'+
-        g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'<br>'+claudeButton(o)+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div>';}).join('')+'</div>';
+        g.orders.map(function (o) {return '<div class="chase-item"><span>'+link(o)+'<br>'+claudeButton(o)+reviewControl(o,'custom')+'</span><span class="wait-tag">'+esc(waitText(o))+'</span></div>';}).join('')+'</div>';
     }).join(''):empty('No follow-ups here','Nothing waiting on others in this view.');
     byId('chase').querySelectorAll('[data-copy]').forEach(function (b) {
       b.addEventListener('click',function () {copyChase(this.dataset.copy,this);});
@@ -171,7 +231,7 @@
     const health=byId('health-filter').value;
     const who=byId('waiting-filter').value;
     return sortedOrders(stageOrders(state.board.orders).filter(function (o) {
-      if (o.health==='green') return false;
+      if (o.health==='green' || !isVisible(o,'custom')) return false;
       if (health!=='all' && o.health!==health) return false;
       if (who==='blank' && o.waiting_on) return false;
       if (who!=='all' && who!=='blank' && o.waiting_on!==who) return false;
@@ -181,14 +241,14 @@
   }
   function tableOrder(o) {
     return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td><td class="order-cell">'+link(o)+
-      '<div class="cell-secondary">'+esc(client(o))+'</div>'+claudeButton(o)+'</td><td>'+esc(o.status)+'</td><td>'+esc(o.waiting_on||'Not set')+'</td>'+
+      '<div class="cell-secondary">'+esc(client(o))+'</div>'+claudeButton(o)+reviewControl(o,'custom')+'</td><td>'+esc(o.status)+'</td><td>'+esc(o.waiting_on||'Not set')+'</td>'+
       '<td>'+esc(waitText(o))+(o.status_since_source==='estimate'?' <span title="Estimated from date updated">~</span>':'')+'</td><td>'+esc(fmtDay(o.due_date))+'</td>'+
       '<td>'+esc(fmtDay(o.production_eta))+'</td><td>'+esc(o.payment_status||'Not set')+'</td><td class="small-flags">'+flagHtml(o)+'</td></tr>';
   }
   function mobileOrder(o) {
     return '<article class="mobile-order-card"><div class="mobile-top">'+dots(o)+'<div>'+link(o)+'<div class="order-sub">'+esc(client(o))+'</div></div></div>'+
       '<div class="mobile-meta"><span>'+esc(o.status)+'</span><span>Waiting: '+esc(o.waiting_on||'Not set')+'</span><span>'+esc(waitText(o))+'</span><span>Due: '+esc(fmtDay(o.due_date))+'</span></div>'+
-      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+'</article>';
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+reviewControl(o,'custom')+'</article>';
   }
   function renderTable(orders) {
     if (!orders.length) return empty('Nothing matches','Try clearing a filter or searching for a different name.');
@@ -206,12 +266,12 @@
     return '<article class="order-row closeout-row">'+dots(o)+
       '<div class="order-main">'+link(o)+
       '<div class="order-sub">Payment: '+esc(o.payment_status||'Not marked')+' · '+esc(time)+'</div>'+
-      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+'</div>'+
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+reviewControl(o,'custom')+'</div>'+
       '<span class="closeout-status">Delivered</span></article>';
   }
   function drawCloseout() {
     const delivered=state.board.closeout||[];
-    const actionable=delivered.filter(function(o){return o.health==='red'||o.health==='amber';});
+    const actionable=delivered.filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom');});
     txt('closeout-count',actionable.length);
     const red=actionable.filter(function(o){return o.health==='red';}).length;
     const amber=actionable.filter(function(o){return o.health==='amber';}).length;
@@ -221,7 +281,7 @@
   }
   function moldCell(o) {
     return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td>'+
-      '<td class="order-cell">'+link(o)+'<div class="mold-row-action">'+claudeButton(o,'mold')+'</div></td><td>'+esc(o.status)+'</td>'+
+      '<td class="order-cell">'+link(o)+'<div class="mold-row-action">'+claudeButton(o,'mold')+reviewControl(o,'mold')+'</div></td><td>'+esc(o.status)+'</td>'+
       '<td>'+esc(fmtDay(o.due_date))+'</td>'+
       '<td>'+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+'</td>'+
       '<td>'+esc(o.priority||'Normal')+'</td><td class="small-flags">'+flagHtml(o)+'</td></tr>';
@@ -231,12 +291,12 @@
       '<div class="mobile-meta"><span>'+esc(o.status)+'</span><span>Due: '+esc(fmtDay(o.due_date))+
       '</span><span>Updated: '+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+
       '</span><span>Priority: '+esc(o.priority||'Normal')+'</span></div>'+
-      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o,'mold')+'</article>';
+      '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o,'mold')+reviewControl(o,'mold')+'</article>';
   }
   function drawMold() {
     const tracker=state.board.mold_tracker||{};
     const all=tracker.orders||[];
-    const alerts=all.filter(function(o){return o.health==='red'||o.health==='amber';});
+    const alerts=all.filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'mold');});
     txt('mold-count',alerts.length);
     const counts=tracker.counts||{red:0,amber:0,green:0,complete:0};
     byId('mold-summary').innerHTML=
@@ -334,24 +394,29 @@
     if (!state.board) return;
     const board=state.board;
     updateHeader(board.meta);
-    txt('count-red',board.counts.red);txt('count-amber',board.counts.amber);
+    const visibleOrders=(board.orders||[]).filter(function(o){return isVisible(o,'custom');});
+    const parkedAmber=(board.parked||[]).filter(function(o){return o.health==='amber';}).length;
+    txt('count-red',visibleOrders.filter(function(o){return o.health==='red';}).length);
+    txt('count-amber',visibleOrders.filter(function(o){return o.health==='amber';}).length+parkedAmber);
     txt('count-green',board.counts.green);txt('count-active',board.counts.active);
     txt('count-parked',board.counts.parked);txt('count-closeout',board.counts.closeout||0);txt('today-date',manilaDayNow());
     const guild=board.mold_tracker&&board.mold_tracker.counts||{};
-    txt('guild-count-red',guild.red||0);txt('guild-count-amber',guild.amber||0);
+    const visibleGuild=((board.mold_tracker&&board.mold_tracker.orders)||[]).filter(function(o){return isVisible(o,'mold');});
+    txt('guild-count-red',visibleGuild.filter(function(o){return o.health==='red';}).length);
+    txt('guild-count-amber',visibleGuild.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
+    renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();refreshReviewBars();
   }
   function loadBoard() {
-    window.boardBridge.getBoard().then(function(data){ state.board=data;render();setNotice('',null); })
+    window.boardBridge.getBoard().then(function(data){ updateSnapshot(data);setNotice('',null); })
       .catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
   }
   function syncBoard() {
     const button=byId('sync-btn'); button.disabled=true;button.classList.add('syncing');
     txt('sync-state','Refreshing snapshot');
     window.boardBridge.getBoard().then(function(data){
-      state.board=data;render();setNotice('',null);
+      updateSnapshot(data);setNotice('',null);
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }
@@ -435,8 +500,16 @@
         const button=event.target.closest('[data-claude-id]');
         if(button&&byId(id).contains(button))copyClaudePrompt(button);
       });
+      byId(id).addEventListener('change',function(event){
+        const checkbox=event.target.closest('[data-review-id]');
+        if(checkbox&&byId(id).contains(checkbox))markReviewed(checkbox);
+      });
     });
     byId('clear-stage').addEventListener('click',function(){state.stage='';renderToday();});
+    ['custom','mold'].forEach(function(kind){
+      const bar=byId(kind==='custom'?'custom-reviewed-bar':'guild-reviewed-bar');
+      bar.querySelector('[data-undo-reviews]').addEventListener('click',function(){undoReviews(kind);});
+    });
     byId('parked-toggle').addEventListener('click',function(){state.parkedOpen=!state.parkedOpen;drawParked();});
     ['search','health-filter','waiting-filter','sort-select'].forEach(function(id){
       byId(id).addEventListener(id==='search'?'input':'change',drawAll);

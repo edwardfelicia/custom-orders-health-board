@@ -76,6 +76,15 @@ Two independent workspaces are available. The Guild opens by default on a new br
 
 The future **five-workstream overview** and **Gmail thread mapping** are proposals only; see [Future phases](docs/NEXT_PHASES.md). No new ClickUp lists or Gmail scopes are connected in the current phase.
 
+## Temporary Reviewed checkbox
+
+- Every red or amber Custom Orders or Guild alert has a **Reviewed** checkbox. Checking it hides that task from every attention view in its workstream immediately, without changing ClickUp or Firebase.
+- The review is stored in this browser's local storage for the current successful snapshot only. It persists across reloads in the same browser but is not synchronized to other browsers or devices.
+- On the **next successful GitHub Actions sync**, a task with an unresolved alert reappears marked **Still needs attention**. A resolved task no longer appears in the attention queue. Failed or repeated reads of the same snapshot never expire a review.
+- **Show reviewed** restores all hidden items early, independently for Custom Orders and Guild.
+- The site's **Refresh view** button only reloads the saved Firestore snapshot. It does not trigger a new ClickUp API synchronization. The normal scheduled sync continues every 30 minutes.
+- This requires no additional ClickUp API calls and no Firestore security rule changes. Do not confuse a reviewed item with a resolved health warning.
+
 ## What each queue means
 
 - **Live custom-order pipeline:** Inquiry through Shipping. Red/amber/green flags follow the custom-order stage gates, due dates, Waiting On and payment record.

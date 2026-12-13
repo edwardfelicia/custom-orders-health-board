@@ -38,7 +38,7 @@
         <span class="tab-caption">THE GUILD · MOLD &amp; SAMPLE TRACKER</span>
       </nav>
       <div id="guild-today-panel">
-        <p class="copy-claude-note">Use <strong>Copy Claude prompt</strong> for an evidence-based manufacturing follow-up. No messages are sent automatically.</p>
+        <p class="copy-claude-note">Use <strong>Copy Claude prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to temporarily clear an alert; unresolved issues return after the next successful sync. No ClickUp changes are sent.</p>
         <section class="section mold-section" aria-label="The Guild mold and sample work">
           <div class="section-heading">
             <div><div class="eyebrow">THE GUILD / TODAY</div>
@@ -48,6 +48,10 @@
           </div>
           <p class="hint">Independent queue from The Guild. Uses target dates and last-activity freshness checks; custom-order payment and Waiting On rules do not apply.</p>
           <div id="mold-summary" class="tracker-summary"></div>
+          <div id="guild-reviewed-bar" class="reviewed-bar" hidden>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
+            <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
+          </div>
           <div class="filters tracker-filters">
             <label class="search-box"><span>⌕</span><input id="mold-search" type="search" placeholder="Search molds and samples" aria-label="Search mold and sample tasks"></label>
             <label><span>Health</span><select id="mold-filter">
@@ -83,7 +87,11 @@
         <span class="tab-caption">CUSTOM ORDERS · READ-ONLY</span>
       </nav>
       <div id="today-panel">
-        <p class="copy-claude-note">Need help with a specific item? Choose <strong>Copy Claude prompt</strong> on its row, then paste into the relevant approved Claude project to review evidence and draft a next move. Nothing is sent automatically.</p>
+        <p class="copy-claude-note">Review items one by one. Check <strong>Reviewed</strong> to temporarily clear an alert from this browser. Unresolved alerts return after the next successful ClickUp sync. Nothing is changed in ClickUp.</p>
+          <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
+            <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
+          </div>
         <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
         <div class="two-col">
           <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" class="list-panel"></div></section>
@@ -139,6 +147,7 @@
       <button id="auth-signout" class="button" type="button" hidden>Sign out</button>
     </div>
   </aside>
+  <script src="./review-state.js"></script>
   <script type="module" src="./auth.js"></script>
   <script src="./claude-prompts.js"></script>
   <script type="module" src="./board-app.js"></script>
