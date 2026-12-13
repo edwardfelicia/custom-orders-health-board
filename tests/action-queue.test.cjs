@@ -111,12 +111,12 @@ test('Roadmap launch period sorts before severity in every action group, while o
  ]};
  const result=core.build(b,'123',store.initial(),today);
  const roadmap=result.groups.mine.filter(x=>x.key==='roadmap').map(x=>x.order.task_id);
- assert.deepEqual(roadmap,['q1-red','q1-amber','q2-red','q2-amber','unknown-launch']);
+ assert.equal(roadmap.join('|'),'q1-red|q1-amber|q2-red|q2-amber|unknown-launch');
  assert.equal(result.groups.mine[0].key,'guild');
  assert(result.groups.mine.some(x=>x.key==='custom'));
  const scheduled=store.change(store.initial(),'roadmap','q1-amber',{review:'2026-12-19'});
  const another=store.change(scheduled,'roadmap','q2-red',{review:'2026-12-19'});
  const planned=core.build(b,'123',another,today);
- assert.deepEqual(planned.groups.planned.filter(x=>x.key==='roadmap').map(x=>x.order.task_id),
-   ['q1-amber','q2-red']);
+ assert.equal(planned.groups.planned.filter(x=>x.key==='roadmap').map(x=>x.order.task_id).join('|'),
+   'q1-amber|q2-red');
 });

@@ -8,7 +8,10 @@ on:
       - 'scripts/**'
       - '.github/workflows/sync.yml'
   schedule:
-    - cron: "10,40 * * * *"
+    - # GitHub schedules are best-effort. Off-peak minute offsets can reduce
+    # dispatch congestion. Editing the cron also re-registers the schedule
+    # actor when its association has gone stale.
+    cron: "17,47 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
