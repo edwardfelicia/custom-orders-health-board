@@ -1,6 +1,6 @@
 /* Portfolio view over the existing authenticated ClickUp snapshot.
  * Never reads external data, changes ClickUp, or changes health scoring.
- * Red/amber counts are unreviewed actionable signals; Reviewed is tracked separately.
+ * Red/amber health counts always include genuine unresolved warnings; Reviewed is tracked separately.
  */
 (function(root,factory){
   'use strict';

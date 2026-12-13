@@ -63,3 +63,28 @@ test('Priority cards preserve Copy prompt and Reviewed controls without task wri
  assert.match(fn('boot'),/overview-workspace.*custom-workspace/);
  assert.match(fn('drawOverview'),/portfolio\.build\(state\.board/);
 });
+
+test('Overview is compact: one alert is visible while detailed views are collapsed',()=>{
+  assert.match(html,/id="focus-card"[^>]*tabindex="-1"/);
+  assert.match(html,/id="focus-next"/);
+  assert.match(html,/id="focus-prev"/);
+  assert.match(html,/id="focus-position"/);
+  for(const id of ['overview-breakdown-details','overview-actions-details','overview-alerts-details'])
+    assert.match(html,new RegExp('<details[^>]*id="'+id+'"'));
+  assert.match(html,/<script src="\.\/focus-queue\.js"><\/script>/);
+  assert.match(fn('render'),/drawFocus\(\)/);
+});
+test('Red and amber counters take the user to a single focus task, not a long list',()=>{
+  assert.match(fn('boot'),/byId\('focus-health-filter'\)\.value=health/);
+  assert.match(fn('boot'),/scrollToPanel\('focus-section'\)/);
+  assert.match(fn('boot'),/moveFocus\(1\)/);
+  assert.match(fn('boot'),/moveFocus\(-1\)/);
+});
+test('Focus mode allows action planning and does not falsely resolve health',()=>{
+  assert.match(fn('focusTaskCard'),/data-action-edit="review"/);
+  assert.match(fn('focusTaskCard'),/data-action-edit="owner"/);
+  assert.match(fn('focusTaskCard'),/claudeButton\(o,promptKind\)/);
+  assert.match(fn('focusTaskCard'),/reviewControl\(o,item\.reviewKind\)/);
+  assert.match(fn('drawFocus'),/focusQueue\.build\(model\.priorities/);
+  assert.match(fn('drawFocus'),/model\.totals\.unavailable===0/);
+});

@@ -78,11 +78,22 @@ Set an optional **Next review** date on a task in Overview. Dates saved here are
 
 Scheduled review dates move items out of the immediate My next move list until due, but red/amber health counters remain unchanged. Reviewed temporarily hides a task from Today until the next successful sync, but it never changes task health. Scheduled comments and Gmail messages are not treated as sent.
 
+## Daily workflow: one alert at a time
+
+1. Open Overview. The red/amber numbers show **actual health flags** across four synchronized sources, not your personal to-do count.
+2. Use **Address the next alert**. The default **Needs my review** queue shows outstanding red/amber tasks except those marked Reviewed this sync or scheduled for a future review.
+3. Open the task in ClickUp, confirm the flagged reason and actually resolve the underlying issue, missing field, next action or responsible owner. Use **Copy prompt** when the case needs investigation.
+4. If the next move belongs to someone else, choose the verified owner and record a realistic **Next review** date (browser-only). The task leaves your immediate queue but remains red/amber until ClickUp and the next sync prove it healthy.
+5. Use **Reviewed** only for a temporary per-sync check; it returns if the flag persists. **Next** only advances the focus card; it never clears health.
+6. Want the whole picture? Expand **Workstream health**, **Action queues**, or **All red and amber alerts**.
+
+A quiet focus queue does **not** mean all health risks are cleared. Genuine success is when both red and amber counters reach zero through verified operational updates, with green tasks still moving toward completion.
+
 ## Current navigation
 
 Five dashboard views are available: **Overview** plus four independently scored workspaces. Overview opens by default on the first visit after this update; later visits remember the last selected workspace in the browser.
 
-- **Overview**: four-source portfolio counters, one deduplicated cross-workstream priority list, search/filter and red/amber drill-down. Reviewed alerts are counted separately. No new ClickUp permissions or sources.
+- **Overview (compact)**: four small health counters and one **Address the next alert** card. Review red/amber work **one task at a time**, set a next review date, choose/verify the next owner, open ClickUp or Copy prompt, and move forward with Previous/Next. Workstream breakdown, all action queues and full priority list are collapsed until needed. The underlying red/amber health counts never disappear because of a skip, Reviewed or scheduled follow-up.
 - **The Guild**: Today displays only red/amber Mold & Sample Tracker alerts. On-track displays the green tasks, including their target dates, filters and Copy prompt buttons. Guild-specific counters do not include Custom Orders.
 - **Custom Orders**: Today displays red/amber active order alerts, follow-ups, closeout warnings and parked work. History preserves the existing order outcomes. On-track displays green active orders plus delivered orders without closeout warnings.
 - **Improvement Initiatives**: Today / On-track follow list `1400670000001914`, using confirmed statuses, assignees, due-date checkpoints and freshness.
