@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const review = require('../public/review-state.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+// The browser helper is a classic UMD script in an ESM-scoped project.
+const sandbox = {module:{exports:{}},window:{}};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/review-state.js'),'utf8'),sandbox,
+  {filename:'public/review-state.js'});
+const review = sandbox.module.exports;
 const A='2026-12-13T12:00:00.000Z';
 const B='2026-12-13T12:30:00.000Z';
 const C='2026-12-13T13:00:00.000Z';
@@ -25,7 +32,7 @@ test('unresolved alert returns after the next successful sync',()=>{
 
 test('resolved or removed alert is forgotten',()=>{
   const marked=review.mark({},'custom','86ajgjtq4',A);
-  assert.deepEqual(review.reconcile(marked,B,[]),{});
+  assert.equal(Object.keys(review.reconcile(marked,B,[])).length,0);
 });
 
 test('different workspaces are isolated',()=>{
@@ -53,7 +60,7 @@ test('browser storage preserves review through a reload and rejects invalid data
   assert.equal(review.save(storage,marked),true);
   assert.deepEqual(review.load(storage),marked);
   storage.data[review.STORAGE_KEY]='not json';
-  assert.deepEqual(review.load(storage),{});
+  assert.equal(Object.keys(review.load(storage)).length,0);
 });
 
 test('older cached snapshot does not prematurely discard a newer review',()=>{
