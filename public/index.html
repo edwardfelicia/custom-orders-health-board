@@ -24,6 +24,8 @@
       <nav class="workspace-tabs" aria-label="Operations workspaces">
         <button type="button" class="workspace-tab active" data-workspace="guild" aria-current="page">The Guild</button>
         <button type="button" class="workspace-tab" data-workspace="custom">Custom Orders</button>
+        <button type="button" class="workspace-tab" data-workspace="improvements">Improvement Initiatives</button>
+        <button type="button" class="workspace-tab" data-workspace="adhoc">Ad Hoc Tasks</button>
       </nav>
       <section id="guild-workspace" class="workspace-panel" aria-label="The Guild dashboard">
       <section class="stats" aria-label="The Guild health summary">
@@ -136,6 +138,86 @@
           <div id="ontrack-closeout-orders" class="list-panel"></div>
         </section>
       </div>
+      </section>
+      <section id="improvements-workspace" class="workspace-panel" aria-label="Improvement Initiatives dashboard" hidden>
+        <section class="stats" aria-label="Improvement Initiatives health summary">
+          <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="improvements-count-red">0</div><div class="stat-note">Overdue checkpoint / stale</div></div>
+          <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="improvements-count-amber">0</div><div class="stat-note">Due soon / verify details</div></div>
+          <button type="button" class="stat-card stat-green stat-action" id="show-improvements-on-track" aria-controls="improvements-ontrack-panel" aria-pressed="false"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="improvements-count-green">0</span><span class="stat-note">Green · View on-track →</span></button>
+          <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> Active tasks</div><div class="stat-value" id="improvements-count-active">0</div><div class="stat-note"><span id="improvements-count-complete">0</span> complete</div></div>
+        </section>
+        <nav class="tabs" aria-label="Improvement Initiatives views">
+          <button type="button" class="tab active" data-improvements-tab="today" aria-current="page">Today</button>
+          <button type="button" class="tab" data-improvements-tab="ontrack">On-track</button>
+          <span class="tab-caption">IMPROVEMENTS · CLICKUP</span>
+        </nav>
+        <div id="improvements-today-panel">
+          <div class="section-heading workstream-heading">
+            <div><div class="eyebrow">OPERATIONS / IMPROVEMENTS</div><h2>Improvement Initiatives <span class="heading-counter" id="improvements-attention-count">0</span></h2></div>
+            <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-1400670000001914-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
+          </div>
+          <p class="hint">Monitor project work, owners, decisions, and next review dates. A late ClickUp date indicates a checkpoint to review, not proof of a supplier delay or failed outcome.</p>
+          <p id="improvements-data-state" class="workstream-data-status" role="status" hidden></p>
+          <div id="improvements-reviewed-bar" class="reviewed-bar" hidden>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return after the next successful sync.</span>
+            <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
+          </div>
+          <div class="filters tracker-filters">
+            <label class="search-box"><span>⌕</span><input type="search" id="improvements-search" placeholder="Search improvement initiatives" aria-label="Search Improvement Initiatives tasks"></label>
+            <label><span>Health</span><select id="improvements-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label>
+            <label><span>Sort</span><select id="improvements-sort"><option value="due">Due date</option><option value="priority">Priority</option><option value="name">Task name</option></select></label>
+          </div>
+          <div id="improvements-orders"></div>
+        </div>
+        <div id="improvements-ontrack-panel" tabindex="-1" hidden>
+          <div class="section-heading workstream-heading"><div><div class="eyebrow">IMPROVEMENTS / MONITORING</div><h2>On-track tasks <span class="heading-counter" id="improvements-ontrack-count">0</span></h2></div></div>
+          <p class="hint">Green means no current dashboard warnings. The ClickUp task can still be open or waiting on someone.</p>
+          <div class="filters">
+            <label class="search-box"><span>⌕</span><input id="improvements-ontrack-search" type="search" placeholder="Find on-track tasks" aria-label="Search on-track Improvement Initiatives tasks"></label>
+            <label><span>Sort</span><select id="improvements-ontrack-sort"><option value="due">Next due date</option><option value="name">Task name</option></select></label>
+          </div>
+          <div id="improvements-ontrack-orders"></div>
+        </div>
+      </section>
+      <section id="adhoc-workspace" class="workspace-panel" aria-label="Ad Hoc Tasks dashboard" hidden>
+        <section class="stats" aria-label="Ad Hoc Tasks health summary">
+          <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="adhoc-count-red">0</div><div class="stat-note">Overdue checkpoint / stale</div></div>
+          <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="adhoc-count-amber">0</div><div class="stat-note">Due soon / verify details</div></div>
+          <button type="button" class="stat-card stat-green stat-action" id="show-adhoc-on-track" aria-controls="adhoc-ontrack-panel" aria-pressed="false"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="adhoc-count-green">0</span><span class="stat-note">Green · View on-track →</span></button>
+          <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> Active tasks</div><div class="stat-value" id="adhoc-count-active">0</div><div class="stat-note"><span id="adhoc-count-complete">0</span> complete</div></div>
+        </section>
+        <nav class="tabs" aria-label="Ad Hoc Tasks views">
+          <button type="button" class="tab active" data-adhoc-tab="today" aria-current="page">Today</button>
+          <button type="button" class="tab" data-adhoc-tab="ontrack">On-track</button>
+          <span class="tab-caption">AD HOC · CLICKUP</span>
+        </nav>
+        <div id="adhoc-today-panel">
+          <div class="section-heading workstream-heading">
+            <div><div class="eyebrow">OPERATIONS / AD HOC</div><h2>Ad Hoc Tasks <span class="heading-counter" id="adhoc-attention-count">0</span></h2></div>
+            <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-901327827443-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
+          </div>
+          <p class="hint">Monitor miscellaneous requests and follow-ups with separate deadlines and owners. A late ClickUp date indicates a checkpoint to review, not proof of a supplier delay or failed outcome.</p>
+          <p id="adhoc-data-state" class="workstream-data-status" role="status" hidden></p>
+          <div id="adhoc-reviewed-bar" class="reviewed-bar" hidden>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return after the next successful sync.</span>
+            <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
+          </div>
+          <div class="filters tracker-filters">
+            <label class="search-box"><span>⌕</span><input type="search" id="adhoc-search" placeholder="Search ad hoc tasks" aria-label="Search Ad Hoc Tasks tasks"></label>
+            <label><span>Health</span><select id="adhoc-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label>
+            <label><span>Sort</span><select id="adhoc-sort"><option value="due">Due date</option><option value="priority">Priority</option><option value="name">Task name</option></select></label>
+          </div>
+          <div id="adhoc-orders"></div>
+        </div>
+        <div id="adhoc-ontrack-panel" tabindex="-1" hidden>
+          <div class="section-heading workstream-heading"><div><div class="eyebrow">AD HOC / MONITORING</div><h2>On-track tasks <span class="heading-counter" id="adhoc-ontrack-count">0</span></h2></div></div>
+          <p class="hint">Green means no current dashboard warnings. The ClickUp task can still be open or waiting on someone.</p>
+          <div class="filters">
+            <label class="search-box"><span>⌕</span><input id="adhoc-ontrack-search" type="search" placeholder="Find on-track tasks" aria-label="Search on-track Ad Hoc Tasks tasks"></label>
+            <label><span>Sort</span><select id="adhoc-ontrack-sort"><option value="due">Next due date</option><option value="name">Task name</option></select></label>
+          </div>
+          <div id="adhoc-ontrack-orders"></div>
+        </div>
       </section>
       <footer>Built for Norse Foundry · Manila calendar days · Read-only ClickUp snapshot · No emails, invoices, task updates or Playbook edits are sent by this board.</footer>
     </main>

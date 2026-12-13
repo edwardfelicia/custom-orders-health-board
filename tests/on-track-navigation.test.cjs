@@ -48,10 +48,13 @@ test('Summary buttons navigate to corresponding On-track tabs',()=>{
 test('Last workspace is stored without storing order data',()=>{
  const source=fn('readStoredWorkspace')+'\n'+fn('selectWorkspace');
  const elems={
-  'guild-workspace':{hidden:false},'custom-workspace':{hidden:true}
+  'guild-workspace':{hidden:false},'custom-workspace':{hidden:true},
+  'improvements-workspace':{hidden:true},'adhoc-workspace':{hidden:true}
  };
  const tabs=[{dataset:{workspace:'guild'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
-             {dataset:{workspace:'custom'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}}];
+             {dataset:{workspace:'custom'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
+             {dataset:{workspace:'improvements'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}},
+             {dataset:{workspace:'adhoc'},classList:{toggle(){ }},setAttribute(){},removeAttribute(){}}];
  const saved=[];
  const ctx={state:{workspace:'guild'},
   window:{localStorage:{getItem:()=> 'custom',setItem:(...a)=>saved.push(a)}},
@@ -70,7 +73,7 @@ test('No workspace persisted means The Guild opens by default',()=>{
  assert.equal(vm.runInContext('readStoredWorkspace()',ctx),'guild');
 });
 test('Claude prompt buttons work across all workspace tabs',()=>{
- assert.match(fn('boot'),/\['custom-workspace','guild-workspace'\]/);
+ assert.match(fn('boot'),/\['custom-workspace','guild-workspace','improvements-workspace','adhoc-workspace'\]/);
  assert.match(fn('boot'),/closest\('\[data-claude-id\]'\)/);
  assert.match(fn('drawGuildOntrack'),/rows\.map\(moldCell\)/);
  assert.match(fn('drawCustomOntrack'),/renderTable\(rows\)/);
@@ -81,4 +84,23 @@ test('History, parked, and Closeout remain accessible',()=>{
  assert.match(html,/id="closeout-orders"/);
  assert.match(fn('drawCloseout'),/o\.health==='red'\|\|o\.health==='amber'/);
  assert.match(fn('drawCustomOntrack'),/ontrack-closeout-orders/);
+});
+
+test('New workspaces have Today and On-track tabs and retain source data in snapshots',()=>{
+ for(const k of ['adhoc','improvements']) {
+  assert.match(html,new RegExp('data-workspace="'+k+'"'));
+  assert.match(html,new RegExp('id="'+k+'-workspace"'));
+  for(const tab of ['today','ontrack'])assert.match(html,new RegExp('data-'+k+'-tab="'+tab+'"'));
+  for(const color of ['red','amber','green','active'])assert.match(html,new RegExp('id="'+k+'-count-'+color+'"'));
+ }
+ assert.match(fn('render'),/drawWorkstream\(kind\);drawWorkstreamOntrack\(kind\)/);
+ assert.match(fn('drawWorkstream'),/o\.health==='red'\|\|o\.health==='amber'/);
+ assert.match(fn('drawWorkstreamOntrack'),/o\.health==='green'/);
+});
+test('New workstreams honor browser-local reviewed state and Copy Claude prompts',()=>{
+ assert.match(fn('reviewControl'),/adhoc','improvements/);
+ assert.match(fn('updateSnapshot'),/data\.workstreams/);
+ assert.match(fn('copyClaudePrompt'),/board\.workstreams/);
+ assert.match(fn('boot'),/improvements-workspace','adhoc-workspace/);
+ assert.match(fn('workstreamRow'),/claudeButton\(o,kind\)\+reviewControl\(o,kind\)/);
 });

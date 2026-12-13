@@ -61,20 +61,22 @@ When approved:
 3. Open **Actions > Sync ClickUp read-only > Run workflow**.
 4. Once successful, refresh the board. Scheduled sync runs at minutes 10 and 40 of each hour, subject to GitHub Actions delays.
 
-The sync reads the `New Custom Orders` and `Mold & Sample Tracker` ClickUp lists, sanitizes task fields, and writes one snapshot to protected Firestore. It excludes contact details, invoice email, shipping address, task descriptions, comments, and attachments.
+The sync reads the `New Custom Orders`, `Mold & Sample Tracker`, `Improvement Initiatives`, and `Adhoc Tasks` ClickUp lists, sanitizes task fields, and atomically writes one snapshot to protected Firestore. It excludes contact details, invoice email, shipping address, task descriptions, comments, and attachments.
 
 
 ## Current navigation
 
-Two independent workspaces are available. The Guild opens by default on a new browser and the last-selected workspace is remembered locally.
+Four independently scored workspaces are available. The Guild opens by default in a new browser and the last-selected workspace is remembered locally.
 
 - **The Guild**: Today displays only red/amber Mold & Sample Tracker alerts. On-track displays the green tasks, including their target dates, filters and Copy Claude prompt buttons. Guild-specific counters do not include Custom Orders.
 - **Custom Orders**: Today displays red/amber active order alerts, follow-ups, closeout warnings and parked work. History preserves the existing order outcomes. On-track displays green active orders plus delivered orders without closeout warnings.
-- The green summary card in either workspace opens that workspace's On-track tab.
+- **Improvement Initiatives**: Today / On-track follow list `1400670000001914`, using confirmed statuses, assignees, due-date checkpoints and freshness.
+- **Ad Hoc Tasks**: Today / On-track follow list `901327827443`, using confirmed statuses, assignees, priority, due-date checkpoints and freshness.
+- The green summary card in every workspace opens that workspace's On-track tab.
 - Green is a current health assessment, not a promise that the task is complete.
 - All sync, security and ClickUp changes remain read-only, and the source of truth is ClickUp.
 
-The future **five-workstream overview** and **Gmail thread mapping** are proposals only; see [Future phases](docs/NEXT_PHASES.md). No new ClickUp lists or Gmail scopes are connected in the current phase.
+The future **Product Roadmap**, **five-workstream portfolio Overview** and **Gmail thread mapping** remain proposals only; see [Future development plan](docs/NEXT_PHASES.md). No Product Roadmap or Gmail source has been connected. Ad Hoc Tasks and Improvement Initiatives are now included in the scheduled read-only sync.
 
 ## Temporary Reviewed checkbox
 

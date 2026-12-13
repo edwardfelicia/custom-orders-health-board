@@ -11,15 +11,17 @@
   }
   function reviewControl(o, kind) {
     if (o.health!=='red' && o.health!=='amber') return '';
-    const workspace=kind==='mold'?'mold':'custom';
+    const workspace=['custom','mold','adhoc','improvements'].includes(kind)?kind:'custom';
     return '<label class="review-control"><input type="checkbox" data-review-id="'+esc(o.task_id)+
       '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until next sync"> Reviewed</label>'+
       (reviews.isReturned(reviewed,workspace,o.task_id,syncId())?
         '<span class="review-returned" title="This item was reviewed and still has alerts after the latest sync.">↻ Still needs attention</span>':'');
   }
   function refreshReviewBars() {
-    for (const kind of ['custom','mold']) {
-      const bar=byId(kind==='custom'?'custom-reviewed-bar':'guild-reviewed-bar');
+    const barIds={custom:'custom-reviewed-bar',mold:'guild-reviewed-bar',
+      adhoc:'adhoc-reviewed-bar',improvements:'improvements-reviewed-bar'};
+    for (const kind of Object.keys(barIds)) {
+      const bar=byId(barIds[kind]);
       if (!bar) continue;
       const total=reviews.countHidden(reviewed,kind,syncId());
       bar.hidden=total===0;
@@ -36,6 +38,13 @@
     ((data.mold_tracker && data.mold_tracker.orders)||[]).forEach(function(o) {
       if ((o.health==='red'||o.health==='amber') && o.task_id) flagged.push(reviews.key('mold',o.task_id));
     });
+    for (const kind of ['adhoc','improvements']) {
+      const tracker=data.workstreams&&data.workstreams[kind];
+      ((tracker&&tracker.orders)||[]).forEach(function(o){
+        if((o.health==='red'||o.health==='amber')&&o.task_id)
+          flagged.push(reviews.key(kind,o.task_id));
+      });
+    }
     reviewed=reviews.reconcile(reviewed,syncId(),flagged);
     reviews.save(reviewStorage,reviewed);
     render();
@@ -44,8 +53,10 @@
     if (!box.checked) return;
     const kind=box.dataset.reviewKind;
     const id=box.dataset.reviewId;
+    const stream=state.board.workstreams&&state.board.workstreams[kind];
     const source=kind==='mold'?
-      ((state.board.mold_tracker && state.board.mold_tracker.orders)||[]):
+      ((state.board.mold_tracker&&state.board.mold_tracker.orders)||[]):
+      (kind==='adhoc'||kind==='improvements')?((stream&&stream.orders)||[]):
       [].concat(state.board.orders||[],state.board.closeout||[]);
     const item=source.find(function(o) {return String(o.task_id)===id;});
     if (!item || !syncId() || (item.health!=='red' && item.health!=='amber')) return;
@@ -189,7 +200,9 @@
     const kind=button.dataset.claudeKind;
     const board=state.board;
     if (!board || !id) return;
-    const rows=kind==='mold' ? (board.mold_tracker && board.mold_tracker.orders || []) :
+    const stream=board.workstreams&&board.workstreams[kind];
+    const rows=kind==='mold' ? (board.mold_tracker&&board.mold_tracker.orders||[]) :
+      (kind==='adhoc'||kind==='improvements') ? ((stream&&stream.orders)||[]) :
       [].concat(board.orders||[],board.closeout||[],board.parked||[]);
     const item=rows.find(function(o){return String(o.task_id)===String(id);});
     if (!item || !window.claudePrompts || typeof window.claudePrompts[kind] !== 'function') {
@@ -387,6 +400,107 @@
     byId('ontrack-closeout-orders').innerHTML=delivered.length?delivered.map(closeoutCard).join(''):
       empty('No delivered orders without warnings','Any eligible delivered orders awaiting final closeout appear here.');
   }
+
+  // Other workstreams have independent ClickUp health rules: never apply
+  // Custom Orders payment or Guild mold checks to these task lists.
+  function workstreamRow(o,kind) {
+    return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td>'+
+      '<td class="order-cell">'+link(o)+
+      '<div class="workstream-task-controls">'+claudeButton(o,kind)+reviewControl(o,kind)+'</div></td>'+
+      '<td>'+esc(o.status)+'</td><td>'+esc(o.owner||'Unassigned')+'</td>'+
+      '<td>'+esc(fmtDay(o.due_date))+'</td><td>'+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+'</td>'+
+      '<td>'+esc(o.priority||'Normal')+'</td>'+
+      '<td class="small-flags workstream-flags">'+flagHtml(o)+'</td></tr>';
+  }
+  function workstreamMobile(o,kind) {
+    return '<article class="mobile-order-card"><div class="mobile-top">'+dots(o)+'<div>'+link(o)+'</div></div>'+
+      '<div class="workstream-mobile-meta"><span>'+esc(o.status)+'</span>'+
+      '<span>Owner: '+esc(o.owner||'Unassigned')+'</span>'+
+      '<span>Due: '+esc(fmtDay(o.due_date))+'</span>'+
+      '<span>Updated: '+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+'</span>'+
+      '<span>Priority: '+esc(o.priority||'Normal')+'</span></div>'+
+      '<div class="badges">'+flagHtml(o)+'</div>'+
+      '<div class="workstream-task-controls">'+claudeButton(o,kind)+reviewControl(o,kind)+'</div></article>';
+  }
+  function workstreamTable(rows,kind) {
+    if(!rows.length)return empty('No matching tasks','Clear filters or switch tabs to see more tasks.');
+    return '<div class="table-wrap desktop-table workstream-table"><table><thead><tr>'+
+      '<th>Health</th><th>Task</th><th>Status</th><th>Assignee</th>'+
+      '<th>Due / next review</th><th>Last update</th><th>Priority</th><th>Flags</th>'+
+      '</tr></thead><tbody>'+rows.map(o=>workstreamRow(o,kind)).join('')+'</tbody></table></div>'+
+      '<div class="mobile-order">'+rows.map(o=>workstreamMobile(o,kind)).join('')+'</div>';
+  }
+  function sortWorkstream(rows,sort) {
+    return rows.slice().sort(function(a,b){
+      if(sort==='name')return a.name.localeCompare(b.name);
+      if(sort==='priority') {
+        const rank={urgent:0,high:1,normal:2,low:3};
+        const p=(rank[a.priority]??4)-(rank[b.priority]??4);
+        if(p)return p;
+      }
+      return (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31')||
+        a.name.localeCompare(b.name);
+    });
+  }
+  function drawWorkstream(kind) {
+    const tracker=state.board.workstreams&&state.board.workstreams[kind];
+    const stream=tracker||{orders:[],counts:{active:0,red:0,amber:0,green:0,complete:0}};
+    const all=stream.orders||[],counts=stream.counts||{};
+    const visible=all.filter(o=>isVisible(o,kind));
+    txt(kind+'-count-red',visible.filter(o=>o.health==='red').length);
+    txt(kind+'-count-amber',visible.filter(o=>o.health==='amber').length);
+    txt(kind+'-count-green',counts.green||0);
+    txt(kind+'-count-active',counts.active||0);
+    txt(kind+'-count-complete',counts.complete||0);
+    const stateNote=byId(kind+'-data-state');
+    stateNote.hidden=Boolean(tracker);
+    if(!tracker) stateNote.textContent='Awaiting the next successful ClickUp sync for this newly connected list. Other workspaces remain available.';
+    const alerts=visible.filter(o=>o.health==='red'||o.health==='amber');
+    txt(kind+'-attention-count',alerts.length);
+    const q=byId(kind+'-search').value.trim().toLowerCase();
+    const filter=byId(kind+'-filter').value;
+    const rows=sortWorkstream(alerts.filter(o=>
+      (filter==='all'||o.health===filter)&&
+      (!q||(o.name+' '+o.status+' '+o.owner).toLowerCase().includes(q))),byId(kind+'-sort').value);
+    byId(kind+'-orders').innerHTML=rows.length?workstreamTable(rows,kind):
+      empty(!tracker?'No synced tasks yet':alerts.length?'Nothing matches these filters':'No current alerts',
+        !tracker?'A successful source sync is required.':
+          alerts.length?'Try clearing your search or health filter.':
+            'Open On-track for green tasks. Reviewed warnings return after the next sync if unresolved.');
+  }
+  function drawWorkstreamOntrack(kind) {
+    const tracker=state.board.workstreams&&state.board.workstreams[kind];
+    const all=((tracker&&tracker.orders)||[]).filter(o=>o.health==='green');
+    txt(kind+'-ontrack-count',all.length);
+    const q=byId(kind+'-ontrack-search').value.trim().toLowerCase();
+    const rows=sortWorkstream(all.filter(o=>!q||
+      (o.name+' '+o.status+' '+o.owner).toLowerCase().includes(q)),byId(kind+'-ontrack-sort').value);
+    byId(kind+'-ontrack-orders').innerHTML=rows.length?workstreamTable(rows,kind):
+      empty(!tracker?'Not synced yet':all.length?'Nothing matches your search':'No tasks currently on track',
+        !tracker?'The list appears after the next ClickUp sync.':
+          'Green means no current dashboard alert, not that the task is complete.');
+  }
+  function selectWorkstreamTab(kind,tab) {
+    if(!['adhoc','improvements'].includes(kind))return;
+    if(!['today','ontrack'].includes(tab))tab='today';
+    byId(kind+'-today-panel').hidden=tab!=='today';
+    byId(kind+'-ontrack-panel').hidden=tab!=='ontrack';
+    document.querySelectorAll('[data-'+kind+'-tab]').forEach(function(button){
+      const active=button.getAttribute('data-'+kind+'-tab')===tab;
+      button.classList.toggle('active',active);
+      if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    });
+    byId('show-'+kind+'-on-track').setAttribute('aria-pressed',String(tab==='ontrack'));
+  }
+  function showWorkstreamOntrack(kind) {
+    if(!state.board)return;
+    selectWorkspace(kind);
+    byId(kind+'-ontrack-search').value='';
+    byId(kind+'-ontrack-sort').value='due';
+    selectWorkstreamTab(kind,'ontrack');
+    drawWorkstreamOntrack(kind);
+    scrollToPanel(kind+'-ontrack-panel');
+  }
   function renderToday() {if(!state.board)return;drawPipeline();drawMyMove();drawChase();drawCloseout();drawMold();drawAll();drawParked();}
   function drawHistory() {
     if (!state.board) return;
@@ -434,7 +548,11 @@
     txt('guild-count-amber',visibleGuild.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();refreshReviewBars();
+    renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
+    for(const kind of ['improvements','adhoc']) {
+      drawWorkstream(kind);drawWorkstreamOntrack(kind);
+    }
+    refreshReviewBars();
   }
   function loadBoard() {
     window.boardBridge.getBoard().then(function(data){ updateSnapshot(data);setNotice('',null); })
@@ -499,14 +617,14 @@
   }
   function readStoredWorkspace() {
     try { const value=window.localStorage&&window.localStorage.getItem('nf-dashboard-workspace-v1');
-      return value==='custom'||value==='guild'?value:'guild'; }
+      return ['guild','custom','improvements','adhoc'].includes(value)?value:'guild'; }
     catch(e) {return 'guild';}
   }
   function selectWorkspace(workspace, save) {
-    if(workspace!=='guild'&&workspace!=='custom')workspace='guild';
+    if(!['guild','custom','improvements','adhoc'].includes(workspace))workspace='guild';
     state.workspace=workspace;
-    byId('guild-workspace').hidden=workspace!=='guild';
-    byId('custom-workspace').hidden=workspace!=='custom';
+    for(const name of ['guild','custom','improvements','adhoc'])
+      byId(name+'-workspace').hidden=workspace!==name;
     document.querySelectorAll('[data-workspace]').forEach(function(button){
       const active=button.dataset.workspace===workspace;
       button.classList.toggle('active',active);
@@ -519,11 +637,14 @@
     selectWorkspace(readStoredWorkspace(),false);
     selectTab('today');
     selectGuildTab('today');
+    for(const kind of ['improvements','adhoc'])selectWorkstreamTab(kind,'today');
     byId('sync-btn').addEventListener('click',syncBoard);
     byId('show-on-track').addEventListener('click',showOnTrackOrders);
     byId('show-guild-on-track').addEventListener('click',showGuildOnTrack);
+    for(const kind of ['improvements','adhoc'])
+      byId('show-'+kind+'-on-track').addEventListener('click',()=>showWorkstreamOntrack(kind));
     // Delegate per-task actions over the whole workstream to support hidden tabs.
-    ['custom-workspace','guild-workspace'].forEach(function(id){
+    ['custom-workspace','guild-workspace','improvements-workspace','adhoc-workspace'].forEach(function(id){
       byId(id).addEventListener('click',function(event){
         const button=event.target.closest('[data-claude-id]');
         if(button&&byId(id).contains(button))copyClaudePrompt(button);
@@ -534,10 +655,12 @@
       });
     });
     byId('clear-stage').addEventListener('click',function(){state.stage='';renderToday();});
-    ['custom','mold'].forEach(function(kind){
-      const bar=byId(kind==='custom'?'custom-reviewed-bar':'guild-reviewed-bar');
+    const barIds={custom:'custom-reviewed-bar',mold:'guild-reviewed-bar',
+      improvements:'improvements-reviewed-bar',adhoc:'adhoc-reviewed-bar'};
+    for(const kind of Object.keys(barIds)) {
+      const bar=byId(barIds[kind]);
       bar.querySelector('[data-undo-reviews]').addEventListener('click',function(){undoReviews(kind);});
-    });
+    }
     byId('parked-toggle').addEventListener('click',function(){state.parkedOpen=!state.parkedOpen;drawParked();});
     ['search','health-filter','waiting-filter','sort-select'].forEach(function(id){
       byId(id).addEventListener(id==='search'?'input':'change',drawAll);
@@ -557,6 +680,17 @@
     document.querySelectorAll('[data-guild-tab]').forEach(function(b){
       b.addEventListener('click',function(){selectGuildTab(this.dataset.guildTab);});
     });
+    for(const kind of ['improvements','adhoc']) {
+      [kind+'-search',kind+'-filter',kind+'-sort'].forEach(function(id){
+        byId(id).addEventListener(id===kind+'-search'?'input':'change',()=>drawWorkstream(kind));
+      });
+      [kind+'-ontrack-search',kind+'-ontrack-sort'].forEach(function(id){
+        byId(id).addEventListener(id===kind+'-ontrack-search'?'input':'change',()=>drawWorkstreamOntrack(kind));
+      });
+      document.querySelectorAll('[data-'+kind+'-tab]').forEach(function(b){
+        b.addEventListener('click',()=>selectWorkstreamTab(kind,b.getAttribute('data-'+kind+'-tab')));
+      });
+    }
     document.querySelectorAll('[data-workspace]').forEach(function(b){
       b.addEventListener('click',function(){selectWorkspace(this.dataset.workspace);});
     });

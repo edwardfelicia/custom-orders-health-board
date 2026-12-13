@@ -89,5 +89,35 @@
       '4. Hold all changes and drafts for my approval. Do not send messages or change ClickUp automatically.'
     ].join('\n');
   }
-  return {order:order, mold:mold};
+  function workstream(o,kind) {
+    if (!o || !o.task_id) throw new Error('Missing workstream task ID');
+    const label=kind==='adhoc'?'Ad Hoc Tasks':'Improvement Initiatives';
+    const aim=kind==='adhoc'
+      ? 'Identify the concrete next action, responsible person and realistic due/review date.'
+      : 'Identify the intended operational improvement, measurable outcome, next deliverable, decision owner and review date.';
+    return [
+      label+' dashboard check: '+value(o.name)+' (ClickUp '+o.task_id+')',
+      'ClickUp task: '+value(o.url),
+      'Current status: '+value(o.status)+
+        '; assignee: '+value(o.owner)+
+        '; priority: '+value(o.priority)+
+        '; ClickUp due/review date: '+value(o.due_date)+
+        '; days since last ClickUp update: '+value(o.days_since_update),
+      'Board flags: '+flags(o),
+      '',
+      'Use this prompt only in the appropriate authorized operations project. This is not a Custom Orders task.',
+      'The board reads ClickUp task metadata only. A due-date alert reflects a ClickUp checkpoint, not proof of missed delivery or savings.',
+      '1. Read the exact ClickUp task description, comments and threaded replies before drawing conclusions. If source access is missing, state it.',
+      '2. Classify each warning: genuine overdue next action, stale/missing ClickUp data, or dashboard-rule mismatch. State evidence (who, where, date).',
+      '3. '+aim,
+      '4. Present Field | Current | Proposed | Evidence / reason for any necessary ClickUp corrections. Do not create fake future deadlines just to make an alert green.',
+      '5. Draft any necessary internal follow-up for approval, with specific owner and requested decision. Do not claim unverified factory or project facts.',
+      '6. Hold all messages and task edits until I explicitly approve them. After approval, apply only authorized changes and re-read to verify.',
+      '7. For each original flag, state whether it should clear, remain valid or need a dashboard-rule fix after the next verified sync. Do not claim a result before syncing.',
+      'End with: Next move; ClickUp; Alerts and expected health; Owner and next review; Held drafts.'
+    ].join('\n');
+  }
+  function adhoc(o){return workstream(o,'adhoc');}
+  function improvements(o){return workstream(o,'improvements');}
+  return {order:order, mold:mold, adhoc:adhoc, improvements:improvements};
 }));

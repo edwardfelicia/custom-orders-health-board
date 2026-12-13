@@ -11,8 +11,10 @@
   const STORAGE_KEY = 'nf-operations-reviewed-v1';
   const LIMIT = 500;
 
+  const SCOPES=['custom','mold','adhoc','improvements'];
+  function scope_(workspace) { return SCOPES.includes(workspace)?workspace:'custom'; }
   function key(workspace, taskId) {
-    const scope = workspace === 'mold' ? 'mold' : 'custom';
+    const scope = scope_(workspace);
     return scope + ':' + String(taskId);
   }
 
@@ -26,7 +28,7 @@
       const value = JSON.parse(storage.getItem(STORAGE_KEY) || '{}');
       if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
       const entries = Object.entries(value).filter(([k, v]) =>
-        /^(custom|mold):[A-Za-z0-9_-]{1,70}$/.test(k) && validEntry(v));
+        /^(custom|mold|adhoc|improvements):[A-Za-z0-9_-]{1,70}$/.test(k) && validEntry(v));
       return Object.fromEntries(entries.slice(-LIMIT));
     } catch (_) { return {}; }
   }
@@ -56,13 +58,13 @@
   }
 
   function restore(records, workspace, sync) {
-    const prefix = (workspace === 'mold' ? 'mold:' : 'custom:');
+    const prefix = (scope_(workspace)+':');
     return Object.fromEntries(Object.entries(records).filter(([k, v]) =>
       !(k.startsWith(prefix) && v.hiddenSync === sync)));
   }
 
   function countHidden(records, workspace, sync) {
-    const prefix = (workspace === 'mold' ? 'mold:' : 'custom:');
+    const prefix = (scope_(workspace)+':');
     return Object.entries(records).filter(([k, v]) =>
       k.startsWith(prefix) && v.hiddenSync === sync).length;
   }

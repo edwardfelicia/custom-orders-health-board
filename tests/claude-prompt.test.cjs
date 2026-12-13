@@ -74,3 +74,19 @@ test('UI wires Claude prompts into My Move, chase, closeout, table and mold trac
   assert.match(ui,/claudeButton\(o,'mold'\)/);
   assert.match(ui,/window\.claudePrompts\[kind\]\(item\)/);
 });
+
+test('Ad Hoc prompt reviews evidence and holds all writes',()=>{
+ const text=prompts.adhoc({task_id:'a1',name:'Update a listing',url:'https://app.clickup.com/t/a1',
+   status:'for review',owner:'Vicky',due_date:'2026-12-11',flags:[{id:'W1',severity:'red',reason:'Checkpoint late'}]});
+ assert.match(text,/Ad Hoc Tasks dashboard check/);
+ assert.match(text,/responsible person and realistic due\/review date/);
+ assert.match(text,/ClickUp task description, comments and threaded replies/);
+ assert.match(text,/Hold all messages and task edits until I explicitly approve/);
+});
+test('Improvements prompt covers measurable outcomes without inventing facts',()=>{
+ const text=prompts.improvements({task_id:'i1',name:'Automation ROI',status:'in progress',owner:'EJ',flags:[]});
+ assert.match(text,/Improvement Initiatives dashboard check/);
+ assert.match(text,/measurable outcome, next deliverable/);
+ assert.match(text,/not a Custom Orders task/);
+ assert.match(text,/Do not claim a result before syncing/i);
+});

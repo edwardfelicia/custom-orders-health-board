@@ -67,3 +67,18 @@ test('older cached snapshot does not prematurely discard a newer review',()=>{
   const marked=review.mark({},'custom','86ajgjtq4',B);
   assert.ok(review.isHidden(review.reconcile(marked,A,[custom]),'custom','86ajgjtq4',B));
 });
+test('new workstream reviewed states are separate and survive a reload',()=>{
+  const storage={cache:{},getItem(k){return this.cache[k]||null;},setItem(k,v){this.cache[k]=v;}};
+  let marked=review.mark({},'adhoc','a1',A);
+  marked=review.mark(marked,'improvements','i1',A);
+  assert.equal(review.isHidden(marked,'adhoc','a1',A),true);
+  assert.equal(review.isHidden(marked,'improvements','i1',A),true);
+  assert.equal(review.isHidden(marked,'custom','a1',A),false);
+  assert.equal(review.save(storage,marked),true);
+  const loaded=review.load(storage);
+  assert.equal(review.countHidden(loaded,'adhoc',A),1);
+  assert.equal(review.countHidden(loaded,'improvements',A),1);
+  const restored=review.restore(loaded,'adhoc',A);
+  assert.equal(review.isHidden(restored,'adhoc','a1',A),false);
+  assert.equal(review.isHidden(restored,'improvements','i1',A),true);
+});

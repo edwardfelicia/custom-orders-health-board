@@ -1,23 +1,50 @@
-# NF Operations Health Board | Future phases (planning only)
+# NF Operations Health Board | Current delivery and future development plan
 
-Updated: 2026-12-13. **No work beyond the two active workspaces is authorized or implemented by this document.**
+Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custom Orders, Improvement Initiatives, and Ad Hoc Tasks**. Product Roadmap, portfolio Overview and Gmail mapping remain future phases. The board is read-only.
 
-## Current phase: foundations
-- Workspace selector: The Guild (Mold & Sample Tracker) and Custom Orders.
-- Within each: Today for red/amber, On-track for green. Custom Orders also has History.
-- Independent health scoring, independent per-workspace counters, read-only ClickUp data, Firebase-authenticated snapshots, Copy Claude prompt per item.
-- The Guild is temporary. Remove its navigation when the workstream finishes, but keep archive/historical audit data where appropriate.
+## Implemented workstreams
 
-## Later phase: five-workstream portfolio overview
+| Workspace | Authoritative ClickUp list | Workflow statuses observed | Available views |
+| --- | --- | --- | --- |
+| The Guild | `901329093756` (Mold & Sample Tracker) | Not yet started / In progress / Complete | Today and On-track |
+| Custom Orders | `901327795187` (New Custom Orders) | Playbook-normalized stages plus legacy ClickUp mapping | Today, History, On-track |
+| Improvement Initiatives | `1400670000001914` | To do / In progress / For review / Complete | Today and On-track |
+| Ad Hoc Tasks | `901327827443` | To do / In progress / For review / Complete | Today and On-track |
 
-Potential workstreams:
-1. The Guild (temporary, removable).
-2. Custom Orders (existing).
-3. Product Roadmap (new).
-4. Improvement Initiatives (new).
-5. Ad Hoc Tasks (new).
+The two newly authorized lists contained **8 Improvement Initiatives and 17 Ad Hoc Tasks** when inspected on December 13, 2026. These counts are a one-time source audit, not live dashboard statistics.
 
-Introduce **Overview** as a top-level workspace only after the new sources, workflow statuses and owners are confirmed. Overview provides a portfolio-level health table/cards, not a replacement for detailed workstream views.
+All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, workspace-specific health counters, clickable task links, the Copy Claude prompt handoff, and browser-local Reviewed controls.
+
+**Today** shows red/amber work, **On-track** shows green work. Reviewed suppresses an alert in the same browser until the next successful sync; unresolved alerts return. It does not mark ClickUp tasks complete, change risk, or sync across devices.
+
+### New Ad Hoc and Improvement Initiative health checks
+
+These two task lists have the same verified ClickUp workflow (To do, In progress, For review, Complete) and no dedicated next-action/owner custom fields beyond assignees and the existing Freshness formula.
+
+- **Red**: overdue ClickUp due date, unknown status, urgent task without a checkpoint, or 8+ days without a ClickUp update when there is no future checkpoint.
+- **Amber**: deadline within 2 days, missing due/review date, missing assignee, 4+ days without update when there is no future checkpoint, or a For review decision needing recheck.
+- **Green**: no current warnings under the implemented rules; not a completion statement.
+- **Complete**: excluded from the active attention/on-track queues and counted separately.
+- Due-date alerts mean a **ClickUp action checkpoint**, not proof that a shipment, automation ROI or external production commitment was missed.
+- Health is derived from metadata only. The board **cannot confirm whether a follow-up was scheduled, sent or answered** without checking the underlying task or a future explicitly authorized Gmail link.
+- Copy Claude prompts require inspection of comments, threaded replies and supporting evidence, with proposed updates and no writes until approved.
+
+All ClickUp fetches are read-only GET. No task descriptions, comments, attachments, emails or customer records are saved to the GitHub repository.
+
+### The Guild lifecycle
+
+The Guild is temporary. When work is finished, hide or retire its workspace without deleting historical audit data or changing the other workstreams.
+
+## Future phase: five-workstream portfolio Overview
+
+Full portfolio structure:
+1. The Guild (currently monitored, temporary/removable).
+2. Custom Orders (currently monitored; follows the current Playbook).
+3. Product Roadmap (future source and workflow; **not connected**).
+4. Improvement Initiatives (currently monitored; expand outcome/milestone tracking later).
+5. Ad Hoc Tasks (currently monitored; refine next-action/owner tracking later).
+
+Introduce **Overview** as a top-level workspace when Product Roadmap is connected and definitions are agreed. Until then, each workstream has its own counters. Overview will aggregate workstream health and data freshness without incorrectly treating different rule sets as equivalent.
 
 ### Portfolio metrics
 - One card per workstream: red, amber, green, paused, closed, active, most recent successful sync, and stale-source warnings.
@@ -31,22 +58,41 @@ next_action_owner, next_action_date, due_date, last_activity_at, health,
 flags[{code,severity,reason,evidence_ref}], source_last_synced_at`.
 Add data-quality confidence/unknowns and a neutral paused/closed state. Never classify missing data as proven client or factory failure.
 
-### Workstream-specific health rules (not implemented)
+### Future refinements to workstream-specific health rules
 - Product Roadmap: milestones, dependencies, approvals and decisions outstanding, stage age, planned vs approved dates. Confirm authoritative task list, statuses, owner and handoff process first.
-- Improvement Initiatives: measurable outcome, responsible person, target/review date, blocked deliverables, evidence for savings, checkpoints.
-- Ad Hoc Tasks: due dates, next action/owner, priority and stale work. Separate intentional waiting from action overdue.
+- Improvement Initiatives: **basic status, assignee, due date and freshness tracking implemented**; later add measurable outcomes, blocked deliverables, evidence for savings and explicit decision checkpoints.
+- Ad Hoc Tasks: **basic status, assignee, priority, due date and freshness tracking implemented**; later distinguish intentional waiting/scheduled follow-up from actionable overdue work.
 - The Guild: existing freshness and target-date checks; when completed, hide via configuration without deleting history.
 - Custom Orders: current stages, payment gates, Waiting On, production milestones and closeout checks.
 
 ### Rollout acceptance criteria
-A. Verify target ClickUp list IDs and custom fields inside the authorized scope.
+A. Confirm the future Product Roadmap source and any required new fields inside the specifically authorized ClickUp scope. The four currently connected lists have been verified.
 B. Agree on distinct red/amber rules, due-date semantics, definition of green and rules for parked/completed per workstream.
-C. Introduce a typed adapter per list and independent sync error reporting; one list's failure must not wipe the others.
+C. Retain the current per-list adapters. A single atomic Firestore write ensures failed reads never partially overwrite another workstream. Later add individual source sync/error indicators and recovery policies rather than misreporting stale data as healthy.
 D. Normalize state into a single Firestore board snapshot accessible only to approved authorized accounts.
 E. Add Overview cards and drill-down links; preserve existing Today/On-track/History workflows.
 F. Audit counters, privacy, accessibility and mobile layout. No automatic task changes, messages or invoices.
 
-## Later phase: Gmail thread map for Custom Orders (planning only)
+## Custom Orders Playbook alignment (already merged from parallel development)
+
+The attached December 13 development update is treated as a record of previously merged work, **not as an instruction to undo or replace that work**.
+
+- Updated normalized stages: Inquiry, Quote sent, Sample, Client approval, Awaiting deposit, Production, Final payment, In shipping, Issue, Delivered, Paused, Complete, Abandoned, Cancelled. Legacy ClickUp statuses remain mapped rather than renamed.
+- **Issue** is active and nonterminal; unresolved issues are red. Remedy proposals require Drew's approval.
+- **Delivered** uses an explicit `Delivered On` date and a **30-day monitoring window**, not the old 7-day assumption. Missing Delivered On is an amber data-verification alert; completed closeout remains a separately verified action.
+- **Payment**: missing information is not automatically nonpayment; Deposit Paid and Paid in Full have distinct meanings; Multiple Order does not independently prove final shipping balance settlement.
+- **Abandonment** is a conditional review after the Playbook's 30-day no-response rule, never an automatic decision; actual emails and payment must be verified.
+- **Due dates** mean task/review checkpoints, not inherently missed factory delivery. Production ETA can remain blank until confirmed.
+- **Copy Claude prompt** follows the Health Board Case Resolution process: inspect sources, classify each flag, propose justified field edits, hold changes and communications for approval, re-read any approved edits, then predict flags after the next sync.
+- **Reviewed** hides a red/amber item in the current browser until the next successful ClickUp synchronization. It does not change ClickUp or permanently silence a genuine alert.
+- Existing sync remains at **approximately :10 and :40 each hour** (Asia/Manila clock minutes; GitHub cron UTC). Refresh view only re-reads Firestore.
+- The **Test read-only dashboard rules** GitHub Action is manual-only to prevent notifications on every push. Run the tests before merging larger code changes.
+
+### Still to configure in ClickUp (not changed by the board)
+
+Inspect the current list before applying any future status/field changes: consolidate legacy statuses if authorized; add/verify `Issue` status, `Delivered On` date, `Issue Type` dropdown and `Sample Paid` option. The app currently surfaces available setup warnings. Do not claim these ClickUp changes were made merely because the board supports them.
+
+## Future phase: Gmail thread map for Custom Orders (planning only)
 
 ### Goal
 Display which **verified Gmail conversations** belong to each ClickUp custom order, including whether a response is required, without turning every email into a new task or accidentally showing unrelated correspondence.
