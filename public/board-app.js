@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', healthyOpen:false, parkedOpen:false, tab:'today'};
+  const state = {board:null, stage:'', healthyOpen:false, closeoutHealthyOpen:false, parkedOpen:false, tab:'today'};
   const byId = function (id) { return document.getElementById(id); };
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const healthRank = {red:0,amber:1,green:2,parked:3};
@@ -182,6 +182,75 @@
       byId('healthy-button').addEventListener('click',function(){state.healthyOpen=false;drawAll();});
     } else collapse.innerHTML='';
   }
+
+  function closeoutCard(o) {
+    const time=o.days_in_status==null?'time not recorded':o.days_in_status+'d in Delivered';
+    return '<article class="order-row closeout-row">'+dots(o)+
+      '<div class="order-main">'+link(o)+
+      '<div class="order-sub">Payment: '+esc(o.payment_status||'Not marked')+' · '+esc(time)+'</div>'+
+      '<div class="badges">'+flagHtml(o)+'</div></div>'+
+      '<span class="closeout-status">Delivered</span></article>';
+  }
+  function drawCloseout() {
+    const orders=state.board.closeout||[];
+    txt('closeout-count',orders.length);
+    const red=orders.filter(o=>o.health==='red').length;
+    const amber=orders.filter(o=>o.health==='amber').length;
+    txt('closeout-summary',red+' payment checks · '+amber+' reviews');
+    const shown=state.closeoutHealthyOpen?orders:orders.filter(o=>o.health!=='green');
+    const hidden=orders.length-shown.length;
+    byId('closeout-orders').innerHTML=shown.length?shown.map(closeoutCard).join(''):
+      empty(orders.length?'No closeout warnings':'No deliveries awaiting closeout',
+        orders.length?'These deliveries have no detected payment or age warnings. Review and mark Complete after reconciliation.':'Delivered orders appear here after syncing.');
+    const bottom=byId('closeout-healthy');
+    if(hidden) {
+      bottom.innerHTML='<button class="secondary-toggle" id="closeout-toggle">Show '+hidden+' green delivered orders +</button>';
+      byId('closeout-toggle').addEventListener('click',function(){state.closeoutHealthyOpen=true;drawCloseout();});
+    } else if(state.closeoutHealthyOpen && orders.some(o=>o.health==='green')) {
+      bottom.innerHTML='<button class="secondary-toggle" id="closeout-toggle">Hide green delivered orders -</button>';
+      byId('closeout-toggle').addEventListener('click',function(){state.closeoutHealthyOpen=false;drawCloseout();});
+    } else bottom.innerHTML='';
+  }
+  function moldCell(o) {
+    return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td>'+
+      '<td class="order-cell">'+link(o)+'</td><td>'+esc(o.status)+'</td>'+
+      '<td>'+esc(fmtDay(o.due_date))+'</td>'+
+      '<td>'+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+'</td>'+
+      '<td>'+esc(o.priority||'Normal')+'</td><td class="small-flags">'+flagHtml(o)+'</td></tr>';
+  }
+  function moldMobile(o) {
+    return '<article class="mobile-order-card"><div class="mobile-top">'+dots(o)+'<div>'+link(o)+'</div></div>'+
+      '<div class="mobile-meta"><span>'+esc(o.status)+'</span><span>Due: '+esc(fmtDay(o.due_date))+
+      '</span><span>Updated: '+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+
+      '</span><span>Priority: '+esc(o.priority||'Normal')+'</span></div>'+
+      '<div class="badges">'+flagHtml(o)+'</div></article>';
+  }
+  function drawMold() {
+    const tracker=state.board.mold_tracker||{};
+    const all=tracker.orders||[];
+    txt('mold-count',all.length);
+    const counts=tracker.counts||{red:0,amber:0,green:0,complete:0};
+    byId('mold-summary').innerHTML=
+      '<span class="tracker-badge red">'+esc(counts.red||0)+' urgent</span>'+
+      '<span class="tracker-badge amber">'+esc(counts.amber||0)+' watch</span>'+
+      '<span class="tracker-badge green">'+esc(counts.green||0)+' on track</span>'+
+      (counts.complete?'<span class="tracker-badge muted">'+esc(counts.complete)+' complete</span>':'');
+    const q=byId('mold-search').value.trim().toLowerCase();
+    const health=byId('mold-filter').value;
+    const rows=all.filter(o=>(health==='all'||o.health===health)&&
+      (!q||(o.name+' '+o.status).toLowerCase().includes(q)));
+    const out=byId('mold-orders');
+    if(!rows.length) {
+      out.innerHTML=empty(all.length?'Nothing matches the tracker filters':'No active tracker tasks',
+        all.length?'Clear the search or health filter.':'The Guild tasks appear here after the next successful ClickUp sync.');
+      return;
+    }
+    out.innerHTML='<div class="table-wrap desktop-table"><table><thead><tr><th>Health</th><th>Task</th>'+
+      '<th>Status</th><th>Target date</th><th>Last updated</th><th>Priority</th><th>Flags</th>'+
+      '</tr></thead><tbody>'+rows.map(moldCell).join('')+'</tbody></table></div>'+
+      '<div class="mobile-order">'+rows.map(moldMobile).join('')+'</div>';
+  }
+
   function drawParked() {
     const list=state.board.parked;
     txt('parked-counter',list.length);
@@ -192,7 +261,7 @@
     byId('parked-toggle').setAttribute('aria-expanded',String(state.parkedOpen));
     txt('parked-caret',state.parkedOpen?'Hide −':'Show +');
   }
-  function renderToday() {if(!state.board)return;drawPipeline();drawMyMove();drawChase();drawAll();drawParked();}
+  function renderToday() {if(!state.board)return;drawPipeline();drawMyMove();drawChase();drawCloseout();drawMold();drawAll();drawParked();}
   function drawHistory() {
     if (!state.board) return;
     const history=state.board.history;
@@ -222,7 +291,7 @@
     updateHeader(board.meta);
     txt('count-red',board.counts.red);txt('count-amber',board.counts.amber);
     txt('count-green',board.counts.green);txt('count-active',board.counts.active);
-    txt('count-parked',board.counts.parked);txt('today-date',manilaDayNow());
+    txt('count-parked',board.counts.parked);txt('count-closeout',board.counts.closeout||0);txt('today-date',manilaDayNow());
     renderToday();drawHistory();
   }
   function loadBoard() {
@@ -255,6 +324,8 @@
       byId(id).addEventListener(id==='search'?'input':'change',drawAll);
     });
     byId('history-period').addEventListener('change',drawHistory);
+    byId('mold-search').addEventListener('input',drawMold);
+    byId('mold-filter').addEventListener('change',drawMold);
     document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){selectTab(this.dataset.tab);});});
     window.addEventListener('board-auth-ready', loadBoard);
     loadBoard();
