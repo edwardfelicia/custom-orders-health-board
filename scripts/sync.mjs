@@ -33,6 +33,23 @@ try {
   const changeLog=[...(old.changes||[]),...changes].slice(-1200);
   const syncLog=[...(old.sync_log||[]),{started_at:stamp,duration_ms:Date.now()-started,tasks_read:tasks.length+moldFeed.tasks.length,api_calls:calls+moldFeed.calls,result:'ok',error_text:''}].slice(-500);
   const board=core.assembleBoard_(orders,changeLog,syncLog,core.CONFIG,stamp,moldOrders);
+  // Report actual ClickUp setup gaps without introducing additional API calls.
+  const fieldDefs=Object.values(definitions);
+  const getField=name=>fieldDefs.find(f=>String(f.name||'').trim().toLowerCase()===name.toLowerCase());
+  const pending=[];
+  if(!getField('Delivered On')) pending.push('Delivered On date field');
+  if(!getField('Issue Type')) pending.push('Issue Type dropdown');
+  const paymentField=getField('Payment Status');
+  const paymentOptions=((paymentField&&paymentField.type_config||{}).options||[]);
+  if(!paymentOptions.some(o=>String(o.name||o.label||'').trim().toLowerCase()==='sample paid')) {
+    pending.push('Sample Paid option under Payment Status');
+  }
+  const legacyStatuses=new Set(['sample invoiced','sample shipped',
+    'artwork: in progress','artwork: for approval','pre-production confirm','in production']);
+  if(tasks.some(t=>legacyStatuses.has(String(t.status&&t.status.status||'').toLowerCase()))) {
+    pending.push('legacy status names still in use (mapped to new Playbook stages)');
+  }
+  board.meta.setup_pending=pending;
   const privateData={orders,mold_orders:moldOrders,changes:changeLog,sync_log:syncLog,version:2};
   const publishedData={payload:board,synced_at:stamp};
   for(const data of [privateData,publishedData]) {
