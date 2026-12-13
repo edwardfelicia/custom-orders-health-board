@@ -1,0 +1,21 @@
+{
+  "name": "custom-orders-health-board",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private read-only ClickUp health dashboard",
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "test": "node --test tests/*.test.cjs",
+    "deploy": "firebase deploy --only hosting,firestore:rules"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0"
+  },
+  "devDependencies": {
+    "firebase-tools": "^14.0.0"
+  }
+}
