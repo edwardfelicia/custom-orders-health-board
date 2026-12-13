@@ -98,6 +98,26 @@
     return o.days_waiting == null ? 'Not tracked' : String(o.days_waiting)+'d waiting';
   }
   function client(o) {return o.company || o.customer_name || 'Client not recorded';}
+  function statusHtml(o) {
+    // Normalized Playbook stage, with actual ClickUp legacy value shown.
+    const raw=String(o.status||'');
+    const stage=String(o.stage||'Unknown');
+    let html='<strong>'+esc(stage)+'</strong>';
+    if (stage.toLowerCase()!==raw.toLowerCase() && stage!=='Unknown') {
+      html+='<span class="cell-secondary legacy-stage">ClickUp: '+esc(raw)+'</span>';
+    }
+    if (stage==='Issue') {
+      html+='<span class="cell-secondary issue-type">Issue Type: '+esc(o.issue_type||'not recorded')+'</span>';
+    }
+    return html;
+  }
+  function deliveryWatch(o) {
+    if (!o.delivered_on) return 'Receipt date not verified';
+    const days=o.days_since_delivery;
+    if (days===null || days===undefined || days<0) return 'Check Delivered On date';
+    if (days<30) return (30-days)+' days left in 30-day watch';
+    return '30-day watch reached; closeout review required';
+  }
   function dueBox(o) {
     const overdue = o.flags && o.flags.some(function (f) {return f.id==='H1';});
     return '<div class="due-box '+(overdue?'over':'')+'">DUE<strong>'+esc(fmtDay(o.due_date))+'</strong></div>';
@@ -108,7 +128,7 @@
   }
   function tinyOrder(o) {
     return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
-      '<div class="order-sub">'+esc(client(o))+' · '+esc(o.status)+' · Waiting on '+esc(o.waiting_on||'not set')+'</div>'+
+      '<div class="order-sub">'+esc(client(o))+' · '+esc(o.stage||o.status)+' · Waiting on '+esc(o.waiting_on||'not set')+'</div>'+
       '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+(o.is_parked?'':reviewControl(o,'custom'))+'</div>'+dueBox(o)+'</article>';
   }
   function empty(title, detail) {
@@ -242,13 +262,13 @@
   }
   function tableOrder(o) {
     return '<tr><td><span class="health-tag '+esc(o.health)+'">'+esc(o.health)+'</span></td><td class="order-cell">'+link(o)+
-      '<div class="cell-secondary">'+esc(client(o))+'</div>'+claudeButton(o)+reviewControl(o,'custom')+'</td><td>'+esc(o.status)+'</td><td>'+esc(o.waiting_on||'Not set')+'</td>'+
+      '<div class="cell-secondary">'+esc(client(o))+'</div>'+claudeButton(o)+reviewControl(o,'custom')+'</td><td>'+statusHtml(o)+'</td><td>'+esc(o.waiting_on||'Not set')+'</td>'+
       '<td>'+esc(waitText(o))+(o.status_since_source==='estimate'?' <span title="Estimated from date updated">~</span>':'')+'</td><td>'+esc(fmtDay(o.due_date))+'</td>'+
       '<td>'+esc(fmtDay(o.production_eta))+'</td><td>'+esc(o.payment_status||'Not set')+'</td><td class="small-flags">'+flagHtml(o)+'</td></tr>';
   }
   function mobileOrder(o) {
     return '<article class="mobile-order-card"><div class="mobile-top">'+dots(o)+'<div>'+link(o)+'<div class="order-sub">'+esc(client(o))+'</div></div></div>'+
-      '<div class="mobile-meta"><span>'+esc(o.status)+'</span><span>Waiting: '+esc(o.waiting_on||'Not set')+'</span><span>'+esc(waitText(o))+'</span><span>Due: '+esc(fmtDay(o.due_date))+'</span></div>'+
+      '<div class="mobile-meta"><span>'+esc(o.stage||o.status)+'</span><span>Waiting: '+esc(o.waiting_on||'Not set')+'</span><span>'+esc(waitText(o))+'</span><span>Due: '+esc(fmtDay(o.due_date))+'</span></div>'+
       '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+reviewControl(o,'custom')+'</article>';
   }
   function renderTable(orders) {
@@ -263,10 +283,10 @@
       empty('No custom order alerts','Active orders with no current flags are on the On-track tab.');
   }
   function closeoutCard(o) {
-    const time=o.days_in_status==null?'time not recorded':o.days_in_status+'d in Delivered';
+    const time=deliveryWatch(o);
     return '<article class="order-row closeout-row">'+dots(o)+
       '<div class="order-main">'+link(o)+
-      '<div class="order-sub">Payment: '+esc(o.payment_status||'Not marked')+' · '+esc(time)+'</div>'+
+      '<div class="order-sub">Payment: '+esc(o.payment_status||'Not marked')+' · Delivered On: '+esc(fmtDay(o.delivered_on))+' · '+esc(time)+'</div>'+
       '<div class="badges">'+flagHtml(o)+'</div>'+claudeButton(o)+reviewControl(o,'custom')+'</div>'+
       '<span class="closeout-status">Delivered</span></article>';
   }
@@ -373,7 +393,7 @@
     const history=state.board.history;
     const period=byId('history-period').value;
     const out=history.outcomes[period];
-    const fields=[['Orders opened',out.opened],['Reached sample or later',out.reached_sample],
+    const fields=[['Orders opened',out.opened],['Observed sample / fulfillment',out.reached_sample],
       ['Inquiry to order',out.conversion_pct===null?'N/A':out.conversion_pct+'%'],['Delivered / complete',out.delivered_or_complete],
       ['Abandoned',out.abandoned],['Cancelled',out.cancelled]];
     byId('history-kpis').innerHTML=fields.map(function (entry) {
@@ -395,6 +415,13 @@
     if (!state.board) return;
     const board=state.board;
     updateHeader(board.meta);
+    const setup=byId('custom-setup-notice');
+    if (setup) {
+      const pending=board.meta && board.meta.setup_pending || [];
+      setup.hidden=!pending.length;
+      if (pending.length) setup.textContent='ClickUp workflow setup pending: '+pending.join('; ')+
+        '. Legacy stages are interpreted by the updated Playbook. No ClickUp fields are changed by the board.';
+    }
     const visibleOrders=(board.orders||[]).filter(function(o){return isVisible(o,'custom');});
     const parkedAmber=(board.parked||[]).filter(function(o){return o.health==='amber';}).length;
     txt('count-red',visibleOrders.filter(function(o){return o.health==='red';}).length);

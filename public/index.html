@@ -74,6 +74,7 @@
       </div>
       </section>
       <section id="custom-workspace" class="workspace-panel" aria-label="Custom Orders dashboard" hidden>
+      <div id="custom-setup-notice" class="workflow-setup-note" role="status" hidden></div>
       <section class="stats" aria-label="Custom Orders health summary">
         <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="count-red">0</div><div class="stat-note">Red, urgent</div></div>
         <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="count-amber">0</div><div class="stat-note">Amber, follow up</div></div>
@@ -87,7 +88,7 @@
         <span class="tab-caption">CUSTOM ORDERS · READ-ONLY</span>
       </nav>
       <div id="today-panel">
-        <p class="copy-claude-note">Review items one by one. Check <strong>Reviewed</strong> to temporarily clear an alert from this browser. Unresolved alerts return after the next successful ClickUp sync. Nothing is changed in ClickUp.</p>
+        <p class="copy-claude-note"><strong>Flags are signals, not verified facts.</strong> Use the order's actual ClickUp comments and email to resolve them. Check <strong>Reviewed</strong> to temporarily clear a task from this browser; unresolved alerts return at the next successful sync. The board cannot verify customer email or factory promises.</p>
           <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
             <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
@@ -104,7 +105,7 @@
             </div>
             <span class="section-subtle" id="closeout-summary">Shipment delivered, final checks pending</span>
           </div>
-          <p class="hint">The original due date stops counting as overdue after delivery. Verify payment, reconcile all shipments, then mark Complete in ClickUp.</p>
+          <p class="hint">Delivered On starts a 30-day watch. The old shipment due date no longer implies late delivery. After 30 days with no open Issue, reconcile payment, all shipments, assigned comments and other closeout items before proposing Complete. The board never completes tasks automatically.</p>
           <div id="closeout-orders" class="list-panel"></div>
           
         </section>
@@ -115,7 +116,7 @@
         <section class="section parked-section"><button class="disclosure" id="parked-toggle" aria-expanded="false"><span><span class="parked-icon">Ⅱ</span> Parked orders <strong id="parked-counter">0</strong><span id="parked-review-label" class="parked-alert"></span></span><span id="parked-caret">Show +</span></button><div id="parked-list" hidden></div></section>
       </div>
       <div id="history-panel" hidden>
-        <section class="section"><div class="section-heading"><div><div class="eyebrow">OBSERVATIONS / PERFORMANCE</div><h2>Outcomes</h2></div><label class="range-select"><span>Period</span><select id="history-period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All available</option></select></label></div><div id="history-kpis" class="history-kpis"></div><p class="hint">Conversion is based on current status and observed status transitions. Older orders may lack full stage history.</p></section>
+        <section class="section"><div class="section-heading"><div><div class="eyebrow">OBSERVATIONS / PERFORMANCE</div><h2>Outcomes</h2></div><label class="range-select"><span>Period</span><select id="history-period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All available</option></select></label></div><div id="history-kpis" class="history-kpis"></div><p class="hint">Stage history is observational, not proof of client approval or payment. Digital mold proof and deposit stages do not establish that a physical sample was approved. Older orders may lack full transition history.</p></section>
         <section class="section"><div class="section-heading"><div><div class="eyebrow">RECORDED STATUS CHANGES</div><h2>Time per stage</h2></div></div><div id="stage-times"></div><p class="hint">Measured only for stages fully observed between syncs on finished orders. New installations need time to collect reliable stage history.</p></section>
         <section class="section"><div class="section-heading"><div><div class="eyebrow">CLOSED WORK</div><h2>Finished orders</h2></div></div><div id="finished-orders"></div></section>
       </div>
@@ -131,12 +132,12 @@
         </section>
         <section class="section ontrack-section" aria-label="Delivered orders without warnings">
           <div class="section-heading"><div><div class="eyebrow">DELIVERED / NO WARNINGS</div><h2>Delivered, awaiting closeout <span class="heading-counter" id="ontrack-closeout-count">0</span></h2></div><span class="section-subtle">Not yet marked Complete</span></div>
-          <p class="hint">Delivered orders without payment or age alerts stay here until reconciliation is complete.</p>
+          <p class="hint">A green Delivered order can still be inside its 30-day watch. Green means no current board warning, not client acceptance, payment reconciliation or permission to mark Complete.</p>
           <div id="ontrack-closeout-orders" class="list-panel"></div>
         </section>
       </div>
       </section>
-      <footer>Built for Norse Foundry · Manila calendar days · Data stays in private Firebase Firestore · No emails or ClickUp changes are sent by this board.</footer>
+      <footer>Built for Norse Foundry · Manila calendar days · Read-only ClickUp snapshot · No emails, invoices, task updates or Playbook edits are sent by this board.</footer>
     </main>
   </div>
   <aside id="auth-overlay" class="auth-overlay">
