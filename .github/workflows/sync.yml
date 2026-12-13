@@ -7,11 +7,10 @@ on:
       - 'src/**'
       - 'scripts/**'
       - '.github/workflows/sync.yml'
+  # GitHub schedules are best-effort. Off-peak minutes reduce congestion.
+  # Updating the cron also re-registers its schedule actor on the default branch.
   schedule:
-    - # GitHub schedules are best-effort. Off-peak minute offsets can reduce
-    # dispatch congestion. Editing the cron also re-registers the schedule
-    # actor when its association has gone stale.
-    cron: "17,47 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
