@@ -16,7 +16,8 @@ test('Only safe metadata and names are included',()=>{
  const n=t.normalizeTask_(raw,'adhoc',stamp);
  assert.equal(n.owner,'EJ');
  assert.equal(n.url,'https://app.clickup.com/t/x7');
- for(const key of ['description','markdown_description','assignees','email','comments','attachments','custom_fields'])
+ assert.deepEqual(n.assignees,[]); // no numeric ClickUp ID to validate
+ for(const key of ['description','markdown_description','email','comments','attachments','custom_fields'])
    assert.equal(Object.prototype.hasOwnProperty.call(n,key),false,key);
 });
 test('Upcoming due date is amber but a later date is green',()=>{

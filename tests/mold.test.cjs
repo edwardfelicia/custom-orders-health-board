@@ -12,7 +12,7 @@ test('Tracker only copies sanitized metadata',()=>{
  const o=t.normalizeTask_(task,stamp);
  assert.equal(o.name,'Demo mold');
  assert(!Object.prototype.hasOwnProperty.call(o,'markdown_description'));
- assert(!Object.prototype.hasOwnProperty.call(o,'assignees'));
+ assert.deepEqual(o.assignees,[]); // sanitized metadata has no raw email or identity
  assert(!Object.prototype.hasOwnProperty.call(o,'description'));
 });
 test('Future due date makes recently inactive tracker green',()=>{
