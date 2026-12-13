@@ -206,3 +206,57 @@ and explicitly held products never enter daily execution alerts.
 Operational verification before rollout: test current ClickUp List API dependency
 coverage, both synced task counts and source warnings, and a sample of unblocked,
 blocked, parked and live products. Run the complete test suite.
+
+
+## Future phase: Drew executive view and evidence-based weekly/monthly digests (planning only)
+
+**Status: NOT IMPLEMENTED. This is a future work item, not a Phase 3 requirement.**
+The objective is to give Drew a useful portfolio view and ensure EJ's coordination
+and improvement work is visible with evidence, rather than buried in daily activity.
+Do not imply that EJ independently caused a team outcome or that a flagged item was
+resolved without an approved ClickUp record.
+
+**Proposed Drew view**
+- A separate, least-privilege authenticated management view, not access to EJ's
+  private reviews, owner overrides, Pomodoro history, preferences or personal notes.
+- Product Roadmap by Target Launch (Q1 before Q2), original ClickUp Project
+  Progress, verified dependency-ready work, major approvals/decisions and
+  Parking Lot candidates needing Drew's planning review.
+- Cross-workstream weekly movement: newly flagged tasks, warnings cleared,
+  explicitly completed tasks, persistent warnings, verified dependency blocks,
+  current blockers needing a decision, source coverage and freshness. Do not
+  rebrand overdue ClickUp checkpoints as factory delays.
+- Separate EJ's demonstrable coordination outputs (follow-ups, documented
+  decisions, unblocked handoffs, process improvements) from commercial outcomes
+  requiring independent evidence or approvals.
+
+**Future digest plan**
+- Weekly concise summary for Drew: prioritized product targets, observable
+  progress since the last report, decisions needed with source task links,
+  exceptions and immediate next moves. No unverified cost/time savings.
+- Monthly concise rollup: actual status and deliverable transitions, key
+  product launch movement, approved improvements and their evidence, unresolved
+  decisions, Parking Lot review candidates, and EJ's evidenced contributions.
+- Always include source task links, observation dates, named decision owners,
+  data-freshness limitations and a no-change/insufficient-evidence option.
+  Draft and hold; do not email or notify Drew automatically without explicit
+  approval of recipient, cadence, delivery channel and message content.
+- Preserve Drew's commercial authority and existing owner/approver boundaries.
+  Do not call a silence an approval, attribute team work solely to EJ, or infer
+  value simply from a task being created or a status turning green.
+
+**Evidence and accounting decision to confirm when this phase is authorized**
+A focused, private contribution/decision ledger could make the digest auditable.
+If warranted, first agree on whether to use an authorized Google Sheet, project
+database, or verified ClickUp fields. Candidate columns are record ID,
+week/month, source task URL, workstream/product, previous and current verified
+state, action taken, EJ contribution, other owners, outcome evidence, claimed
+benefit and confidence, approval/decision requested, next review, and last
+verified timestamp. A summary-generation prompt should be restricted to those
+verified sources, distinguish observations from interpretation, and never treat
+absence of proof as proof of completion. **Do not create or edit a Sheet, prepare
+a delivery automation, broaden authentication, or implement these features
+without a separate user instruction and source/destination authorization.**
+
+Phase 3 trend data can inform that later design, but cannot alone substantiate
+individual impact or business ROI.
