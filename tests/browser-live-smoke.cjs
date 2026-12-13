@@ -216,6 +216,9 @@ async function main(){
     assert(calls.some(c=>c[0]==='savePreferences'&&c[1].clickUpUserId==='123'));
   });
   await check('Action queue prefers Q1 amber ahead of Q2 red despite severity',async()=>{
+    await page.locator('#overview-actions-details summary').click();
+    if(await page.locator('#action-toggle-mine').isVisible())
+      await page.locator('#action-toggle-mine').click();
     const list=await page.locator('#action-list-mine').innerText();
     const near=list.indexOf('QA Name Approval'),later=list.indexOf('QA Future SKU');
     assert(near>=0&&later>=0,'Both roadmap actions must be visible');
