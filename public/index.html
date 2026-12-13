@@ -29,6 +29,7 @@
       </section>
       <nav class="tabs" aria-label="Board views"><button data-tab="today" class="tab active" aria-current="page">Today</button><button data-tab="history" class="tab">History</button><span class="tab-caption">READ-ONLY · CLICKUP SNAPSHOT</span></nav>
       <div id="today-panel">
+        <p class="copy-claude-note">Need help with a specific item? Choose <strong>Copy Claude prompt</strong> on its row, then paste into the relevant approved Claude project to review evidence and draft a next move. Nothing is sent automatically.</p>
         <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
         <div class="two-col">
           <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" class="list-panel"></div></section>
@@ -86,6 +87,7 @@
     </div>
   </aside>
   <script type="module" src="./auth.js"></script>
+  <script src="./claude-prompts.js"></script>
   <script type="module" src="./board-app.js"></script>
 </body>
 </html>
