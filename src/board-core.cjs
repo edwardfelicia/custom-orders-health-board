@@ -385,14 +385,17 @@ function buildOutcomes_(orders, changeRows, today, windowDays) {
   const opened = orders.filter(function (o) {
     return Boolean(o.date_created && (!cutoff || String(o.date_created).slice(0,10) >= cutoff));
   });
+  // Deposit-first mold orders and digital proof approvals do not prove a
+  // physical sample has happened. Only an observed Sample stage (or a later
+  // unambiguous fulfillment stage) contributes to this historical indicator.
+  const sampledStages = ['Sample','Production','Final payment','In shipping','Delivered','Issue'];
   const touchedAdvanced = {};
   changeRows.filter(function (change) { return change.field === 'status'; }).forEach(function (change) {
-    const stage = getStage_(change.new_value);
-    if (STAGE_ORDER.indexOf(stage) >= STAGE_ORDER.indexOf('Sample')) touchedAdvanced[change.task_id] = true;
+    if (sampledStages.includes(getStage_(change.new_value)))
+      touchedAdvanced[change.task_id] = true;
   });
   const reached = opened.filter(function (o) {
-    const stageIndex = STAGE_ORDER.indexOf(o.stage);
-    return stageIndex >= STAGE_ORDER.indexOf('Sample') || o.status === 'complete' || touchedAdvanced[o.task_id];
+    return sampledStages.includes(o.stage) || o.status === 'complete' || touchedAdvanced[o.task_id];
   });
   const finishes = orders.filter(function (o) {
     const finishedDate = String(o.date_closed || o.date_updated || '').slice(0,10);
@@ -464,7 +467,8 @@ function rowToBoard_(row, today) {
     flags,
     is_parked:row.status === 'paused', is_terminal:isTerminal_(row.status),
     days_waiting:daysWaiting_(row,today),
-    days_in_status:daysInCurrentStatus_(row,today)
+    days_in_status:daysInCurrentStatus_(row,today),
+    days_since_delivery:daysBetween_(row.delivered_on,today)
   };
 }
 function assembleBoard_(orders, changes, syncRows, cfg, stamp, moldOrders = []) {
