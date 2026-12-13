@@ -179,6 +179,19 @@ async function main(){
       assert.equal(await page.locator('#'+name+'-workspace').isVisible(),true,name);
     }
   });
+  await check('Desktop navigation never moves mobile through synchronized cloud workspace prefs',async()=>{
+    await page.locator('[data-workspace="overview"]').first().click();
+    await page.evaluate(()=>{
+      window.__qaPersonal?.('prefs',{...window.__qaPrefs,workspace:'guild'},false);
+    });
+    assert.equal(await page.locator('#overview-workspace').isVisible(),true,
+      'Remote workspace field must not navigate this device');
+    await page.locator('[data-workspace="guild"]').first().click();
+    assert.equal(await page.locator('#guild-workspace').isVisible(),true);
+    const saved=await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='savePreferences'));
+    assert(!saved.some(c=>Object.prototype.hasOwnProperty.call(c[1],'workspace')),
+      'Navigation must not be sent to shared cloud prefs');
+  });
   await check('Roadmap sorted Q1 before Q2, ClickUp progress preserved',async()=>{
     await page.locator('[data-workspace="roadmap"]').first().click();
     const names=await page.locator('#roadmap-products-list .roadmap-product-head strong').allInnerTexts();
