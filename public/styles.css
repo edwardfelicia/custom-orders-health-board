@@ -212,3 +212,17 @@ footer{color:#9ba6b5;border-top:1px solid #e2e7ee;font-size:11px;padding-top:22p
 .closeout-row .claude-copy-btn{margin-top:9px}
 @media(max-width:650px){.copy-claude-note{margin:10px 0 17px;font-size:10.5px}
   .claude-copy-btn{min-height:30px;padding:6px 10px;font-size:10px}}
+
+/* Summary card shortcut: navigate to the current On Track filter. */
+.stat-action{display:block;width:100%;font:inherit;text-align:left;cursor:pointer;
+  appearance:none;color:inherit;transition:border-color .15s,box-shadow .15s,background .15s}
+.stat-action .stat-label,.stat-action .stat-value,.stat-action .stat-note{display:block}
+.stat-action .stat-label{font-size:12px}
+.stat-action .stat-value{font-size:40px;line-height:1.2}
+.stat-action:hover{border-color:#9dcdb4;background:#f8fdfa;box-shadow:0 5px 16px rgba(32,106,71,.09)}
+.stat-action:focus-visible{outline:3px solid #257f62;outline-offset:3px}
+.stat-action[aria-pressed="true"]{border-color:#75b997;background:#f1fbf5}
+.stat-action .stat-note{color:#26795a;font-weight:700}
+#all-active-orders-section{scroll-margin-top:24px;outline:none}
+@media(max-width:650px){.stat-action .stat-value{font-size:33px}
+  .stat-action .stat-label{font-size:11px}}
