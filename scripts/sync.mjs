@@ -5,6 +5,7 @@ const require=createRequire(import.meta.url);
 const core=require('../src/board-core.cjs');
 const mold=require('../src/mold-tracker.cjs');
 const work=require('../src/workstream-tracker.cjs');
+const roadmap=require('../src/product-roadmap.cjs');
 
 const project=process.env.FIREBASE_PROJECT_ID;
 const secret=process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -26,12 +27,14 @@ try {
   const moldFeed=await fetchClickUp(mold.LIST_ID,token);
   const adhocFeed=await fetchClickUp(work.TRACKERS.adhoc.list_id,token);
   const improvementFeed=await fetchClickUp(work.TRACKERS.improvements.list_id,token);
+  const roadmapSource=await fetchClickUp(roadmap.LIST_ID,token);
   const today=core.manilaToday_(stamp);
   const orders=tasks.map(task=>core.scoreOrder_(core.normalizeTask_(task,definitions,previousMap[String(task.id)],stamp),core.CONFIG,today));
   orders.sort(core.prioritySort_);
   const moldOrders=moldFeed.tasks.map(task=>mold.scoreTask_(
     mold.normalizeTask_(task,stamp,moldFeed.definitions),today));
   moldOrders.sort(mold.rank_);
+  const roadmapBoard=roadmap.assemble(roadmapSource.tasks,stamp,today);
   const workstreams={
     adhoc:work.assemble_(adhocFeed.tasks.map(task=>
       work.scoreTask_(work.normalizeTask_(task,'adhoc',stamp,adhocFeed.definitions),today)),'adhoc'),
@@ -40,7 +43,7 @@ try {
   };
   const changes=core.makeChanges_(previous,orders,stamp);
   const changeLog=[...(old.changes||[]),...changes].slice(-1200);
-  const syncLog=[...(old.sync_log||[]),{started_at:stamp,duration_ms:Date.now()-started,tasks_read:tasks.length+moldFeed.tasks.length+adhocFeed.tasks.length+improvementFeed.tasks.length,api_calls:calls+moldFeed.calls+adhocFeed.calls+improvementFeed.calls,result:'ok',error_text:''}].slice(-500);
+  const syncLog=[...(old.sync_log||[]),{started_at:stamp,duration_ms:Date.now()-started,tasks_read:tasks.length+moldFeed.tasks.length+adhocFeed.tasks.length+improvementFeed.tasks.length+roadmapSource.tasks.length,api_calls:calls+moldFeed.calls+adhocFeed.calls+improvementFeed.calls+roadmapSource.calls,result:'ok',error_text:''}].slice(-500);
   const board=core.assembleBoard_(orders,changeLog,syncLog,core.CONFIG,stamp,moldOrders);
   // Report actual ClickUp setup gaps without introducing additional API calls.
   const fieldDefs=Object.values(definitions);
@@ -59,8 +62,8 @@ try {
     pending.push('legacy status names still in use (mapped to new Playbook stages)');
   }
   board.meta.setup_pending=pending;
-  board.workstreams=workstreams;
-  const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,changes:changeLog,sync_log:syncLog,version:3};
+  board.workstreams={...workstreams,roadmap:roadmapBoard};
+  const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,version:3};
   const publishedData={payload:board,synced_at:stamp};
   for(const data of [privateData,publishedData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
@@ -72,7 +75,8 @@ try {
   console.log('ClickUp read-only sync complete:',tasks.length,'custom orders,',
     moldOrders.length,'mold/sample tasks,',workstreams.adhoc.orders.length,'active adhoc,',
     workstreams.improvements.orders.length,'active improvements,',
-    calls+moldFeed.calls+adhocFeed.calls+improvementFeed.calls,'GET calls,',
+    roadmapBoard.orders.length,'unblocked roadmap tasks,',roadmapBoard.counts.parking,'parked products,',
+    calls+moldFeed.calls+adhocFeed.calls+improvementFeed.calls+roadmapSource.calls,'GET calls,',
     changes.length,'custom-order field changes.');
 } catch(e){
   console.error('Sync failed:',e.message); // No token, emails, or response body in logs.

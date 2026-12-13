@@ -16,7 +16,7 @@ export function createCloudGateway(db,viewer) {
   function focusDoc(){return doc(db,'privateUsers',uid(),'focus','current');}
   function sessionCol(){return collection(db,'privateUsers',uid(),'sessions');}
   function id(kind,task){const raw=String(kind)+':'+String(task);
-    if(!/^(custom|guild|improvements|adhoc|mold):[A-Za-z0-9_-]{1,90}$/.test(raw))
+    if(!/^(custom|guild|roadmap|improvements|adhoc|mold):[A-Za-z0-9_-]{1,90}$/.test(raw))
       throw new Error('Invalid task reference');
     return raw;
   }

@@ -7,7 +7,7 @@
  if(root)root.NFCloudModel=api;
 }(typeof window!=='undefined'?window:globalThis,function(){
  'use strict';
- const scopes=['custom','guild','improvements','adhoc'];
+ const scopes=['custom','guild','roadmap','improvements','adhoc'];
  function actionEntry(v){
    if(!v||typeof v!=='object')return null;
    const owner=['me','other','verify'].includes(v.owner)?v.owner:'';
@@ -17,7 +17,7 @@
  function actionPlan(prefs,docs){
    const entries={};
    for(const [id,data] of Object.entries(docs||{})){
-     if(!/^(custom|guild|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
+     if(!/^(custom|guild|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
      const entry=actionEntry(data);if(entry)entries[id]=entry;
    }
    const person=String(prefs&&prefs.clickUpUserId||'');
@@ -26,7 +26,7 @@
  function reviews(docs){
    const result={};
    for(const [id,v] of Object.entries(docs||{})){
-     if(!/^(custom|mold|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
+     if(!/^(custom|mold|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
      if(!v||typeof v.hiddenSync!=='string'||typeof v.returnedSync!=='string')continue;
      result[id]={hiddenSync:v.hiddenSync,returnedSync:v.returnedSync};
    }
@@ -46,7 +46,7 @@
    }
    for(const [id,v] of Object.entries(reviewed||{})){
      if(Object.prototype.hasOwnProperty.call(presentReviews,id))continue;
-     if(!/^(custom|mold|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
+     if(!/^(custom|mold|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
      if(!v||typeof v.hiddenSync!=='string'||typeof v.returnedSync!=='string')continue;
      reviewsToWrite.push({kind:id.slice(0,id.indexOf(':')),task:id.slice(id.indexOf(':')+1),
        value:{hiddenSync:v.hiddenSync,returnedSync:v.returnedSync}});
