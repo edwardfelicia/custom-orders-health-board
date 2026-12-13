@@ -81,6 +81,7 @@ async function syntheticContext(viewport) {
   await ctx.addInitScript({content:'window.__qaBoard='+JSON.stringify(board)+';'});
   await ctx.route('**/auth.js*',route=>route.fulfill({status:200,contentType:'text/javascript',body:fakeAuth}));
   const p=await ctx.newPage(),errors=[];
+  p.setDefaultTimeout(4500);
   p.on('pageerror',error=>errors.push(error.message));
   await p.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
   await p.waitForFunction(()=>document.querySelector('#overview-source-state')?.textContent.includes('5/5'),{timeout:20000});
@@ -89,6 +90,7 @@ async function syntheticContext(viewport) {
 async function main(){
   browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
   const ctx=await browser.newContext({serviceWorkers:'block'}),unauth=await ctx.newPage();
+  unauth.setDefaultTimeout(4500);
   await check('Production homepage loads and auth overlay is present',async()=>{
     const response=await unauth.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
     assert.equal(response.status(),200);
