@@ -18,7 +18,9 @@
    if(!ID.test(id))throw new Error('Enter a valid Gmail thread reference (8–100 letters, digits, - or _).');
    const email=String(account||'').trim().toLowerCase();
    if(!ACCOUNT.test(email))throw new Error('Sign in with the authorized Norse Foundry Gmail account.');
-   return 'https://mail.google.com/mail/u/'+encodeURIComponent(email)+'/#all/'+id;
+   // Store an account-neutral Gmail pointer. The approved account binding is
+   // verified separately and used only for the ephemeral Open Gmail link.
+   return 'https://mail.google.com/mail/u/0/#all/'+id;
  }
  function parse(value,account){
    const input=String(value||'').trim();

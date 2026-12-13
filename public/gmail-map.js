@@ -69,7 +69,9 @@
        '<label>Action <select data-gmail-action="'+esc(key)+'" aria-label="Gmail action classification for '+esc(orderName)+'">'+
          core.ACTIONS.map(x=>'<option value="'+esc(x)+'"'+
            (doc.action===x?' selected':'')+'>'+esc(label[x])+'</option>').join('')+'</select></label>'+
-       '<a class="overview-open" href="'+esc(doc.url)+'" target="_blank" rel="noopener noreferrer">Open Gmail ↗</a>'+
+       '<a class="overview-open" href="'+esc(viewerEmail()?
+         'https://mail.google.com/mail/u/'+encodeURIComponent(viewerEmail())+'/#all/'+doc.threadId:
+         doc.url)+'" target="_blank" rel="noopener noreferrer">Open Gmail ↗</a>'+
        '<button type="button" class="overview-open" data-gmail-check="'+esc(key)+'">Check metadata</button>'+
        '<button type="button" class="gmail-unlink" data-gmail-remove="'+esc(key)+'">Unlink</button>'+
      '</div></article>';

@@ -6,7 +6,8 @@ test('Gmail normalizer accepts IDs and canonical authorized account URLs',()=>{
  const a=api.parse(id,account);
  const b=api.parse('https://mail.google.com/mail/u/0/#inbox/'+id,account);
  assert.deepEqual(a,b);
- assert.match(a.url,/questmaster%40norsefoundry.com/);
+ assert.equal(a.url,'https://mail.google.com/mail/u/0/#all/'+id);
+ assert(!a.url.includes('@')&&!a.url.includes('%40'));
  assert.equal(api.parse('https://mail.google.com/mail/u/0/#search/abc/'+id,account).threadId,id);
 });
 test('Reject external links, host lookalikes and nonproject account',()=>{
