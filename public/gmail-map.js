@@ -7,7 +7,7 @@
  const core=root.NFGmailCore;
  if(!core)return;
  const state={orders:[],links:{},metadata:{},connected:false,viewer:'',off:null,
-   starting:false,ready:false,filter:'all'};
+   starting:false,ready:false,filter:'all',importRecords:[],importBusy:false};
  const byId=id=>document.getElementById(id);
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>
    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -181,9 +181,52 @@
      status('Thread link removed from your dashboard. Gmail was not modified.','ok');
    }catch(error){status('Could not unlink: '+String(error?.message||error),'error');}
  }
+ async function previewImport(event){
+   state.importRecords=[];
+   const button=byId('gmail-import-apply'),file=event.target.files?.[0];
+   button.disabled=true;
+   const output=byId('gmail-import-preview');
+   if(!file){output.textContent='Choose a verified CSV export.';return;}
+   if(file.size>65536){output.textContent='CSV too large (maximum 64 KB).';return;}
+   if(!viewer()||!state.ready||!state.orders.length){
+     output.textContent='Sign in and load the latest ClickUp board first.';return;
+   }
+   try{
+     const result=core.importCsv(await file.text(),viewerEmail(),
+       state.orders.map(task=>task.task_id),Object.keys(state.links));
+     state.importRecords=result.records;
+     output.textContent=result.records.length+' new links ready, '+
+       result.duplicates+' duplicate/already saved, '+result.rejected.length+
+       ' rejected. '+(result.rejected.length?'Exceptions: '+
+       result.rejected.slice(0,3).join('; ')+'. ':'')+'Nothing has been saved yet.';
+     button.disabled=!result.records.length;
+   }catch(error){output.textContent='Invalid CSV: '+String(error.message||error);}
+ }
+ async function importVerified(){
+   if(state.importBusy||!state.ready||!viewer()||!state.importRecords.length)return;
+   state.importBusy=true;
+   byId('gmail-import-apply').disabled=true;
+   const items=state.importRecords.slice(),output=byId('gmail-import-preview');
+   let saved=0,skipped=0,failed=0;
+   for(const record of items){
+     if(state.links[core.threadKey(record)]){skipped++;continue;}
+     try{await root.boardBridge.saveGmailLink(record);saved++;}
+     catch(error){failed++;}
+     output.textContent='Importing: '+saved+' saved, '+skipped+
+       ' already linked, '+failed+' failed of '+items.length+'.';
+   }
+   state.importBusy=false;state.importRecords=[];
+   byId('gmail-import-file').value='';
+   output.textContent='Import finished: '+saved+' saved, '+skipped+
+     ' previously linked, '+failed+' failed. Existing annotations were not overwritten.';
+   status(failed?'Some Gmail links could not be saved. Check the import summary.':
+     'Gmail links saved privately. No email was read or sent.',failed?'error':'ok');
+ }
  function boot(){
    if(!byId('gmail-links-list'))return;
    byId('gmail-add-form').addEventListener('submit',save);
+   byId('gmail-import-file').addEventListener('change',previewImport);
+   byId('gmail-import-apply').addEventListener('click',importVerified);
    byId('gmail-task-search').addEventListener('input',showOrders);
    byId('gmail-filter-search').addEventListener('input',render);
    byId('gmail-action-filter').addEventListener('change',event=>{
