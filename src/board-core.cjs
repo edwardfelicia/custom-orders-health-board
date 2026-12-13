@@ -203,6 +203,26 @@ function scoreOrder_(input, cfg, today) {
     o.flags_json = JSON.stringify(flags); return o;
   }
 
+  // Delivered is a closeout queue, not an overdue shipment.
+  // The original due date no longer measures fulfillment once delivery happened.
+  if (o.status === 'delivered') {
+    const pay = String(o.payment_status || '').trim();
+    const settled = ['Paid in Full', 'No Payment Needed', 'Multiple Order'].includes(pay);
+    if (!settled && pay) {
+      addHealthFlag_(flags, 'H7', 'red', 'Delivered, final payment is marked "' + pay + '". Verify reconciliation or Drew exception');
+    } else if (!settled) {
+      addHealthFlag_(flags, 'H7', 'amber', 'Delivered, final payment status is not marked. Verify before closing');
+    }
+    if (inStatus !== null && inStatus >= configNumber_(cfg, 'closeout_days', 7)) {
+      addHealthFlag_(flags, 'H8', 'amber', 'Delivered ' + inStatus + ' days ago' + estimated + ', reconcile and mark Complete');
+    }
+    o.health = flags.some(f => f.severity === 'red') ? 'red' :
+      (flags.length ? 'amber' : 'green');
+    o.flags = flags;
+    o.flags_json = JSON.stringify(flags);
+    return o;
+  }
+
   // H1: past due, including orders whose last update was very recent.
   if (dueDelta !== null && dueDelta < 0) addHealthFlag_(flags,'H1','red','Due ' + readableDay_(o.due_date) + ', ' + (-dueDelta) + ' days past');
   // H2: your move and due in the next 2 days (including today).
@@ -362,7 +382,7 @@ function rowToBoard_(row, today) {
     days_in_status:daysInCurrentStatus_(row,today)
   };
 }
-function assembleBoard_(orders, changes, syncRows, cfg, stamp) {
+function assembleBoard_(orders, changes, syncRows, cfg, stamp, moldOrders = []) {
   const now = new Date(stamp);
   const today = manilaToday_(now);
   const rows = orders.map(o => rowToBoard_(o,today));
@@ -371,15 +391,19 @@ function assembleBoard_(orders, changes, syncRows, cfg, stamp) {
   const lastSync = lastOk ? lastOk.started_at : (rows[0] ? rows[0].synced_at : '');
   const staleHrs = configNumber_(cfg,'stale_sync_hours',2);
   const syncAgeHours = lastSync ? (now.getTime()-new Date(lastSync).getTime())/3600000 : null;
-  const active = rows.filter(o=>!o.is_terminal && !o.is_parked);
+  const active = rows.filter(o=>!o.is_terminal && !o.is_parked && o.status !== 'delivered');
+  const closeout = rows.filter(o=>o.status === 'delivered');
   const parked = rows.filter(o=>o.is_parked);
+  const moldActive = moldOrders.filter(o=>!o.is_terminal);
   const counts = {
     red:active.filter(o=>o.health==='red').length,
     amber:active.filter(o=>o.health==='amber').length + parked.filter(o=>o.health==='amber').length,
     green:active.filter(o=>o.health==='green').length,
-    parked:parked.length,parked_overdue:parked.filter(o=>o.health==='amber').length,active:active.length
+    parked:parked.length,parked_overdue:parked.filter(o=>o.health==='amber').length,active:active.length,
+    closeout:closeout.length,closeout_red:closeout.filter(o=>o.health==='red').length,
+    closeout_amber:closeout.filter(o=>o.health==='amber').length
   };
-  const pipeline = STAGE_ORDER.map(stage=>{
+  const pipeline = STAGE_ORDER.filter(stage=>stage!=='Delivered').map(stage=>{
     const group=active.filter(o=>o.stage===stage);
     return {stage,total:group.length,red:group.filter(o=>o.health==='red').length,
       amber:group.filter(o=>o.health==='amber').length};
@@ -397,6 +421,15 @@ function assembleBoard_(orders, changes, syncRows, cfg, stamp) {
       stale:syncAgeHours===null||syncAgeHours>staleHrs,stale_hours:staleHrs,
       source:'ClickUp, New Custom Orders',data_is_live:Boolean(lastSync) },
     counts,pipeline,my_move:myMove,chase,orders:active.sort(prioritySort_),
+    closeout:closeout.sort(prioritySort_),
+    mold_tracker:{
+      list_id:'901329093756', name:'Mold & Sample Tracker',
+      counts:{active:moldActive.length,red:moldActive.filter(o=>o.health==='red').length,
+        amber:moldActive.filter(o=>o.health==='amber').length,
+        green:moldActive.filter(o=>o.health==='green').length,
+        complete:moldOrders.length-moldActive.length},
+      orders:moldActive.slice().sort(prioritySort_)
+    },
     parked:parked.sort(prioritySort_),history:buildHistory_(rows,changes)
   };
 }
