@@ -1,0 +1,29 @@
+name: Sync ClickUp read-only
+on:
+  schedule:
+    - cron: "10,40 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sync:
+    if: vars.LIVE_SYNC_ENABLED == 'true' && vars.FIREBASE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        id: deps-cache
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node22-prod-${{ hashFiles('package.json') }}
+      - run: npm install --omit=dev --no-audit --no-fund
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+      - run: npm run sync
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          CLICKUP_TOKEN: ${{ secrets.CLICKUP_TOKEN }}
