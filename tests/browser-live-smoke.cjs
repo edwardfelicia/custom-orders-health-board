@@ -3,6 +3,8 @@
  */
 const assert=require('node:assert/strict');
 const { chromium }=require('playwright');
+const fs=require('node:fs'),path=require('node:path');
+const localFile=file=>fs.readFileSync(path.join(__dirname,'../public',file),'utf8');
 const base='https://edwardfelicia.github.io/custom-orders-health-board/';
 const here=new Date().toISOString();
 const report=[];
@@ -79,6 +81,11 @@ const fakeAuth=[
 async function syntheticContext(viewport) {
   const ctx=await browser.newContext({viewport,permissions:['clipboard-read','clipboard-write','notifications'],serviceWorkers:'block'});
   await ctx.addInitScript({content:'window.__qaBoard='+JSON.stringify(board)+';'});
+  // Keep the published HTML/styles/assets, but load the pull request's
+  // candidate scripts so fixes are verified before deployment.
+  for(const file of ['board-app.js','action-core.js'])
+    await ctx.route('**/'+file+'*',route=>route.fulfill({
+      status:200,contentType:'text/javascript',body:localFile(file)}));
   await ctx.route('**/auth.js*',route=>route.fulfill({status:200,contentType:'text/javascript',body:fakeAuth}));
   const p=await ctx.newPage(),errors=[];
   p.setDefaultTimeout(4500);
@@ -207,6 +214,12 @@ async function main(){
     await page.waitForTimeout(150);
     const calls=await page.evaluate(()=>window.__qaCalls);
     assert(calls.some(c=>c[0]==='savePreferences'&&c[1].clickUpUserId==='123'));
+  });
+  await check('Action queue prefers Q1 amber ahead of Q2 red despite severity',async()=>{
+    const list=await page.locator('#action-list-mine').innerText();
+    const near=list.indexOf('QA Name Approval'),later=list.indexOf('QA Future SKU');
+    assert(near>=0&&later>=0,'Both roadmap actions must be visible');
+    assert(near<later,'Q1 must precede Q2 in My next move');
   });
   await check('Guild and Custom Orders retain Today / On-track / History',async()=>{
     await page.locator('[data-workspace="guild"]').first().click();

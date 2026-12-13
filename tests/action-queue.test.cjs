@@ -95,3 +95,28 @@ test('Two browser modules expose API to runtime',()=>{
   const env={window:{}};vm.runInNewContext(source,env);assert(Object.keys(env.window).length===1);
  }
 });
+
+test('Roadmap launch period sorts before severity in every action group, while other workstream precedence stays intact',()=>{
+ const b=board();
+ const make=(id,launch,health,extra={})=>task(id,health,{
+   launch_rank:launch,assignees:[{id:'123',name:'EJ'}],...extra
+ });
+ const q1=2027*4,q2=2027*4+1;
+ b.workstreams.roadmap={orders:[
+   make('q2-red',q2,'red'),
+   make('q1-amber',q1,'amber'),
+   make('q1-red',q1,'red'),
+   make('q2-amber',q2,'amber'),
+   make('unknown-launch',null,'red')
+ ]};
+ const result=core.build(b,'123',store.initial(),today);
+ const roadmap=result.groups.mine.filter(x=>x.key==='roadmap').map(x=>x.order.task_id);
+ assert.deepEqual(roadmap,['q1-red','q1-amber','q2-red','q2-amber','unknown-launch']);
+ assert.equal(result.groups.mine[0].key,'guild');
+ assert(result.groups.mine.some(x=>x.key==='custom'));
+ const scheduled=store.change(store.initial(),'roadmap','q1-amber',{review:'2026-12-19'});
+ const another=store.change(scheduled,'roadmap','q2-red',{review:'2026-12-19'});
+ const planned=core.build(b,'123',another,today);
+ assert.deepEqual(planned.groups.planned.filter(x=>x.key==='roadmap').map(x=>x.order.task_id),
+   ['q1-amber','q2-red']);
+});
