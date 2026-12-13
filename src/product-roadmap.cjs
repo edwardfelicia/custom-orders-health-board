@@ -140,7 +140,7 @@ function assemble(tasks,stamp,today,definitions){
   const metadata={tasks:tasks.length,roots:rawRoots.length,
     roots_with_launch_field:roots.filter(t=>Boolean(field(t,'Target Launch'))).length,
     resolved_launch_options:roots.filter(t=>launch(t,definitions)!=='Unknown Target Launch option').length};
-  const products=[],orders=[],parking=[],held=[],unscheduled=[],verification=[];
+  const products=[],orders=[],parking=[],held=[],unscheduled=[],verification=[],trend_items=[];
   const counts={products:0,active:0,red:0,amber:0,green:0,blocked:0,
     missing_dependencies:0,parking:0,hold:0,unscheduled:0,complete:0};
   let missingDependencyField=0,missingHierarchy=0;
@@ -164,21 +164,37 @@ function assemble(tasks,stamp,today,definitions){
     const root=rootFor(task);
     if(!root){missingHierarchy++;continue;}
     if(String(root.id)===TEMPLATE_ID||String(task.id)===String(root.id))continue;
+    if(children.has(String(task.id)))continue; // Summary phases cannot double-count progress.
+    const currentStatus=status(task),taskId=String(task.id);
+    if(finished(task)){
+      trend_items.push({task_id:taskId,status:currentStatus,
+        state:currentStatus==='cancelled'?'cancelled':'complete'});
+      continue;
+    }
     const product=productById.get(String(root.id));
-    if(!product||product.launch_group!=='scheduled')continue;
-    if(finished(task)||PAUSED_STATES.has(status(task)))continue;
-    if(children.has(String(task.id)))continue; // Summary phases are not extra actionable tasks.
+    if(!product||product.launch_group!=='scheduled'){
+      trend_items.push({task_id:taskId,status:currentStatus,state:'excluded'});
+      continue;
+    }
+    if(PAUSED_STATES.has(currentStatus)){
+      trend_items.push({task_id:taskId,status:currentStatus,state:'excluded'});
+      continue;
+    }
     const deps=dependencyCheck(task,index);
-    if(!Array.isArray(task.dependencies)){missingDependencyField++;product.needs_verification++;continue;}
+    if(!Array.isArray(task.dependencies)){missingDependencyField++;product.needs_verification++;
+      trend_items.push({task_id:taskId,status:currentStatus,state:'unknown'});continue;}
     if(deps.unknown){counts.missing_dependencies++;product.needs_verification++;
+      trend_items.push({task_id:taskId,status:currentStatus,state:'unknown'});
       if(verification.length<30)verification.push({task_id:String(task.id),product_id:product.task_id,
         product_name:product.name,name:String(task.name||''),reason:'Unresolved prerequisite reference',
         missing:deps.missing.slice(0,5)});
       continue;
     }
-    if(!deps.ready){product.blocked++;counts.blocked++;continue;}
+    if(!deps.ready){product.blocked++;counts.blocked++;
+      trend_items.push({task_id:taskId,status:currentStatus,state:'blocked'});continue;}
     const entry=score(normalizeTask(task,product,stamp),today);
     orders.push(entry);product.actionable++;product[entry.health]++;counts[entry.health]++;
+    trend_items.push({task_id:taskId,status:currentStatus,state:'active',health:entry.health});
   }
   products.sort((a,b)=>a.launch_rank-b.launch_rank||a.name.localeCompare(b.name));
   parking.sort((a,b)=>a.name.localeCompare(b.name));
@@ -187,7 +203,7 @@ function assemble(tasks,stamp,today,definitions){
   orders.sort(compare);
   counts.active=orders.length;
   return {list_id:LIST_ID,view_url:VIEW_URL,name:'Product Roadmap',
-    counts,orders,products,parking,held,unscheduled,verification,
+    counts,orders,products,parking,held,unscheduled,verification,trend_items,
     source_diagnostics:metadata,
     source_warnings: [
       ...(missingDependencyField?['ClickUp list omitted dependency data for '+missingDependencyField+' tasks; they are not treated as ready.']:[]),

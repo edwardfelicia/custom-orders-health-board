@@ -1,6 +1,6 @@
 # NF Operations Health Board | Current delivery and future development plan
 
-Updated: 2026-12-13. The currently authorized workstreams are **The Guild, Custom Orders, Improvement Initiatives, and Ad Hoc Tasks**. **Phase 1 Operations Overview is implemented.** Product Roadmap, cross-device follow-up syncing and Gmail mapping remain future phases. The board is read-only.
+Updated: 2026-12-14. The currently authorized workstreams are The Guild, Custom Orders, Product Roadmap, Improvement Initiatives and Ad Hoc Tasks. The portfolio Overview, personal cloud/action state, Focus Companion and Product Roadmap launch triage are implemented. Phase 3 weekly health trends are implemented in code and subject to deployment verification. The Drew executive view and digests, plus Gmail mapping, remain future phases. ClickUp integration remains read-only.
 
 ## Implemented workstreams
 
@@ -22,7 +22,7 @@ All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, w
 ### Workstream priority and dark mode (implemented)
 
 - The combined Focus queue, Overview alert priorities and the action subqueues follow **The Guild > Custom Orders > Product Roadmap (later) > Improvement Initiatives > Ad Hoc Tasks**. Within a workstream, **red precedes amber**, then earlier deadlines. Filtering Red-only still shows red alerts from every connected source, in that same workstream order.
-- Product Roadmap has a **noninteractive, clearly labeled future slot** in workspace navigation and disabled choices in workstream filters. It has no ClickUp feed, tasks or health numbers until a separately authorized integration is completed.
+- Product Roadmap is now the fifth connected workstream. Its priority derives from Target Launch and only dependency-ready tasks enter the active queue. Parking Lot remains separate.
 - A **Theme** selector in the header supports **System, Light and Dark**. System tracks the device's current color-scheme preference, including later changes. Light/Dark selections synchronize in protected Firestore after sign-in, with fail-safe behavior if storage is disabled. The theme loads before CSS to minimize a flash on startup. Red/amber/green badges, tables, forms, action panels, and the Firebase sign-in overlay have dark palette overrides.
 - Theme and ranking are display/read-order behaviors only. No ClickUp statuses, source permissions, health-scoring thresholds, Firebase rules, future integrations, or scheduled tasks were changed.
 
@@ -64,7 +64,7 @@ Full portfolio structure:
 4. Improvement Initiatives (currently monitored; expand outcome/milestone tracking later).
 5. Ad Hoc Tasks (currently monitored; refine next-action/owner tracking later).
 
-**Overview is already operational for four sources.** When Product Roadmap is authorized and connected, extend it to a fifth source. Later, add per-source sync diagnostics, verified action owner, next review dates, and history/trends. Keep workflow-specific severity definitions distinct, and preserve detailed workstream tabs.
+**Overview now displays five connected ClickUp sources**, including the Product Roadmap. Historical statements about an unconnected roadmap below document earlier delivery phases; the current state is described here and in the roadmap section. Later, add per-source sync diagnostics, verified action owner, next review dates, and history/trends. Keep workflow-specific severity definitions distinct, and preserve detailed workstream tabs.
 
 ### Portfolio metrics
 - One card per workstream: red, amber, green, paused, closed, active, most recent successful sync, and stale-source warnings.
@@ -114,11 +114,32 @@ F. Audit counters, privacy, accessibility and mobile layout. No automatic task c
 - Focus Statistics summarizes completed cycles, focus minutes and short/long breaks with Manila reporting dates. Cloud progress survives browser storage clearing and another device sign-in.
 - Firestore rules lock personal docs to the verified approved NF identity and its UID. The read-only ClickUp sync and scoring logic were not changed.
 
-## Planned Phase 3: weekly health trends
+## Implemented Phase 3: weekly health observations (deployment verification pending)
 
-- Show new alerts, resolved warnings, persistent blockers and completed tasks per workstream.
-- Distinguish a green data correction from genuine task progress or completion.
-- Capture only limited historical state needed for these metrics, with an explicit retention policy and source-specific sync diagnostics.
+- Record changes only on a complete successful read of all five ClickUp lists.
+  Do not backfill history. The first Phase 3 sync establishes a baseline and
+  cannot substantiate claims about prior weeks.
+- For each Monday-start Manila calendar week, capture newly flagged red/amber
+  tasks, warnings cleared while tasks remain active, cleared warnings with no
+  observed status change, explicit Complete/Done transitions, persistent
+  red/amber warnings, current roadmap dependency blocks, and dependency
+  blocks observed for seven or more Manila calendar days.
+- A warning turning green is a corrected health signal, not proof of business
+  progress, approved production or individual savings. Same-status clears may
+  be metadata corrections; status changes still require source verification.
+  Cancelled, parked, missing and unverified tasks do not count as resolved.
+- Retain only compact task IDs, status/health state and observed dates in
+  server-owned Firestore sync state. Publish aggregates for the latest 12
+  Monday-start calendar weeks; no task-level trend history or private records
+  are sent to the browser. Observed persistent age is retained only for tasks
+  continuing to appear in complete successful source feeds.
+- Display source-specific last successful sync, task counts, API read calls and
+  data-quality notes. A failed ClickUp source read prevents all trend/snapshot
+  writes; retain the last successful snapshot and show its stale warning.
+- The authenticated Overview includes a week/workstream selector, compact
+  multi-week chart, accessible comparison table and source coverage.
+  No digest for Drew, email, Playbook, Sheet or ClickUp writes are implemented
+  as part of Phase 3.
 
 ## Custom Orders Playbook alignment (already merged from parallel development)
 
@@ -201,8 +222,62 @@ and explicitly held products never enter daily execution alerts.
   Other workstreams and their health rules remain unchanged.
 - **Scope:** The product board does not write ClickUp tasks, post comments, send
   email, edit the Product Roadmap Playbook or authorize production/launch decisions.
-  Next major phase after validation is weekly health trends (Phase 3).
+  Weekly health trends are implemented in Phase 3, separately from the future Drew reports.
 
 Operational verification before rollout: test current ClickUp List API dependency
 coverage, both synced task counts and source warnings, and a sample of unblocked,
 blocked, parked and live products. Run the complete test suite.
+
+
+## Future phase: Drew executive view and evidence-based weekly/monthly digests (planning only)
+
+**Status: NOT IMPLEMENTED. This is a future work item, not a Phase 3 requirement.**
+The objective is to give Drew a useful portfolio view and ensure EJ's coordination
+and improvement work is visible with evidence, rather than buried in daily activity.
+Do not imply that EJ independently caused a team outcome or that a flagged item was
+resolved without an approved ClickUp record.
+
+**Proposed Drew view**
+- A separate, least-privilege authenticated management view, not access to EJ's
+  private reviews, owner overrides, Pomodoro history, preferences or personal notes.
+- Product Roadmap by Target Launch (Q1 before Q2), original ClickUp Project
+  Progress, verified dependency-ready work, major approvals/decisions and
+  Parking Lot candidates needing Drew's planning review.
+- Cross-workstream weekly movement: newly flagged tasks, warnings cleared,
+  explicitly completed tasks, persistent warnings, verified dependency blocks,
+  current blockers needing a decision, source coverage and freshness. Do not
+  rebrand overdue ClickUp checkpoints as factory delays.
+- Separate EJ's demonstrable coordination outputs (follow-ups, documented
+  decisions, unblocked handoffs, process improvements) from commercial outcomes
+  requiring independent evidence or approvals.
+
+**Future digest plan**
+- Weekly concise summary for Drew: prioritized product targets, observable
+  progress since the last report, decisions needed with source task links,
+  exceptions and immediate next moves. No unverified cost/time savings.
+- Monthly concise rollup: actual status and deliverable transitions, key
+  product launch movement, approved improvements and their evidence, unresolved
+  decisions, Parking Lot review candidates, and EJ's evidenced contributions.
+- Always include source task links, observation dates, named decision owners,
+  data-freshness limitations and a no-change/insufficient-evidence option.
+  Draft and hold; do not email or notify Drew automatically without explicit
+  approval of recipient, cadence, delivery channel and message content.
+- Preserve Drew's commercial authority and existing owner/approver boundaries.
+  Do not call a silence an approval, attribute team work solely to EJ, or infer
+  value simply from a task being created or a status turning green.
+
+**Evidence and accounting decision to confirm when this phase is authorized**
+A focused, private contribution/decision ledger could make the digest auditable.
+If warranted, first agree on whether to use an authorized Google Sheet, project
+database, or verified ClickUp fields. Candidate columns are record ID,
+week/month, source task URL, workstream/product, previous and current verified
+state, action taken, EJ contribution, other owners, outcome evidence, claimed
+benefit and confidence, approval/decision requested, next review, and last
+verified timestamp. A summary-generation prompt should be restricted to those
+verified sources, distinguish observations from interpretation, and never treat
+absence of proof as proof of completion. **Do not create or edit a Sheet, prepare
+a delivery automation, broaden authentication, or implement these features
+without a separate user instruction and source/destination authorization.**
+
+Phase 3 trend data can inform that later design, but cannot alone substantiate
+individual impact or business ROI.
