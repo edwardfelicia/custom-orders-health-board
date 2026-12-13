@@ -81,7 +81,7 @@ const fakeAuth=[
  "saveGmailLink:async record=>{window.__qaCalls.push(['saveGmailLink',record]);window.__qaGmailLinks[record.taskId+':'+record.threadId]=record;window.__qaGmailCallback?.(window.__qaGmailLinks,false);},",
  "deleteGmailLink:async (task,thread)=>{window.__qaCalls.push(['deleteGmailLink',task,thread]);delete window.__qaGmailLinks[task+':'+thread];window.__qaGmailCallback?.(window.__qaGmailLinks,false);},",
  "authorizeGmailMetadata:async()=>{window.__qaCalls.push(['authorizeGmailMetadata']);return {email:'questmaster@norsefoundry.com',scope:'metadata-only'};},",
- "readLinkedGmailMetadata:async id=>{window.__qaCalls.push(['readLinkedGmailMetadata',id]);return {subject:'QA synthetic subject',messageCount:3,direction:'received',lastActivity:'2026-12-14T10:00:00.000Z',threadId:id};},
+ "readLinkedGmailMetadata:async id=>{window.__qaCalls.push(['readLinkedGmailMetadata',id]);return {subject:'QA synthetic subject',messageCount:3,direction:'received',lastActivity:'2026-12-14T10:00:00.000Z',threadId:id};},",
  "getBoard:async()=>{window.__qaCalls.push(['getBoard']);return structuredClone(window.__qaBoard);},",
  "readPersonal:async()=>({prefs:window.__qaPrefs,actions:window.__qaActions,reviews:window.__qaReviews}),",
  "subscribePersonal:(cb)=>{window.__qaPersonal=cb;return ()=>{};},",
