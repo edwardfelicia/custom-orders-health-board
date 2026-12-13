@@ -88,7 +88,7 @@ test('The five pipeline priority slots appear in navigation in the requested ord
  assert(indices.every(x=>x>=0));
  assert(indices.every((n,i)=>i===0||indices[i-1]<n));
  assert.match(nav,/data-workspace="roadmap"/);
- assert.equal((html.match(/<option value="roadmap">Product Roadmap<\/option>/g)||[]).length,2);
+ assert.equal((html.match(/<option value="roadmap">Product Roadmap<\/option>/g)||[]).length,3);
 });
 test('Guild outranks Custom, Roadmap, Improvements, Ad Hoc, with launch-aware roadmap order',()=>{
  const task=(id,health,extra={})=>({task_id:id,name:id,health,

@@ -40,5 +40,5 @@ test('Sync includes required source diagnostics but cannot publish trace IDs',()
  assert.match(source,/board\.trends=trends\.publish\(currentTrends\)/);
  assert.match(source,/board\.meta\.source_sync=sourceSync/);
  assert.match(source,/trend_state:currentTrends/);
- assert.match(source,/batch\.set\(db\.doc\('board','current'\),publishedData\)/);
+ assert.match(source,/batch\.set\(db\.doc\('board\/current'\),publishedData\)/);
 });
