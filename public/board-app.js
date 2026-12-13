@@ -1,7 +1,8 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, focusKey:'',focusIndex:0};
   const portfolio=window.NFOverview;
+  const focusQueue=window.NFFocusQueue;
   const actionCore=window.NFActionCore;
   const actionStore=window.NFActionState;
   let actionStorage=null;
@@ -590,6 +591,9 @@
     if(selection&&!model.assignees.some(a=>a.id===selection)){
       picker.innerHTML+='<option value="'+esc(selection)+'" selected>Previous ClickUp ID '+esc(selection)+' (not in current tasks)</option>';
     }
+    txt('overview-actions-caption','My move '+model.counts.mine+
+      ' · Waiting '+model.counts.waiting+' · Scheduled '+model.counts.planned+
+      ' · Verify '+model.counts.verify);
     for(const key of ['mine','waiting','planned','verify','reviewed']){
       const rows=model.groups[key]||[];
       txt('action-count-'+key,rows.length);
@@ -621,6 +625,95 @@
     }else return;
     persistActionPlan();
     render();
+  }
+  function focusOwnerOptions(selected) {
+    return [
+      ['','Use verified ClickUp owner'],['me','My next move'],
+      ['other','Waiting on others'],['verify','Owner to verify']
+    ].map(function(row){
+      return '<option value="'+row[0]+'"'+(selected===row[0]?' selected':'')+'>'+
+        esc(row[1])+'</option>';
+    }).join('');
+  }
+  function focusTaskCard(item) {
+    const o=item.order,action=item.action;
+    const existing=actionStore.get(actionPlan,item.key,o.task_id);
+    const promptKind=item.key==='custom'?'order':item.key==='guild'?'mold':item.key;
+    const names={mine:'My next move',waiting:'Waiting on others',
+      planned:'Review scheduled',verify:'Owner needs verification'};
+    const href=/^https:\/\/app\.clickup\.com\//.test(String(o.url||''))?String(o.url):'';
+    const reviewText=action.nextReview?
+      '<span class="focus-review-source">'+esc(action.nextReview)+' · '+esc(action.reviewSource)+'</span>':
+      '<span class="focus-review-source">No next review scheduled</span>';
+    const flagged=Array.isArray(o.flags)&&o.flags.length?o.flags.slice(0,5):[];
+    return '<article class="focus-task">'+
+      '<div class="focus-task-meta"><span class="overview-severity '+esc(o.health)+'">'+esc(o.health)+'</span>'+
+        '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
+        '<span class="focus-action-kind">'+esc(names[action.group]||'Check ownership')+'</span></div>'+
+      '<h3 class="focus-task-title">'+link(o)+'</h3>'+
+      '<div class="focus-issue"><div class="focus-field-title">WHY IT IS FLAGGED</div>'+
+        '<div class="focus-flag-list">'+(flagged.length?flagged.map(function(flag){
+          return '<span class="flag '+(flag.severity==='red'?'red':'amber')+'">'+esc(flag.reason)+'</span>';
+        }).join(''):'<span class="focus-no-flags">Review the task to verify the health warning.</span>')+'</div></div>'+
+      '<p class="focus-ownership"><strong>Next action:</strong> '+esc(action.evidence)+
+        (action.dueReview?' · <strong>Review due today or overdue</strong>':'')+'</p>'+
+      '<div class="focus-fields">'+
+        '<label>Next review (this browser)<input type="date" data-action-edit="review"'+
+          ' data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+'"'+
+          ' aria-label="Next review date for '+esc(o.name)+'" value="'+esc(existing.review||'')+'"></label>'+
+        '<label>Who owns the next action?<select data-action-edit="owner"'+
+          ' data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+'"'+
+          ' aria-label="Next action owner for '+esc(o.name)+'">'+focusOwnerOptions(existing.owner||'')+
+          '</select></label></div>'+
+      '<div class="focus-task-bottom"><div class="focus-task-actions">'+
+        (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" class="overview-open focus-clickup-link">Open in ClickUp ↗</a>':'')+
+        claudeButton(o,promptKind)+
+        (item.reviewed?'<span class="action-reviewed-label">Reviewed this sync; still '+esc(o.health)+'</span>':
+          reviewControl(o,item.reviewKind))+'</div>'+
+        reviewText+'</div>'+
+      '<p class="focus-health-note">An alert clears only after its actual cause is resolved in ClickUp and a fresh sync confirms the new health. Scheduling or reviewing does not make it green.</p>'+
+    '</article>';
+  }
+  function drawFocus() {
+    if(!state.board||!portfolio||!focusQueue||!actionCore)return;
+    const model=portfolio.build(state.board,function(kind,id){
+      return reviews.isHidden(reviewed,kind,id,syncId());
+    });
+    const now=manilaISO();
+    const filtered=focusQueue.build(model.priorities,{
+      queue:byId('focus-queue-filter').value,
+      health:byId('focus-health-filter').value,
+      workspace:byId('focus-workspace-filter').value
+    },function(item){
+      const manual=actionStore.get(actionPlan,item.key,item.order.task_id);
+      return actionCore.classify({key:item.key,label:item.label,order:item.order},
+        actionPlan.personId,manual,now,item.reviewed);
+    });
+    const rows=filtered.items;
+    state.focusIndex=focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
+    const current=rows[state.focusIndex];
+    state.focusKey=current?focusQueue.key(current):'';
+    txt('focus-position',rows.length?(state.focusIndex+1)+' of '+rows.length:'0 of 0');
+    txt('focus-queue-status',filtered.counts.ready+' to examine · '+
+      filtered.counts.planned+' scheduled · '+filtered.counts.reviewed+' reviewed');
+    const card=byId('focus-card');
+    if(current){
+      card.innerHTML=focusTaskCard(current);
+    }else if(filtered.counts.total===0&&model.totals.unavailable===0){
+      card.innerHTML=empty('No red or amber alerts','All available sources report zero red and amber work. Continue monitoring active green tasks.');
+    }else{
+      card.innerHTML=empty('No tasks in this selection',
+        'Your current queue has no immediate items. Scheduled and reviewed tasks may still be red or amber. Switch to All red / amber or check a different filter.');
+    }
+    byId('focus-prev').disabled=!rows.length||state.focusIndex===0;
+    byId('focus-next').disabled=!rows.length||state.focusIndex===rows.length-1;
+  }
+  function moveFocus(direction){
+    if(!state.board)return;
+    state.focusIndex=Math.max(0,state.focusIndex+direction);
+    state.focusKey='';
+    drawFocus();
+    byId('focus-card').focus({preventScroll:true});
   }
   function overviewCard(stream) {
     const key=stream.key;
@@ -741,7 +834,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawActionFocus();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
+    drawOverview();drawActionFocus();drawFocus();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -877,6 +970,13 @@
     selectGuildTab('today');
     for(const kind of ['improvements','adhoc'])selectWorkstreamTab(kind,'today');
     byId('sync-btn').addEventListener('click',syncBoard);
+    ['focus-queue-filter','focus-health-filter','focus-workspace-filter'].forEach(function(id){
+      byId(id).addEventListener('change',function(){
+        state.focusIndex=0;state.focusKey='';drawFocus();
+      });
+    });
+    byId('focus-prev').addEventListener('click',()=>moveFocus(-1));
+    byId('focus-next').addEventListener('click',()=>moveFocus(1));
     byId('action-person').addEventListener('change',function(){
       const value=this.value;
       const options=actionCore.options(state.board);
@@ -906,12 +1006,12 @@
     });
     for(const health of ['red','amber']) {
       byId('overview-show-'+health).addEventListener('click',function(){
-        byId('overview-health-filter').value=health;
-        byId('overview-workspace-filter').value='all';
-        byId('overview-search').value='';
-        state.overviewShowAll=false;
-        drawOverview();
-        scrollToPanel('overview-priority-list');
+        byId('focus-health-filter').value=health;
+        byId('focus-workspace-filter').value='all';
+        byId('focus-queue-filter').value='all';
+        state.focusIndex=0;state.focusKey='';
+        drawFocus();
+        scrollToPanel('focus-section');
       });
     }
     byId('overview-show-more').addEventListener('click',function(){

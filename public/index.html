@@ -38,15 +38,15 @@
         <section class="section overview-section" aria-labelledby="overview-title">
           <div class="section-heading">
             <div><div class="eyebrow">OPERATIONS / FOUR CONNECTED WORKSTREAMS</div>
-              <h2 id="overview-title">Portfolio health</h2></div>
+              <h2 id="overview-title">Operations at a glance</h2></div>
             <span class="section-subtle" id="overview-source-state">Reading saved ClickUp snapshot</span>
           </div>
-          <p class="hint">Live snapshot of your four existing workstreams. Red and amber count all unresolved health flags, including reviewed or scheduled items; green means no current warning, not completed. Each pipeline uses its own health rules.</p>
+          <p class="hint">Your live health totals. Red and amber clear only when verified ClickUp data improves after sync, not when you skip or schedule a task.</p>
           <div class="overview-stats">
-            <button type="button" id="overview-show-red" class="overview-stat overview-stat-red" aria-controls="overview-priority-list" aria-label="Show all red alerts in the priority list">
+            <button type="button" id="overview-show-red" class="overview-stat overview-stat-red" aria-controls="focus-card" aria-label="Focus on red alerts one at a time">
               <span class="overview-stat-label">🔴 Needs attention</span><strong id="overview-count-red">0</strong><span>All red flags</span>
             </button>
-            <button type="button" id="overview-show-amber" class="overview-stat overview-stat-amber" aria-controls="overview-priority-list" aria-label="Show all amber alerts in the priority list">
+            <button type="button" id="overview-show-amber" class="overview-stat overview-stat-amber" aria-controls="focus-card" aria-label="Focus on amber alerts one at a time">
               <span class="overview-stat-label">🟡 Watch closely</span><strong id="overview-count-amber">0</strong><span>All amber flags</span>
             </button>
             <div class="overview-stat overview-stat-green">
@@ -56,10 +56,62 @@
               <span class="overview-stat-label">▣ Active tasks</span><strong id="overview-count-active">0</strong><span>Across available sources</span>
             </div>
           </div>
-          <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed alerts temporarily hidden from Today queues until the next successful sync, but still included in health totals. <span id="overview-parked-info"></span></p>
-          <div id="overview-sources" class="overview-sources" aria-label="Per-workstream health breakdown"></div>
+          <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed this sync (still counted as alerts). <span id="overview-parked-info"></span></p>
+          <details class="overview-disclosure" id="overview-breakdown-details">
+            <summary>Workstream health <span class="disclosure-caption">Compare the four pipelines</span></summary>
+            <div class="overview-disclosure-body"><div id="overview-sources" class="overview-sources" aria-label="Per-workstream health breakdown"></div></div>
+          </details>
         </section>
 
+
+        <section class="section focus-section" id="focus-section" tabindex="-1" aria-labelledby="focus-title">
+          <div class="section-heading focus-heading">
+            <div><div class="eyebrow">ONE TASK AT A TIME</div><h2 id="focus-title">Address the next alert</h2></div>
+            <span class="section-subtle" id="focus-queue-status">Preparing priority queue</span>
+          </div>
+          <div class="focus-toolbar">
+            <label>Queue
+              <select id="focus-queue-filter" aria-label="Choose which alerts to address">
+                <option value="ready">Needs my review</option>
+                <option value="mine">My next move</option>
+                <option value="all">All red / amber</option>
+              </select>
+            </label>
+            <label>Health
+              <select id="focus-health-filter" aria-label="Choose alert severity">
+                <option value="all">Red + Amber</option>
+                <option value="red">Red only</option>
+                <option value="amber">Amber only</option>
+              </select>
+            </label>
+            <label>Workstream
+              <select id="focus-workspace-filter" aria-label="Choose workstream">
+                <option value="all">All four</option>
+                <option value="guild">The Guild</option>
+                <option value="custom">Custom Orders</option>
+                <option value="improvements">Improvement Initiatives</option>
+                <option value="adhoc">Ad Hoc Tasks</option>
+              </select>
+            </label>
+          </div>
+                    <div class="action-identity">
+            <label for="action-person"><strong>My ClickUp assignee</strong><span>Choose the exact ClickUp account that represents you. Other workstreams use verified task assignments; Custom Orders uses its Waiting On field.</span></label>
+            <select id="action-person" aria-label="Choose which ClickUp assignee represents you"><option value="">Not selected · verify ownership</option></select>
+          </div>
+
+          <div id="focus-card" class="focus-card" tabindex="-1" aria-label="Task currently selected for review"></div>
+          <div class="focus-pagination">
+            <button type="button" id="focus-prev" class="overview-open" aria-label="Previous alert">← Previous</button>
+            <span id="focus-position" role="status" aria-live="polite">0 of 0</span>
+            <button type="button" id="focus-next" class="overview-open" aria-label="Next alert">Next →</button>
+          </div>
+          <p class="focus-footnote">Review the reasons, fix the underlying problem in ClickUp, or record the next owner and review date. <strong>Next</strong> does not mark an alert resolved. Verified green is the goal.</p>
+        </section>
+
+        <div class="overview-more-heading"><div class="eyebrow">EXPLORE WHEN NEEDED</div><span>Full queues stay available without filling your screen</span></div>
+        <details class="overview-disclosure overview-deep-details" id="overview-actions-details">
+          <summary>Action queues <span class="disclosure-caption" id="overview-actions-caption">My move · Waiting · Scheduled · Verify</span></summary>
+          <div class="overview-disclosure-body">
         <section class="section action-section" aria-labelledby="action-title">
           <div class="section-heading">
             <div><div class="eyebrow">PHASE 2 / ACTION CONTROL</div>
@@ -67,10 +119,6 @@
             <span class="section-subtle">Separate your action from the task's actual health</span>
           </div>
           <p class="hint">A red order can remain red while its follow-up is scheduled. Setting a next review date moves it out of the immediate-action queue until that date, without changing its ClickUp status or risk.</p>
-          <div class="action-identity">
-            <label for="action-person"><strong>My ClickUp assignee</strong><span>Choose the exact ClickUp account that represents you. Other workstreams use verified task assignments; Custom Orders uses its Waiting On field.</span></label>
-            <select id="action-person" aria-label="Choose which ClickUp assignee represents you"><option value="">Not selected · verify ownership</option></select>
-          </div>
           <p class="action-data-note">Next review and manual owner selections are saved <strong>only in this browser for your signed-in account</strong>. They don't edit ClickUp, follow you to other devices, confirm a message was sent, or change red/amber health. An explicit ClickUp <em>Next Review Date</em> field is read when available.</p>
           <div class="action-summary" role="group" aria-label="Action classification counts">
             <button type="button" data-action-jump="mine" class="action-summary-card action-mine"><span>My next move</span><strong id="action-count-mine">0</strong></button>
@@ -106,6 +154,12 @@
             </div>
           </div>
         </section>
+
+          </div>
+        </details>
+        <details class="overview-disclosure overview-deep-details" id="overview-alerts-details">
+          <summary>All red and amber alerts <span class="disclosure-caption">Search the full list</span></summary>
+          <div class="overview-disclosure-body">
         <section class="section overview-priorities" aria-labelledby="overview-priority-title">
           <div class="section-heading">
             <div><div class="eyebrow">TODAY / CROSS-WORKSTREAM EXCEPTIONS</div>
@@ -131,6 +185,9 @@
           <div id="overview-priority-list" class="overview-priority-list" tabindex="-1"></div>
           <button type="button" id="overview-show-more" class="secondary-toggle overview-show-more" hidden>Show all priority tasks</button>
         </section>
+
+          </div>
+        </details>
       </section>
       <section id="guild-workspace" class="workspace-panel" aria-label="The Guild dashboard" hidden>
       <section class="stats" aria-label="The Guild health summary">

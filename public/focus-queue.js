@@ -1,0 +1,49 @@
+/* Focus-mode queue: one red or amber alert at a time.
+ * Filters action attention only. Neither reviewing nor scheduling changes health.
+ * Browser-only, no ClickUp writes or hidden data access.
+ */
+(function(root,factory){
+  'use strict';
+  const api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.NFFocusQueue=api;
+}(typeof window!=='undefined'?window:globalThis,function(){
+  'use strict';
+  function key(item){return item&&item.key&&item.order&&item.order.task_id?
+    item.key+':'+item.order.task_id:'';}
+  function allowed(item,filter,action){
+    if(!item||!['red','amber'].includes(item.health))return false;
+    if(filter.health!=='all'&&filter.health!==item.health)return false;
+    if(filter.workspace!=='all'&&filter.workspace!==item.key)return false;
+    const group=action&&action.group||'verify';
+    if(filter.queue==='ready'&&(item.reviewed||group==='planned'))return false;
+    if(filter.queue==='mine'&&(item.reviewed||group!=='mine'))return false;
+    return true;
+  }
+  function build(priorities,filter,classify) {
+    const opts={queue:['ready','all','mine'].includes(filter&&filter.queue)?filter.queue:'ready',
+      health:['all','red','amber'].includes(filter&&filter.health)?filter.health:'all',
+      workspace:filter&&typeof filter.workspace==='string'?filter.workspace:'all'};
+    const all=Array.isArray(priorities)?priorities:[];
+    const results=[],counts={total:0,ready:0,planned:0,reviewed:0};
+    for(const item of all){
+      if(!item||!['red','amber'].includes(item.health))continue;
+      const action=typeof classify==='function'?classify(item):{group:'verify'};
+      const enriched={...item,action};
+      counts.total++;
+      if(item.reviewed)counts.reviewed++;
+      else if(action.group==='planned')counts.planned++;
+      else counts.ready++;
+      if(allowed(item,opts,action))results.push(enriched);
+    }
+    return {items:results,counts,filter:opts};
+  }
+  function selectIndex(items,currentKey,fallback) {
+    if(!Array.isArray(items)||!items.length)return 0;
+    const found=items.findIndex(item=>key(item)===currentKey);
+    if(found>=0)return found;
+    const index=Number.isInteger(fallback)?fallback:0;
+    return Math.min(Math.max(0,index),items.length-1);
+  }
+  return {key,allowed,build,selectIndex};
+}));
