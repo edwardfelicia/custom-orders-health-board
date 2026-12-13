@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom Orders Health Board</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">NF<span>.</span></div><div><div class="eyebrow">OPERATIONS / NEW CUSTOM ORDERS</div><div class="brand-title">Health Board</div></div></div>
+      <div class="header-right">
+        <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small></div>
+        <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh view</button>
+      </div>
+    </header>
+    <main class="page">
+      <section class="intro">
+        <div><div class="eyebrow overline">YOUR DAILY CONTROL CENTER</div><h1>Know what needs <em>your attention.</em></h1><p>Exceptions first, next moves second. Green orders can stay quiet.</p></div>
+        <div class="date-tile"><span>TODAY IN MANILA</span><strong id="today-date">...</strong></div>
+      </section>
+      <div id="notice" class="notice" role="alert" hidden></div>
+      <section class="stats" aria-label="Order health summary">
+        <div class="stat-card stat-red"><div class="stat-label"><span class="stat-indicator"></span> Needs attention</div><div class="stat-value" id="count-red">0</div><div class="stat-note">Red, urgent</div></div>
+        <div class="stat-card stat-amber"><div class="stat-label"><span class="stat-indicator"></span> Watch closely</div><div class="stat-value" id="count-amber">0</div><div class="stat-note">Amber, follow up</div></div>
+        <div class="stat-card stat-green"><div class="stat-label"><span class="stat-indicator"></span> On track</div><div class="stat-value" id="count-green">0</div><div class="stat-note">Green, no action</div></div>
+        <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> In motion</div><div class="stat-value" id="count-active">0</div><div class="stat-note"><span id="count-parked">0</span> parked separately</div></div>
+      </section>
+      <nav class="tabs" aria-label="Board views"><button data-tab="today" class="tab active" aria-current="page">Today</button><button data-tab="history" class="tab">History</button><span class="tab-caption">READ-ONLY · CLICKUP SNAPSHOT</span></nav>
+      <div id="today-panel">
+        <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
+        <div class="two-col">
+          <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" class="list-panel"></div></section>
+          <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 03 / FOLLOW UPS</div><h2>Waiting on others</h2></div><span class="section-subtle">Copy, then send yourself</span></div><div id="chase" class="chase-list"></div></section>
+        </div>
+        <section class="section all-section"><div class="section-heading"><div><div class="eyebrow">STEP 04 / FULL VISIBILITY</div><h2>All active orders <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
+          <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All health</option><option value="red">Red</option><option value="amber">Amber</option><option value="green">Healthy</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
+          <div id="all-orders"></div><div id="healthy-collapse" class="healthy-collapse"></div>
+        </section>
+        <section class="section parked-section"><button class="disclosure" id="parked-toggle" aria-expanded="false"><span><span class="parked-icon">Ⅱ</span> Parked orders <strong id="parked-counter">0</strong><span id="parked-review-label" class="parked-alert"></span></span><span id="parked-caret">Show +</span></button><div id="parked-list" hidden></div></section>
+      </div>
+      <div id="history-panel" hidden>
+        <section class="section"><div class="section-heading"><div><div class="eyebrow">OBSERVATIONS / PERFORMANCE</div><h2>Outcomes</h2></div><label class="range-select"><span>Period</span><select id="history-period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All available</option></select></label></div><div id="history-kpis" class="history-kpis"></div><p class="hint">Conversion is based on current status and observed status transitions. Older orders may lack full stage history.</p></section>
+        <section class="section"><div class="section-heading"><div><div class="eyebrow">RECORDED STATUS CHANGES</div><h2>Time per stage</h2></div></div><div id="stage-times"></div><p class="hint">Measured only for stages fully observed between syncs on finished orders. New installations need time to collect reliable stage history.</p></section>
+        <section class="section"><div class="section-heading"><div><div class="eyebrow">CLOSED WORK</div><h2>Finished orders</h2></div></div><div id="finished-orders"></div></section>
+      </div>
+      <footer>Built for Norse Foundry · Manila calendar days · Data stays in private Firebase Firestore · No emails or ClickUp changes are sent by this board.</footer>
+    </main>
+  </div>
+  <aside id="auth-overlay" class="auth-overlay">
+    <div class="auth-card"><div class="brand-mark">NF<span>.</span></div><h2>Private operations board</h2>
+      <p>Sign in with your approved Norse Foundry Google account. Order data is not public.</p>
+      <p id="auth-message">Checking sign-in...</p>
+      <button id="auth-signin" class="button button-primary" type="button" hidden>Sign in with Google</button>
+      <button id="auth-signout" class="button" type="button" hidden>Sign out</button>
+    </div>
+  </aside>
+  <script type="module" src="/auth.js"></script>
+  <script type="module" src="/board-app.js"></script>
+</body>
+</html>
