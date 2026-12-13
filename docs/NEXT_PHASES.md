@@ -160,13 +160,13 @@ The attached December 13 development update is treated as a record of previously
 
 Inspect the current list before applying any future status/field changes: consolidate legacy statuses if authorized; add/verify `Issue` status, `Delivered On` date, `Issue Type` dropdown and `Sample Paid` option. The app currently surfaces available setup warnings. Do not claim these ClickUp changes were made merely because the board supports them.
 
-## Phase 4: Gmail thread map for Custom Orders (manual links and opt-in metadata implemented)
+## Phase 4: Gmail thread map for Custom Orders (manual links live; metadata paused)
 
 ### Goal
 Display which **verified Gmail conversations** belong to each ClickUp custom order, including whether a response is required, without turning every email into a new task or accidentally showing unrelated correspondence.
 
 ### Permission and access boundary
-- Gmail access is **not automatic**. The in-app Connect Gmail button separately asks the signed-in approved Norse Foundry account for **gmail.metadata** only. There is no Gmail API call without clicking Connect Gmail and then Check metadata for an explicitly linked thread. Gmail scope approval or Google OAuth restricted-scope verification may block access; manual thread links continue working without the permission.
+- The optional Gmail metadata lookup was denied by Google. Connect Gmail and Check metadata have been removed from the UI, and no additional Gmail OAuth permission is requested. Existing private thread links, CSV importing, Open Gmail navigation and Copy prompt remain available.
 - Prefer least-privilege per-account OAuth/connected Gmail access. Do not copy credentials or service-account JSON into GitHub.
 - No public repositories, static site assets or logs should include email bodies, private email addresses or sensitive attachments.
 - Use approved backend and Firestore access rules, never frontend secrets. Only store the minimum verified metadata necessary; evaluate retention/TTL.
@@ -187,12 +187,12 @@ Display which **verified Gmail conversations** belong to each ClickUp custom ord
 
 ### Suggested phased rollout
 G1. **Implemented:** User-selected task and user-provided Gmail thread link, private cloud persistence, category, manual action status, many-to-many mapping, explicit unlink and direct Gmail navigation.
-G2. **Implemented as opt-in browser-only:** Authorize **gmail.metadata** via Google consent, then fetch selected linked threads on demand. Show subject, last date, direction and message count in ephemeral browser memory. No OAuth token, headers, message bodies or email addresses are saved in Firebase. Google API access still requires approved company Google OAuth/Gmail settings; no claim of verified production access.
+G2. **Paused:** The optional on-demand Gmail metadata access was blocked by Google, so its authorization and check controls are no longer part of the active app. Revisit only with appropriate approval; do not bypass company restrictions.
 G3. **Not implemented:** Suggested candidate matching and human review. Optional scheduled-send state only if the selected Gmail source supports it reliably.
 G4. **Not implemented:** Thread-aware follow-ups with a distinct user action due field, with auditable evidence and manual override.
 G5. End-to-end tests: ambiguous matches never auto-link; scheduled emails do not falsely count as sent; stale sync is apparent; other users' mail cannot appear.
 
-**Current account/privacy boundary:** Only the existing approved company Firebase Google account may connect and read linked-thread metadata, after separate explicit Google consent. Gmail API uses gmail.metadata. No mailbox-wide scan, email preview/body, sending, Gmail mutation, ClickUp changes, Gmail headers stored in Firebase, or automatic scheduled monitoring. Thread links are stored under privateUsers/{uid}/gmailLinks in Firestore and protected by per-user rules. A Gmail web UI thread ID may differ from the Gmail API ID; the link still works manually if metadata lookup fails.
+**Current account/privacy boundary:** Only the existing approved company Firebase Google account may save private task-thread links under privateUsers/{uid}/gmailLinks. The dashboard now requests no Gmail mailbox permission and never reads message headers, scans Gmail, sends mail or changes ClickUp. Linked conversations open directly in Gmail for manual review.
 
 **Decisions needed before broader intelligence:** confirm company approval for restricted Gmail metadata OAuth. Further source/account authorization is required before inbox searching, broader reads, scheduled monitoring, or digest delivery.
 
