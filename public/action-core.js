@@ -72,6 +72,14 @@
    const sort=(a,b)=>{
      const rank=(WORKSTREAM_RANK[a.key]??99)-(WORKSTREAM_RANK[b.key]??99);
      if(rank)return rank;
+     // Product launch cohorts are scheduling priority, not a health signal.
+     // Earlier target quarters must appear ahead of later quarters, even
+     // when a later-quarter task has a more severe red/amber warning.
+     if(a.key==='roadmap'&&b.key==='roadmap'){
+       const aLaunch=Number.isFinite(a.order.launch_rank)?a.order.launch_rank:999999;
+       const bLaunch=Number.isFinite(b.order.launch_rank)?b.order.launch_rank:999999;
+       if(aLaunch!==bLaunch)return aLaunch-bLaunch;
+     }
      const diff=(SEV[a.order.health]??9)-(SEV[b.order.health]??9);
      if(diff)return diff;
      const next=(a.nextReview||'9999-12-31').localeCompare(b.nextReview||'9999-12-31');

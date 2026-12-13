@@ -1146,14 +1146,16 @@
     refreshReviewBars();
   }
   function loadBoard() {
-    window.boardBridge.getBoard().then(function(data){ updateSnapshot(data);setNotice('',null); })
+    // render() -> updateHeader() is authoritative for stale/error notices.
+    // Never dismiss a stale warning merely because a cached read succeeded.
+    window.boardBridge.getBoard().then(function(data){ updateSnapshot(data); })
       .catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
   }
   function syncBoard() {
     const button=byId('sync-btn'); button.disabled=true;button.classList.add('syncing');
     txt('sync-state','Refreshing snapshot');
     window.boardBridge.getBoard().then(function(data){
-      updateSnapshot(data);setNotice('',null);
+      updateSnapshot(data);
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }

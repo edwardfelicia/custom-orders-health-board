@@ -1,0 +1,301 @@
+/* Public-deployment browser smoke test. All authenticated data are synthetic.
+ * No user credentials, Firestore records, or ClickUp writes are accessed.
+ */
+const assert=require('node:assert/strict');
+const { chromium }=require('playwright');
+const fs=require('node:fs'),path=require('node:path');
+const localFile=file=>fs.readFileSync(path.join(__dirname,'../public',file),'utf8');
+const base='https://edwardfelicia.github.io/custom-orders-health-board/';
+const here=new Date().toISOString();
+const report=[];
+let browser;
+async function check(name,fn) {
+  try { const note=await fn();report.push({name,ok:true,note:note||''});console.log('PASS '+name+(note?' :: '+note:''));}
+  catch(e){report.push({name,ok:false,error:e.message});console.error('FAIL '+name+' :: '+e.stack);}
+}
+function task(id,name,health,extra={}) {
+  return {task_id:id,name,url:'https://app.clickup.com/t/'+id,
+    status:'in progress',health,priority:'normal',due_date:'2027-01-10',
+    flags:health==='green'?[]:[{id:'QA',severity:health,reason:'Synthetic QA checkpoint'}],
+    owner:'QA Owner',assignees:[{id:'123',name:'QA Owner'}],
+    days_waiting:1,days_since_update:1,days_in_status:1,next_review_on:'',
+    ...extra};
+}
+const customRed=task('qa-custom-red','QA Custom Red','red',{waiting_on:'Nobody',stage:'Inquiry',company:'Synthetic customer',customer_name:'Synthetic customer',order_no:'Q-0001',payment_status:'Not set'});
+const customAmber=task('qa-custom-amber','QA Custom Waiting','amber',{waiting_on:'Vicky',stage:'Inquiry',company:'Synthetic customer',customer_name:'Synthetic customer'});
+const customGreen=task('qa-custom-green','QA Custom Green','green',{waiting_on:'Nobody',stage:'Inquiry',company:'Synthetic customer',customer_name:'Synthetic customer'});
+const delivered=task('qa-delivered','QA Delivered Closeout','amber',{status:'delivered',stage:'Delivered',waiting_on:'Nobody',delivered_on:'2026-12-01',days_since_delivery:13,payment_status:'Not set'});
+const guildAmber=task('qa-guild','QA Guild Alert','amber');
+const roadmapQ1=task('qa-roadmap-q1','QA Name Approval','amber',{product_id:'qa-product-q1',product_name:'QA First Product',target_launch:'Q1 2027',launch_rank:2027*4,project_progress:12.5});
+const roadmapQ1green=task('qa-roadmap-green','QA Ready Listing','green',{product_id:'qa-product-q1',product_name:'QA First Product',target_launch:'Q1 2027',launch_rank:2027*4,project_progress:12.5});
+const roadmapQ2=task('qa-roadmap-q2','QA Future SKU','red',{product_id:'qa-product-q2',product_name:'QA Second Product',target_launch:'Q2 2027',launch_rank:2027*4+1,project_progress:80});
+const product=(id,name,target,rank,progress,stats)=>({
+ task_id:id,name,url:'https://app.clickup.com/t/'+id,status:'not started',
+ target_launch:target,launch_rank:rank,project_progress:progress,
+ actionable:stats.actionable,red:stats.red,amber:stats.amber,green:stats.green,
+ blocked:stats.blocked,needs_verification:0
+});
+const period={opened:3,reached_sample:1,conversion_pct:null,delivered_or_complete:1,abandoned:0,cancelled:0};
+const board={
+ meta:{title:'QA synthetic board',timezone:'Asia/Manila',last_sync:here,latest_result:'ok',latest_error:'',stale_hours:2,source:'QA fixture'},
+ counts:{active:3,red:1,amber:1,green:1,parked:1,parked_overdue:0,closeout:1,closeout_red:0,closeout_amber:1},
+ pipeline:[{stage:'Inquiry',total:3,red:1,amber:1}],
+ my_move:[customRed,customGreen],chase:[{name:'Vicky',orders:[customAmber]}],
+ orders:[customRed,customAmber,customGreen],closeout:[delivered],
+ parked:[task('qa-custom-parked','QA Parked Custom','parked',{is_parked:true,waiting_on:'Nobody',stage:'Inquiry'})],
+ mold_tracker:{orders:[guildAmber,task('qa-guild-green','QA Guild Green','green')],counts:{active:2,red:0,amber:1,green:1,complete:0}},
+ workstreams:{
+   roadmap:{orders:[roadmapQ1,roadmapQ1green,roadmapQ2],
+     products:[product('qa-product-q1','QA First Product','Q1 2027',2027*4,12.5,{actionable:2,red:0,amber:1,green:1,blocked:4}),
+       product('qa-product-q2','QA Second Product','Q2 2027',2027*4+1,80,{actionable:1,red:1,amber:0,green:0,blocked:8})],
+     parking:[product('qa-parked','QA Parked Product','Parking Lot',999999,3,{actionable:0,red:0,amber:0,green:0,blocked:0})],
+     held:[],unscheduled:[],source_warnings:[],
+     counts:{products:2,active:3,red:1,amber:1,green:1,blocked:12,missing_dependencies:0,parking:1,hold:0,unscheduled:0,complete:0}},
+   improvements:{orders:[task('qa-improve','QA Improvement Alert','red')],counts:{active:1,red:1,amber:0,green:0,complete:0}},
+   adhoc:{orders:[task('qa-adhoc','QA Ad Hoc Alert','amber'),task('qa-adhoc-green','QA Ad Hoc Green','green')],counts:{active:2,red:0,amber:1,green:1,complete:0}}
+ },
+ history:{outcomes:{'30':period,'90':period,all:period},stage_times:[],finished:[]}
+};
+// This module is served at auth.js *only in the synthetic browser context*.
+const fakeAuth=[
+ "(function(){",
+ "window.__qaCalls=[];",
+ "window.__qaPrefs={legacyMigrated:true,spotifyEnabled:false,alarmEnabled:false};",
+ "window.__qaReviews={};window.__qaActions={};window.__qaFocus=null;",
+ "window.boardBridge={",
+ "getViewerId:()=> '123456789',",
+ "getBoard:async()=>{window.__qaCalls.push(['getBoard']);return structuredClone(window.__qaBoard);},",
+ "readPersonal:async()=>({prefs:window.__qaPrefs,actions:window.__qaActions,reviews:window.__qaReviews}),",
+ "subscribePersonal:(cb)=>{window.__qaPersonal=cb;return ()=>{};},",
+ "subscribeFocus:(cb)=>{window.__qaFocusListener=cb;cb(window.NFPomodoroCore?window.NFPomodoroCore.idle():{phase:'idle'},false);return ()=>{};},",
+ "subscribeSessions:(cb)=>{cb([],false);return ()=>{};},",
+ "savePreferences:async patch=>{window.__qaCalls.push(['savePreferences',patch]);Object.assign(window.__qaPrefs,patch);window.__qaPersonal?.('prefs',window.__qaPrefs,false);},",
+ "saveAction:async (kind,id,value)=>{window.__qaCalls.push(['saveAction',kind,id]);window.__qaActions[kind+':'+id]=value;},",
+ "saveReview:async (kind,id,value)=>{window.__qaCalls.push(['saveReview',kind,id]);window.__qaReviews[kind+':'+id]=value;},",
+ "clearReviews:async (kind)=>{window.__qaCalls.push(['clearReviews',kind]);for(const key of Object.keys(window.__qaReviews))if(key.startsWith(kind+':'))delete window.__qaReviews[key];},",
+ "commandFocus:async (action,device,prefs)=>{window.__qaCalls.push(['commandFocus',action]);const core=window.NFPomodoroCore;const out=core.transition(window.__qaFocus,action,Date.now(),{settings:prefs,deviceId:device,nextId:'qa-session-'+window.__qaCalls.length});if(out){window.__qaFocus=out.state;window.__qaFocusListener?.(out.state,false);}return {changed:!!out,record:out?.record||null};}",
+ "};",
+ "const o=document.getElementById('auth-overlay');o.hidden=true;o.style.display='none';",
+ "})();"
+].join('\n');
+async function syntheticContext(viewport) {
+  const ctx=await browser.newContext({viewport,permissions:['clipboard-read','clipboard-write','notifications'],serviceWorkers:'block'});
+  await ctx.addInitScript({content:'window.__qaBoard='+JSON.stringify(board)+';'});
+  // Keep the published HTML/styles/assets, but load the pull request's
+  // candidate scripts so fixes are verified before deployment.
+  for(const file of ['board-app.js','action-core.js'])
+    await ctx.route('**/'+file+'*',route=>route.fulfill({
+      status:200,contentType:'text/javascript',body:localFile(file)}));
+  await ctx.route('**/auth.js*',route=>route.fulfill({status:200,contentType:'text/javascript',body:fakeAuth}));
+  const p=await ctx.newPage(),errors=[];
+  p.setDefaultTimeout(4500);
+  p.on('pageerror',error=>errors.push(error.message));
+  await p.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+  await p.waitForFunction(()=>document.querySelector('#overview-source-state')?.textContent.includes('5/5'),{timeout:20000});
+  return {ctx,p,errors};
+}
+async function main(){
+  browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  const ctx=await browser.newContext({serviceWorkers:'block'}),unauth=await ctx.newPage();
+  unauth.setDefaultTimeout(4500);
+  await check('Production homepage loads and auth overlay is present',async()=>{
+    const response=await unauth.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+    assert.equal(response.status(),200);
+    assert.match(await unauth.title(),/NF Operations Health Board/);
+    assert.equal(await unauth.locator('#auth-overlay').isVisible(),true);
+  });
+  await check('Deployed PWA assets and manifest are available',async()=>{
+    // Browser-origin fetch is authoritative here: some GitHub Pages edges reject
+    // Playwright's separate APIRequestContext user agent for static assets.
+    const statuses=await unauth.evaluate(async()=>{
+      const paths=['manifest.webmanifest','sw.js','board-app.js','roadmap.css'];
+      const output=[];
+      for(const file of paths){
+        const res=await fetch('./'+file,{cache:'no-store'});
+        output.push({file,status:res.status,url:res.url});
+      }
+      return output;
+    });
+    for(const z of statuses)console.log('BROWSER ASSET '+z.file+': HTTP '+z.status+' '+z.url);
+    assert.deepEqual(statuses.filter(z=>z.status!==200),[]);
+  });
+  await ctx.close();
+  const {ctx:authed,p:page,errors}=await syntheticContext({width:1440,height:900});
+  await check('Simulated authenticated Overview renders five sources',async()=>{
+    assert.match(await page.locator('#overview-source-state').innerText(),/5\/5 sources reporting/);
+    assert.equal(await page.locator('.overview-stream-card').count(),5);
+    assert.equal(await page.locator('#sync-state').innerText(),'Synced');
+  });
+  await check('All five operational workspaces can be opened',async()=>{
+    for(const name of ['guild','custom','roadmap','improvements','adhoc']){
+      await page.locator('[data-workspace="'+name+'"]').first().click();
+      assert.equal(await page.locator('#'+name+'-workspace').isVisible(),true,name);
+    }
+  });
+  await check('Roadmap sorted Q1 before Q2, ClickUp progress preserved',async()=>{
+    await page.locator('[data-workspace="roadmap"]').first().click();
+    const names=await page.locator('#roadmap-products-list .roadmap-product-head strong').allInnerTexts();
+    assert.deepEqual(names,['QA First Product','QA Second Product']);
+    const progress=await page.locator('#roadmap-products-list .roadmap-progress-caption strong').allInnerTexts();
+    assert.deepEqual(progress,['12.5%','80%']);
+    assert.equal((await page.locator('#roadmap-count-active').innerText()).trim(),'3');
+    assert.equal((await page.locator('#roadmap-count-blocked').innerText()).trim(),'12');
+  });
+  await check('Roadmap excludes blocked work and template from execution',async()=>{
+    const text=await page.locator('#roadmap-products-list').innerText();
+    assert(!text.includes('QA Blocked'));
+    assert(!text.includes('Product Name'));
+    assert(!text.includes('QA Parked Product'));
+  });
+  await check('Roadmap product expansion reveals actionable tasks',async()=>{
+    await page.locator('#roadmap-products-list summary').first().click();
+    assert.match(await page.locator('#roadmap-products-list').innerText(),/QA Name Approval/);
+    assert.match(await page.locator('#roadmap-products-list').innerText(),/QA Ready Listing/);
+  });
+  await check('Roadmap search restricts products without losing progress',async()=>{
+    await page.locator('#roadmap-search').fill('First Product');
+    assert.equal(await page.locator('#roadmap-products-list .roadmap-product').count(),1);
+    await page.locator('#roadmap-search').fill('');
+    assert.equal(await page.locator('#roadmap-products-list .roadmap-product').count(),2);
+  });
+  await check('Roadmap unblocked alerts favor nearer launch over later red tasks',async()=>{
+    await page.locator('[data-roadmap-tab="alerts"]').click();
+    const rows=await page.locator('#roadmap-alert-list .roadmap-product-head strong').allInnerTexts();
+    assert.deepEqual(rows,['QA First Product','QA Second Product']);
+    await page.locator('#roadmap-filter').selectOption('red');
+    assert.equal(await page.locator('#roadmap-alert-list .roadmap-product').count(),1);
+    await page.locator('#roadmap-filter').selectOption('all');
+  });
+  await check('Reviewed alert hides temporarily, Undo restores without changing health',async()=>{
+    // Re-render removes a checked alert immediately. Playwright .check()
+    // retries the next checkbox after detachment and could review both.
+    await page.evaluate(()=>{
+      const checkbox=document.querySelector('#roadmap-alert-list [data-review-kind="roadmap"]');
+      checkbox.checked=true;
+      checkbox.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    assert.equal(await page.locator('#roadmap-alert-list .roadmap-product').count(),1);
+    assert.equal((await page.locator('#roadmap-attention-count').innerText()).trim(),'2');
+    await page.locator('#roadmap-reviewed-bar [data-undo-reviews]').click();
+    assert.equal(await page.locator('#roadmap-alert-list .roadmap-product').count(),2);
+  });
+  await check('Parking Lot kept separate and Drew review draft is copy-only',async()=>{
+    await page.locator('[data-roadmap-tab="parking"]').click();
+    assert.match(await page.locator('#roadmap-parking-list').innerText(),/QA Parked Product/);
+    await page.locator('#roadmap-copy-review').click();
+    await page.waitForTimeout(250);
+    assert.match(await page.locator('#roadmap-copy-status').innerText(),/Draft copied/);
+    const text=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(text.includes('QA Parked Product'));
+    assert(text.includes('Drew'));
+    assert(!await page.evaluate(()=>window.__qaCalls.some(c=>c[0]==='send')));
+  });
+  await check('Roadmap Copy prompt includes launch, progress and safety hold',async()=>{
+    await page.locator('[data-roadmap-tab="alerts"]').click();
+    await page.locator('#roadmap-alert-list [data-claude-kind="roadmap"]').first().click();
+    await page.waitForTimeout(200);
+    const text=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(text.includes('QA First Product'));
+    assert(text.includes('Q1 2027'));
+    assert(text.includes('Playbook'));
+    assert(text.includes('hold all posting and ClickUp changes'));
+  });
+  await check('Overview Focus filter can isolate roadmap alerts',async()=>{
+    await page.locator('[data-workspace="overview"]').first().click();
+    await page.locator('#focus-queue-filter').selectOption('all');
+    await page.locator('#focus-workspace-filter').selectOption('roadmap');
+    assert.match(await page.locator('#focus-card').innerText(),/QA Name Approval/);
+    assert.match(await page.locator('#focus-position').innerText(),/1 of 2/);
+    await page.locator('#focus-next').click();
+    assert.match(await page.locator('#focus-card').innerText(),/QA Future SKU/);
+  });
+  await check('Action owner selection saves only private preferences',async()=>{
+    await page.locator('#action-person').selectOption('123');
+    await page.waitForTimeout(150);
+    const calls=await page.evaluate(()=>window.__qaCalls);
+    assert(calls.some(c=>c[0]==='savePreferences'&&c[1].clickUpUserId==='123'));
+  });
+  await check('Action queue prefers Q1 amber ahead of Q2 red despite severity',async()=>{
+    await page.locator('#overview-actions-details summary').click();
+    if(await page.locator('#action-toggle-mine').isVisible())
+      await page.locator('#action-toggle-mine').click();
+    const list=await page.locator('#action-list-mine').innerText();
+    const near=list.indexOf('QA Name Approval'),later=list.indexOf('QA Future SKU');
+    assert(near>=0&&later>=0,'Both roadmap actions must be visible');
+    assert(near<later,'Q1 must precede Q2 in My next move');
+  });
+  await check('Guild and Custom Orders retain Today / On-track / History',async()=>{
+    await page.locator('[data-workspace="guild"]').first().click();
+    assert.equal((await page.locator('#guild-count-active').innerText()).trim(),'2');
+    await page.locator('[data-guild-tab="ontrack"]').click();
+    assert.match(await page.locator('#guild-ontrack-orders').innerText(),/QA Guild Green/);
+    await page.locator('[data-workspace="custom"]').first().click();
+    await page.locator('[data-custom-tab="history"]').click();
+    assert.equal(await page.locator('#history-kpis').isVisible(),true);
+    await page.locator('[data-custom-tab="ontrack"]').click();
+    assert.match(await page.locator('#ontrack-orders').innerText(),/QA Custom Green/);
+    await page.locator('[data-custom-tab="today"]').click();
+    assert.match(await page.locator('#all-orders').innerText(),/QA Custom Red/);
+  });
+  await check('Improvement Initiatives and Ad Hoc views render independently',async()=>{
+    await page.locator('[data-workspace="improvements"]').first().click();
+    assert.match(await page.locator('#improvements-orders').innerText(),/QA Improvement Alert/);
+    await page.locator('[data-workspace="adhoc"]').first().click();
+    assert.match(await page.locator('#adhoc-orders').innerText(),/QA Ad Hoc Alert/);
+    await page.locator('[data-adhoc-tab="ontrack"]').click();
+    assert.match(await page.locator('#adhoc-ontrack-orders').innerText(),/QA Ad Hoc Green/);
+  });
+  await check('Theme selector applies dark and light modes',async()=>{
+    await page.locator('#theme-select').selectOption('dark');
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    await page.locator('#theme-select').selectOption('light');
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+  });
+  await check('Focus Companion opens, cloud start/pause/resume/end commands work',async()=>{
+    await page.locator('#pomo-launcher').click();
+    assert.equal(await page.locator('#pomo-widget').isVisible(),true);
+    await page.locator('#pomo-start').click();
+    await page.locator('#pomo-launcher').click();
+    await page.waitForTimeout(150);
+    assert.match(await page.locator('#pomo-phase').innerText(),/Focus/);
+    await page.locator('#pomo-pause').click();
+    assert.match(await page.locator('#pomo-phase').innerText(),/Paused/);
+    await page.locator('#pomo-resume').click();
+    await page.locator('#pomo-launcher').click();
+    await page.locator('#pomo-end').click();
+    const calls=await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='commandFocus').map(c=>c[1]));
+    for(const x of ['start','pause','resume','stop'])assert(calls.includes(x),x);
+  });
+  await check('Focus statistics dialog opens and closes',async()=>{
+    if(!await page.locator('#pomo-widget').isVisible())await page.locator('#pomo-launcher').click();
+    await page.locator('#pomo-open-stats').click();
+    assert.equal(await page.locator('#pomo-stats-panel').isVisible(),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#pomo-stats-panel').isVisible(),false);
+  });
+  await check('Refresh re-reads snapshot and stale data creates an explicit warning',async()=>{
+    await page.evaluate(()=>{window.__qaBoard.meta.last_sync=new Date(Date.now()-3*3600000).toISOString()});
+    await page.locator('#sync-btn').click();
+    await page.waitForFunction(()=>document.querySelector('#notice')?.textContent.includes('older than'));
+    assert.match(await page.locator('#notice').innerText(),/older than 2 hours/);
+    assert(await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='getBoard').length)>=2);
+  });
+  await check('Synthetic browser has no uncaught JavaScript exceptions',async()=>{
+    assert.deepEqual(errors,[]);
+  });
+  await authed.close();
+  await check('Mobile 390px viewport can navigate and expand roadmap',async()=>{
+    const {ctx:mobile,p:m,errors:mobileErrors}=await syntheticContext({width:390,height:844});
+    await m.locator('[data-workspace="roadmap"]').first().click();
+    assert.equal(await m.locator('#roadmap-workspace').isVisible(),true);
+    assert.equal(await m.locator('#roadmap-products-list .roadmap-product').count(),2);
+    await m.locator('#roadmap-products-list summary').first().click();
+    assert.match(await m.locator('#roadmap-products-list').innerText(),/QA Name Approval/);
+    assert.deepEqual(mobileErrors,[]);
+    await mobile.close();
+  });
+  const pass=report.filter(r=>r.ok).length,failed=report.length-pass;
+  console.log('BROWSER QA: '+pass+'/'+report.length+' passed; '+failed+' failed');
+  if(failed)process.exitCode=1;
+}
+main().catch(e=>{console.error('FATAL BROWSER QA: '+e.stack);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close()});

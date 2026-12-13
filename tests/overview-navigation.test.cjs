@@ -89,3 +89,26 @@ test('Focus mode allows action planning and does not falsely resolve health',()=
   assert.match(fn('drawFocus'),/focusQueue\.build\(model\.priorities/);
   assert.match(fn('drawFocus'),/model\.totals\.unavailable===0/);
 });
+
+test('Manual and automatic refresh retain stale-warning state until a fresh snapshot is loaded',async()=>{
+ const old={last_sync:new Date(Date.now()-3*3600000).toISOString(),
+   latest_result:'ok',stale_hours:2};
+ const button={disabled:false,classList:{add(){},remove(){}}};
+ const dot={className:''};
+ let notice='';
+ const ctx={window:{boardBridge:{getBoard:async()=>({meta:old})}},
+   byId:id=>id==='sync-btn'?button:id==='sync-dot'?dot:{},
+   txt(){},syncTime:()=>'',Date,setNotice:msg=>{notice=msg;}};
+ vm.createContext(ctx);
+ vm.runInContext(fn('updateHeader')+'\n'+fn('loadBoard')+'\n'+fn('syncBoard'),ctx);
+ ctx.updateSnapshot=data=>ctx.updateHeader(data.meta);
+ const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+ ctx.loadBoard();await tick();
+ assert.match(notice,/older than 2 hours/);
+ ctx.syncBoard();await tick();
+ assert.match(notice,/older than 2 hours/);
+ assert.equal(button.disabled,false);
+ old.last_sync=new Date().toISOString();
+ ctx.syncBoard();await tick();
+ assert.equal(notice,'');
+});
