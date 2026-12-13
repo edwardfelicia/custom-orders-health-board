@@ -1,6 +1,10 @@
 name: Test read-only dashboard rules
 on:
+  # Run automatically only for relevant changes to the production branch.
+  # Feature work can be checked manually via Actions > Run workflow.
   push:
+    branches:
+      - main
     paths:
       - "src/**"
       - "tests/**"
@@ -9,6 +13,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: dashboard-tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
