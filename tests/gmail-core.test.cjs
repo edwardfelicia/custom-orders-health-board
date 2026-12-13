@@ -1,0 +1,46 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const api=require('../public/gmail-core.js');
+const account='questmaster@norsefoundry.com';
+test('Gmail normalizer accepts IDs and canonical authorized account URLs',()=>{
+ const id='19a8b7c6d5e4f3aa';
+ const a=api.parse(id,account);
+ const b=api.parse('https://mail.google.com/mail/u/0/#inbox/'+id,account);
+ assert.deepEqual(a,b);
+ assert.match(a.url,/questmaster%40norsefoundry.com/);
+ assert.equal(api.parse('https://mail.google.com/mail/u/0/#search/abc/'+id,account).threadId,id);
+});
+test('Reject external links, host lookalikes and nonproject account',()=>{
+ for(const v of ['https://mail.google.com.evil.com/mail/u/0/#all/12345678',
+  'http://mail.google.com/mail/u/0/#all/12345678','javascript:alert(1)',
+  'https://evil.com/path','#inbox/12345678','short','https://mail.google.com/mail/u/0/#all/inbox']){
+   assert.throws(()=>api.parse(v,account),undefined,v);
+ }
+ assert.throws(()=>api.parse('123456789','private@gmail.com'),/authorized/);
+});
+test('Valid many-to-many matching stores only stable task IDs and thread IDs',()=>{
+ const x=api.normalize({taskId:'86akp034x',value:'19a8b7c6d5e4f3aa',
+  category:'client',action:'reply'},account);
+ assert.equal(api.threadKey(x),'86akp034x:19a8b7c6d5e4f3aa');
+ assert.equal(api.validRecord(x),true);
+ assert.deepEqual(Object.keys(x).sort(),['action','category','taskId','threadId','url']);
+ const y=api.normalize({...x,taskId:'86akp034y',value:x.url},account);
+ assert.notEqual(api.threadKey(x),api.threadKey(y));
+});
+test('API metadata extraction never treats last incoming email as reply obligation',()=>{
+ const m=api.summarizeThread({id:'19a8b7c6d5e4f3aa',messages:[
+  {payload:{headers:[]},internalDate:'1700000000000'},
+  {internalDate:'1800000000000',labelIds:['INBOX'],payload:{headers:[
+    {name:'From',value:'Customer <customer@somewhere.com>'},
+    {name:'Subject',value:'Revision request'}
+  ]}}
+ ]},account);
+ assert.equal(m.direction,'received');
+ assert.equal(m.subject,'Revision request');
+ assert.equal(m.messageCount,2);
+ assert(!('replyNeeded' in m));
+ assert(!('email' in m));
+});
+test('Blank and invalid fields never produce persistent records',()=>{
+ assert.throws(()=>api.normalize({taskId:'',value:'123456789',category:'client'},account));
+ assert.throws(()=>api.normalize({taskId:'x',value:'123456789',category:'none'},account));
+});
