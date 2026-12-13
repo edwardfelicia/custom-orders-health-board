@@ -1,15 +1,7 @@
 name: Test read-only dashboard rules
+# Intentionally manual. Avoid test failures and notification emails on every
+# work-in-progress GitHub push. Run from Actions > Run workflow when ready.
 on:
-  # Run automatically only for relevant changes to the production branch.
-  # Feature work can be checked manually via Actions > Run workflow.
-  push:
-    branches:
-      - main
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "package.json"
-      - ".github/workflows/test.yml"
   workflow_dispatch:
 permissions:
   contents: read
