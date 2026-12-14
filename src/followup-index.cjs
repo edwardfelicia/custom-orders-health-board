@@ -31,10 +31,7 @@ function collect(feeds,scored,stamp){
     for(const task of tasks){
       const id=String(task?.id||'');
       if(!id||found.has(id))continue;
-      const waiting=source.key==='custom'?
-        // Custom Orders has an established Waiting On field and decoder.
-        actions.waitingOn_(task,entry.definitions):
-        actions.waitingOn_(task,entry.definitions);
+      const waiting=actions.waitingOn_(task,entry.definitions);
       if(!PEOPLE.has(waiting))continue;
       const status=String(task.status?.status||'').trim().toLowerCase();
       const type=String(task.status?.type||'').trim().toLowerCase();
