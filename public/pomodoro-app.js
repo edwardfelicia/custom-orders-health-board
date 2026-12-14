@@ -63,7 +63,7 @@
     });
   }
   async function saveSettings(){
-    if(!connected){status('Cloud unavailable; settings not saved.',true);return;}
+    if(!connected){drawSettings();status('Cloud unavailable; settings not saved.',true);return;}
     const updated=readSettings();
     status('Saving settings to cloud…');
     try{
@@ -80,9 +80,11 @@
     open=Boolean(expanded);
     $('pomo-widget').hidden=!open;
     $('pomo-launcher').setAttribute('aria-expanded',String(open));
+    // Load the visible Spotify player only when Focus is opened or used.
+    if(open)setupSpotify();
   }
   function phaseName(){
-    return {idle:'Ready to focus',focus:'Focus · music optional',
+    return {idle:'Ready to focus',focus:'Focus in progress',
       shortBreak:'☕ Short rest',longBreak:'🌴 Long rest',
       ready:'Break complete · ready for focus',paused:'Paused',breakReady:'Start your break'}[focus.phase]||'Focus';
   }
@@ -93,8 +95,7 @@
       format(prefs.focusMinutes*60000):phase==='breakReady'?
       format((focus.lastBreakWasLong?prefs.longBreakMinutes:prefs.shortBreakMinutes)*60000):
       format(core.remaining(focus,Date.now()));
-    $('pomo-progress').textContent=focus.cycle+' of '+prefs.longEvery+
-      ' focus blocks since the last long break';
+    $('pomo-progress').textContent=focus.cycle+' / '+prefs.longEvery+' until long rest';
     $('pomo-launcher-label').textContent=phase==='focus'?'Focusing':
       breakTime?'Rest '+format(core.remaining(focus,Date.now())):
       phase==='paused'?'Paused':phase==='ready'?'Rest ended':'Focus';
@@ -109,14 +110,22 @@
       '📱 Break alarm assigned here':'📱 Ring on this device';
     $('pomo-claim').disabled=focus.alarmDeviceId===device;
     $('pomo-enable-alarms').textContent=audio&&audio.state==='running'?
-      '🔔 Sound enabled':'🔔 Enable sound + notifications';
+      '🔔 Sound ready':'🔔 Enable sound';
     drawSettingsCorner();
   }
   function drawSettingsCorner(){
     for(const id of ['pomo-widget','pomo-launcher'])$(id).dataset.corner=prefs.corner;
   }
+  function spotifyNote(message){
+    const el=$('pomo-spotify-status');
+    if(!el)return;
+    el.hidden=!message;
+    el.textContent=message||'';
+  }
   function setupSpotify(){
-    if(!prefs.spotifyEnabled||spotifyLoaded)return;
+    // The compact player stays accessible for manual playback even when the
+    // user disables automatic playback with Focus.
+    if(spotifyLoaded)return;
     spotifyLoaded=true;
     const slot=$('pomo-spotify-slot');
     function fallback(){
@@ -128,8 +137,7 @@
       frame.width='100%';frame.height='90';frame.loading='lazy';
       frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
       slot.append(frame);
-      $('pomo-alert-status').textContent=
-        'Spotify is embedded. If music does not start automatically, press Play inside its player. Rest alarm works independently.';
+      spotifyNote('Tap Play in the Spotify player if your browser blocks autoplay.');
     }
     const saved=win.onSpotifyIframeApiReady;
     win.onSpotifyIframeApiReady=function(API){
@@ -138,6 +146,7 @@
         slot.replaceChildren();
         API.createController(slot,{uri:core.PLAYLIST,width:'100%',height:90},function(controller){
           spotifyController=controller;
+          spotifyNote('');
           if(spotifyPendingPlay){spotifyPendingPlay=false;playSpotify();}
         });
       }catch(e){fallback();}
@@ -153,10 +162,10 @@
     if(!spotifyLoaded)setupSpotify();
     if(spotifyController){
       try{spotifyController.play();spotifyStarted=true;}
-      catch(e){$('pomo-alert-status').textContent='Spotify blocked playback; press Play in the embedded player.';}
+      catch(e){spotifyNote('Spotify needs a tap: press Play in the embedded playlist.');}
     }else{
       spotifyPendingPlay=true;
-      $('pomo-alert-status').textContent='Spotify is loading. You may need to tap Play in the embedded player.';
+      spotifyNote('Loading Spotify. You may need to tap Play in the playlist.');
     }
   }
   function pauseSpotify(){
@@ -279,8 +288,7 @@
       prefs=core.settings(current.prefs);drawSettings();draw();
       unsubs.forEach(fn=>fn());unsubs=[];
       unsubs.push(bridge().subscribePersonal((kind,data,fromCache)=>{
-        if(kind==='prefs'){prefs=core.settings(data);drawSettings();draw();
-          if(prefs.spotifyEnabled)setupSpotify();}
+        if(kind==='prefs'){prefs=core.settings(data);drawSettings();draw();}
         if(fromCache)status('☁ Showing cached preferences, awaiting server');
       },e=>status('Cloud settings unavailable: '+(e.code||e.message),true)));
       unsubs.push(bridge().subscribeFocus((value,fromCache)=>{
@@ -291,7 +299,7 @@
         sessions=records;drawStats();
       },e=>status('Focus history unavailable: '+(e.code||e.message),true)));
       connected=true;status('✓ Connected to private cloud');
-      if(prefs.spotifyEnabled)setupSpotify();
+      // Spotify is lazy-loaded on opening the Pomodoro, not on auth boot.
     }catch(e){status('Cloud not ready: '+(e.code||e.message),true);}
     finally{connecting=false;}
   }
@@ -360,6 +368,8 @@
     $('pomo-claim').addEventListener('click',()=>command('claimBreak',false));
     $('pomo-enable-alarms').addEventListener('click',unlockAlarms);
     $('pomo-settings').addEventListener('change',saveSettings);
+    // This toggle lives with the visible Spotify player, outside Settings.
+    $('pomo-music').addEventListener('change',saveSettings);
     $('pomo-open-stats').addEventListener('click',()=>stats(true));
     $('pomo-close-stats').addEventListener('click',()=>stats(false));
     $('pomo-stats-panel').addEventListener('click',e=>{

@@ -13,8 +13,8 @@
   outline:3px solid #84b9ff;outline-offset:2px}
 .pomo-widget{position:fixed;z-index:141;right:calc(18px + env(safe-area-inset-right,0px));
   bottom:calc(75px + env(safe-area-inset-bottom,0px));
-  width:min(360px,calc(100vw - 24px));max-height:min(83vh,850px);overflow:auto;
-  padding:16px;background:#fff;color:#243953;border:1px solid #c9d7e7;
+  width:min(362px,calc(100vw - 24px));max-height:min(83vh,850px);overflow:auto;
+  padding:14px;background:#fff;color:#243953;border:1px solid #c9d7e7;
   border-radius:16px;box-shadow:0 18px 58px #08192e55}
 .pomo-widget[data-corner="bottom-left"]{right:auto;left:calc(14px + env(safe-area-inset-left,0px))}
 .pomo-widget[data-corner="top-right"]{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
@@ -29,21 +29,24 @@
 .pomo-widget-head strong{font-size:16px}
 .pomo-widget-head button{border:1px solid #d5dfeb;border-radius:8px;padding:3px 9px;
   background:#f4f7fb;color:#3c5878;font-size:20px}
-.pomo-timer{text-align:center;font-variant-numeric:tabular-nums;font-size:clamp(48px,9vw,66px);
-  font-weight:800;letter-spacing:-3px;line-height:1.12;padding:8px 0 2px;color:#25466d}
-.pomo-progress{text-align:center;font-size:11px;font-weight:750;color:#7589a1}
-.pomo-sync{text-align:center;color:#667a91;font-size:10px;font-weight:650;padding:6px}
+.pomo-timer{text-align:center;font-variant-numeric:tabular-nums;font-size:clamp(48px,9vw,64px);
+  font-weight:800;letter-spacing:-3px;line-height:1.1;padding:9px 0 4px;color:#25466d}
+.pomo-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px}
+.pomo-progress{font-size:10.5px;font-weight:750;color:#7589a1}
+.pomo-sync{color:#667a91;font-size:10px;font-weight:650;line-height:1.35;max-width:190px;text-align:right}
 .pomo-sync[data-status="error"]{color:#b34351}
-.pomo-controls{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:11px 0}
-.pomo-controls button,.pomo-phone-alerts button{min-height:38px;border:1px solid #cad8e9;
- border-radius:9px;padding:8px 10px;background:#f2f7fd;color:#315878;font-size:11px;font-weight:800}
-.pomo-controls .pomo-primary{color:white;background:#2c649f;border-color:#2c649f;flex-grow:1}
-.pomo-controls button:hover,.pomo-phone-alerts button:hover{filter:brightness(.96)}
-.pomo-phone-alerts{display:flex;flex-wrap:wrap;align-items:center;gap:7px;border-top:1px solid #e5ebf3;
- padding-top:11px}
-.pomo-phone-alerts button{font-size:10px;min-height:32px}
+.pomo-controls{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:13px 0 12px}
+.pomo-controls button,.pomo-quick-actions button,.pomo-break-device button{min-height:38px;
+ border:1px solid #cad8e9;border-radius:9px;padding:8px 10px;
+ background:#f2f7fd;color:#315878;font-size:11px;font-weight:800}
+.pomo-controls .pomo-primary{color:#fff;background:#2c649f;border-color:#2c649f;flex-grow:1}
+.pomo-controls button:hover,.pomo-quick-actions button:hover,.pomo-break-device button:hover{filter:brightness(.96)}
+.pomo-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.pomo-quick-actions button{font-size:11px;min-height:37px}
+.pomo-break-device button{width:100%;margin-top:8px}
+.pomo-break-device button[hidden]{display:none}
 .pomo-note{font-size:10px;line-height:1.5;color:#7c8b9c;margin:5px 0}
-.pomo-details{border-top:1px solid #e5ebf3;padding:12px 0 5px;margin-top:9px}
+.pomo-details{border-top:1px solid #e5ebf3;padding:10px 0 0;margin-top:10px}
 .pomo-details summary{cursor:pointer;font-size:11px;font-weight:800;color:#34516d;list-style-position:inside}
 .pomo-setting-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
 .pomo-setting-grid label{display:flex;flex-direction:column;gap:4px;color:#50677e;font-weight:720;font-size:10px}
@@ -53,12 +56,22 @@
 .pomo-setting-grid .pomo-check{grid-column:span 2;display:flex;flex-direction:row;
   align-items:center;gap:8px;line-height:1.4;cursor:pointer}
 .pomo-setting-grid .pomo-check input{width:17px;height:17px;accent-color:#326caa}
-.pomo-spotify-wrap{padding-top:9px;border-top:1px solid #e3eaf2}
-.pomo-spotify-wrap strong{font-size:11px}
-.pomo-spotify-slot{margin-top:7px;min-height:85px}
-.pomo-spotify-slot iframe{width:100%;border:0;border-radius:11px}
-.pomo-stats-link{width:100%;margin-top:7px;padding:11px;border:1px solid #ccdaeb;
- border-radius:9px;background:#e9f3ff;color:#2b5b92;font-size:11px;font-weight:850}
+.pomo-spotify-wrap{border:1px solid #e1e8f3;background:#f6f9fd;border-radius:12px;
+ padding:11px 12px 9px}
+.pomo-spotify-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pomo-spotify-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pomo-spotify-title strong{font-size:12px;color:#284766}
+.pomo-spotify-title span{font-size:10px;color:#76879b}
+.pomo-music-switch{display:flex;align-items:center;gap:5px;white-space:nowrap;
+ font-size:10px;font-weight:750;color:#436184;cursor:pointer}
+.pomo-music-switch input{width:16px;height:16px;accent-color:#326caa;cursor:pointer}
+.pomo-spotify-slot{margin-top:8px;min-height:85px}
+.pomo-spotify-slot iframe{width:100%;height:90px;border:0;border-radius:10px}
+.pomo-spotify-slot a{font-size:11px;color:#255c99}
+.pomo-spotify-wrap .pomo-note{margin-top:5px}
+.pomo-help-details{margin:10px 0 5px;padding:8px 0;border-top:1px dashed #d9e3f0}
+.pomo-help-details summary{font-size:10.5px;cursor:pointer;font-weight:700}
+.pomo-help-details .pomo-note{margin:8px 0 0}
 .pomo-stats-panel{position:fixed;inset:0;z-index:3000;padding:15px;
  background:#0c1624cb;display:flex;justify-content:center;align-items:center;overflow:auto}
 .pomo-stats-card{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;
@@ -83,15 +96,19 @@
 .pomo-stat-day strong{font-size:12px;color:#395b81}
 html[data-theme="dark"] .pomo-widget,html[data-theme="dark"] .pomo-stats-card{
  background:#1b293d;color:#ecf3fc;border-color:#516984}
-html[data-theme="dark"] :is(.pomo-details,.pomo-phone-alerts,.pomo-spotify-wrap){border-color:#3f5470}
+html[data-theme="dark"] :is(.pomo-details,.pomo-spotify-wrap,.pomo-help-details){border-color:#3f5470}
+html[data-theme="dark"] .pomo-spotify-wrap{background:#21354e}
+html[data-theme="dark"] .pomo-spotify-title strong{color:#e0efff}
+html[data-theme="dark"] .pomo-spotify-title span{color:#abc0d7}
+html[data-theme="dark"] .pomo-music-switch{color:#c6ddf7}
 html[data-theme="dark"] :is(.pomo-eyebrow,.pomo-note,.pomo-progress,.pomo-sync,
  .pomo-stat-day,.pomo-stats-totals small,.pomo-stats-totals span){color:#afc0d6}
 html[data-theme="dark"] :is(.pomo-timer,.pomo-stats-totals strong,.pomo-stat-day strong){color:#b5d7ff}
-html[data-theme="dark"] :is(.pomo-setting-grid label,.pomo-details summary){color:#d0e1f5}
+html[data-theme="dark"] :is(.pomo-setting-grid label,.pomo-details summary,.pomo-help-details summary){color:#d0e1f5}
 html[data-theme="dark"] :is(.pomo-setting-grid input:not([type=checkbox]),.pomo-setting-grid select){
  background:#13233a;color:#f0f5ff;border-color:#5f7490}
-html[data-theme="dark"] :is(.pomo-controls button:not(.pomo-primary),.pomo-phone-alerts button,
- .pomo-stats-link,.pomo-widget-head button,.pomo-stats-header button){
+html[data-theme="dark"] :is(.pomo-controls button:not(.pomo-primary),.pomo-quick-actions button,
+ .pomo-break-device button,.pomo-widget-head button,.pomo-stats-header button){
  background:#274462;color:#e5efff;border-color:#5d7896}
 html[data-theme="dark"] .pomo-controls .pomo-primary{background:#326ba8;border-color:#6596d0;color:white}
 html[data-theme="dark"] .pomo-stats-totals>div{background:#213752;border-color:#516984}
@@ -109,3 +126,10 @@ html[data-theme="dark"] .pomo-stat-day .bar{background:#85bbf7}
  border:1px solid #d7e2ed;background:#f3f9ff;color:#2f5987;
  border-radius:8px;font-size:11px;font-weight:800}
 html[data-theme="dark"] .pomo-install{background:#2b4a68;color:#d5e7fa;border-color:#58718e}
+
+.pomo-install[hidden]{display:none}
+@media(max-width:365px){
+ .pomo-spotify-heading{align-items:flex-start;flex-wrap:wrap}
+ .pomo-meta{align-items:flex-start}
+ .pomo-sync{text-align:left}
+}

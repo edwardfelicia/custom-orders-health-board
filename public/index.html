@@ -523,8 +523,10 @@
       <button type="button" id="pomo-minimize" aria-label="Minimize focus companion">−</button>
     </div>
     <div class="pomo-timer" id="pomo-timer" aria-live="off">25:00</div>
-    <div id="pomo-progress" class="pomo-progress">0 of 4 focus blocks before long rest</div>
-    <div id="pomo-sync" class="pomo-sync" role="status" aria-live="polite">Sign in to sync timer</div>
+    <div class="pomo-meta">
+      <span id="pomo-progress" class="pomo-progress">0 / 4 until long rest</span>
+      <span id="pomo-sync" class="pomo-sync" role="status" aria-live="polite">Sign in to sync</span>
+    </div>
     <div class="pomo-controls">
       <button type="button" id="pomo-start" class="pomo-primary">▶ Start Focus</button>
       <button type="button" id="pomo-pause" hidden>Pause</button>
@@ -532,13 +534,31 @@
       <button type="button" id="pomo-skip" hidden>Skip rest</button>
       <button type="button" id="pomo-end" hidden>End session</button>
     </div>
-    <div class="pomo-phone-alerts">
+
+    <!-- The music player is part of the Pomodoro itself, not its settings. -->
+    <section class="pomo-spotify-wrap" aria-label="Spotify focus playlist">
+      <div class="pomo-spotify-heading">
+        <div class="pomo-spotify-title"><strong>♫ Spotify</strong><span>Focus playlist</span></div>
+        <label class="pomo-music-switch">
+          <input id="pomo-music" type="checkbox" checked aria-label="Auto-start Spotify music with focus">
+          <span>Start with focus</span>
+        </label>
+      </div>
+      <div id="pomo-spotify-slot" class="pomo-spotify-slot">
+        <a href="https://open.spotify.com/playlist/0YRfcl7sUF4jac029S677K" target="_blank" rel="noopener noreferrer">Open the focus playlist in Spotify ↗</a>
+      </div>
+      <p id="pomo-spotify-status" class="pomo-note" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <div class="pomo-quick-actions" aria-label="Quick focus tools">
+      <button type="button" id="pomo-enable-alarms">🔔 Enable sound</button>
+      <button type="button" id="pomo-open-stats">📊 Statistics</button>
+    </div>
+    <div class="pomo-break-device">
       <button type="button" id="pomo-claim" hidden>📱 Ring on this device</button>
-      <button type="button" id="pomo-enable-alarms">🔔 Enable alarms</button>
-      <div id="pomo-alert-status" class="pomo-note">For a reliable audible alert, keep the phone app open with its screen on. Screen lock/background can delay web alarms.</div>
     </div>
     <details id="pomo-settings" class="pomo-details">
-      <summary>⚙ Settings</summary>
+      <summary>⚙ Timer &amp; device settings</summary>
       <div class="pomo-setting-grid">
         <label>Focus (min)<input id="pomo-focus-min" type="number" min="1" max="180" value="25"></label>
         <label>Short rest (min)<input id="pomo-short-min" type="number" min="1" max="60" value="5"></label>
@@ -548,23 +568,19 @@
           <option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option>
           <option value="top-right">Top right</option><option value="top-left">Top left</option>
         </select></label>
-        <label class="pomo-check"><input id="pomo-music" type="checkbox" checked> Spotify with focus</label>
         <label class="pomo-check"><input id="pomo-auto-break" type="checkbox" checked> Auto-start breaks</label>
         <label class="pomo-check"><input id="pomo-alarm" type="checkbox" checked> Sound alarms</label>
         <label class="pomo-check"><input id="pomo-wakelock" type="checkbox" checked> Keep phone screen awake during rest (if supported)</label>
       </div>
-      <div class="pomo-note">Changes save to the cloud and apply to the next phase. The current timer keeps its original deadline.</div>
-      <div class="pomo-spotify-wrap">
-        <strong>Spotify playlist (embedded; no Spotify app needed)</strong>
-        <div id="pomo-spotify-slot" class="pomo-spotify-slot">
-          <a href="https://open.spotify.com/playlist/0YRfcl7sUF4jac029S677K" target="_blank" rel="noopener noreferrer">Playlist player loads when music is enabled</a>
-        </div>
-        <p class="pomo-note">Playback depends on Spotify and browser restrictions. It controls only this embed, never the TV or other devices.</p>
-      </div>
+      <p class="pomo-note">Changes save to your private cloud and apply to the next timer phase.</p>
+      <details class="pomo-help-details">
+        <summary>Sound &amp; phone tips</summary>
+        <p id="pomo-alert-status" class="pomo-note" role="status" aria-live="polite">For reliable audible alerts, keep the phone app open and screen on. Locked or backgrounded devices may delay browser alarms.</p>
+        <p class="pomo-note">Spotify playback may need a manual Play tap. The embedded player cannot control your TV or other Spotify devices.</p>
+        <p class="pomo-note">On your phone, use Chrome's Install app or Add to Home screen option when supported.</p>
+      </details>
+      <button id="pomo-install" type="button" class="pomo-install" hidden>📲 Install Focus Companion on this device</button>
     </details>
-    <button id="pomo-open-stats" type="button" class="pomo-stats-link">📊 Focus Statistics</button>
-    <button id="pomo-install" type="button" class="pomo-install" hidden>📲 Install Focus Companion on this device</button>
-    <p class="pomo-note">Phone installation: Chrome menu → <strong>Install app</strong> or <strong>Add to Home screen</strong>. Keep the installed app open and screen on for audible rest alarms.</p>
   </aside>
   <section id="pomo-stats-panel" class="pomo-stats-panel" role="dialog" aria-modal="true" aria-labelledby="pomo-stats-title" hidden>
     <div class="pomo-stats-card">
