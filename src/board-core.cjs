@@ -93,6 +93,22 @@ function dayISO_(value) {
   const p = name => parts.find(item => item.type === name).value;
   return p('year') + '-' + p('month') + '-' + p('day');
 }
+// ClickUp date-only custom fields can be encoded as midnight UTC rather
+// than an instant in the viewer's working timezone. Preserve those calendar
+// dates instead of inadvertently subtracting a day during the ET switch.
+function clickUpDateISO_(value){
+  if(value===null||value===undefined||value==='')return '';
+  if(/^\d{4}-\d\d-\d\d$/.test(String(value))){
+    const v=String(value);
+    return new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v?v:'';
+  }
+  const date=value instanceof Date?value:new Date(Number(value)||value);
+  if(!Number.isFinite(date.getTime()))return '';
+  if(date.getUTCHours()===0&&date.getUTCMinutes()===0&&
+    date.getUTCSeconds()===0&&date.getUTCMilliseconds()===0)
+    return date.toISOString().slice(0,10);
+  return dayISO_(date);
+}
 function dateTimeISO_(value) {
   if (value === null || value === undefined || value === '') return '';
   const date = value instanceof Date ? value : new Date(Number(value) || value);
@@ -166,13 +182,13 @@ function normalizeTask_(task, defs, prev, stamp) {
       .slice(0,12).map(a=>({id:String(a.id),name:String(a.username||'').includes('@')?
         'ClickUp member '+String(a.id):String(a.username||('ClickUp member '+a.id)).slice(0,75)})),
     status:status, stage:getStage_(status), waiting_on:waiting, payment_status:pay,
-    due_date:dayISO_(task.due_date),
-    production_eta:dayISO_(fieldText_(task, BOARD_FIELD_IDS.production_eta, defs, false)),
+    due_date:clickUpDateISO_(task.due_date),
+    production_eta:clickUpDateISO_(fieldText_(task, BOARD_FIELD_IDS.production_eta, defs, false)),
     // These are optional while EJ completes the ClickUp setup. Never fill a
     // receipt date from status or task date; only an explicit field counts.
-    delivered_on:dayISO_(namedFieldText_(task,defs,'Delivered On',false)),
+    delivered_on:clickUpDateISO_(namedFieldText_(task,defs,'Delivered On',false)),
     // Explicit Next Review Date, if configured in ClickUp; never infer from due_date.
-    next_review_on:(fieldDefinitionByName_(defs,'Next Review Date')?.type==='date')?dayISO_(namedFieldText_(task,defs,'Next Review Date',false)):'',
+    next_review_on:(fieldDefinitionByName_(defs,'Next Review Date')?.type==='date')?clickUpDateISO_(namedFieldText_(task,defs,'Next Review Date',false)):'',
     issue_type:namedFieldText_(task,defs,'Issue Type',true),
     delivered_on_field_exists:Boolean(fieldDefinitionByName_(defs,'Delivered On')),
     issue_type_field_exists:Boolean(fieldDefinitionByName_(defs,'Issue Type')),
@@ -544,5 +560,5 @@ function makeChanges_(oldRows,newRows,stamp) {
 }
 const CONFIG = Object.fromEntries(CONFIG_DEFAULTS.map(([key, value])=>[key,value]));
 module.exports={ BOARD_LIST_ID,BOARD_FIELD_IDS, CONFIG, configNumber_, dayISO_,
-  dateTimeISO_, easternToday_, daysBetween_, getStage_, scoreOrder_,prioritySort_,
+  dateTimeISO_, clickUpDateISO_, easternToday_, daysBetween_, getStage_, scoreOrder_,prioritySort_,
   normalizeTask_, makeChanges_, assembleBoard_,buildHistory_};
