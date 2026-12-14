@@ -864,7 +864,7 @@
        ownerChoices.map(([id,label])=>'<option value="'+id+'"'+(existing.owner===id?' selected':'')+'>'+esc(label)+'</option>').join('')+
       '</select></label></div>'+
       '<div class="action-task-footer">'+reviewTag+
-      (item.reviewed?'<span class="action-reviewed-label">Reviewed until 6 AM PHT</span>':'')+
+      (item.reviewed?'<span class="action-reviewed-label">Reviewed · '+esc(reviewResetCaption())+'</span>':'')+
       claudeButton(o,promptKind)+'</div></article>';
   }
   function drawActionFocus(){
@@ -1126,8 +1126,8 @@
           focusChoicePanel(item,choice)+'</div>'+
       '</section>'+
       '<div class="focus-checked"><div><strong>Reviewed</strong>'+
-        '<span>Hides until 6 AM. Does not resolve it.</span></div>'+
-        (item.reviewed?'<span class="action-reviewed-label">Reviewed until 6 AM PHT · Still '+esc(o.health)+'</span>':
+        '<span>'+esc(reviewResetCaption())+'. Does not resolve it.</span></div>'+
+        (item.reviewed?'<span class="action-reviewed-label">Reviewed · Still '+esc(o.health)+'</span>':
           reviewControl(o,item.reviewKind))+'</div>'+
       (reviewText?'<div class="focus-task-footer">'+reviewText+'</div>':'')+
     '</article>';
@@ -1192,7 +1192,7 @@
       (stream.available?'<span>'+esc(stream.active)+' active</span>':'<span>Not synced</span>')+'</div>'+
       controls+
       (stream.available?'<div class="overview-stream-footer">'+
-        (stream.reviewed?'<small>'+esc(stream.reviewed)+' reviewed until 6 AM PHT</small>':'<small>All current warnings shown</small>')+
+        (stream.reviewed?'<small>'+esc(stream.reviewed)+' reviewed · '+esc(reviewResetCaption())+'</small>':'<small>All current warnings shown</small>')+
         '<button type="button" class="overview-open" data-overview-target="'+esc(key)+'" data-overview-health="all">View workspace →</button></div>':
         '<div class="overview-stream-footer"><button type="button" class="overview-open" data-overview-target="'+esc(key)+'" data-overview-health="all">Open workspace →</button></div>')+
       '</article>';
@@ -1210,7 +1210,7 @@
       '<div class="overview-task-actions">'+
         '<button type="button" class="overview-open" data-overview-target="'+esc(item.key)+'" data-overview-health="'+esc(item.health)+'">View queue →</button>'+
         claudeButton(order,promptKind)+(item.reviewed?
-          '<span class="action-reviewed-label">Reviewed until 6 AM PHT</span>':
+          '<span class="action-reviewed-label">Reviewed · '+esc(reviewResetCaption())+'</span>':
           reviewControl(order,item.reviewKind))+'</div>'+
       '</article>';
   }
@@ -1252,7 +1252,7 @@
     byId('overview-priority-list').innerHTML=show.length?show.map(overviewTaskCard).join(''):
       empty(totals.unavailable===5?'No sources available':model.priorities.length?'No matching priority tasks':'No red or amber alerts',
         totals.unavailable===5?'The synced ClickUp snapshot is unavailable.':
-          model.priorities.length?'Try clearing search or filters.':'Green items are in their individual On-track tabs. Reviewed alerts return at the next 6 AM Manila workday reset if unresolved.');
+          model.priorities.length?'Try clearing search or filters.':'Green items are in their individual On-track tabs. Reviewed alerts return at the next ET midnight if unresolved.');
     const toggle=byId('overview-show-more');
     toggle.hidden=matches.length<=12;
     toggle.textContent=state.overviewShowAll?'Show top 12 ↑':'Show all '+matches.length+' matching tasks ↓';
@@ -1397,7 +1397,7 @@
         (Number(w.days_observed)===1?'':'s')+')</option>').join('');
       const snapshotAge=meta.last_sync?Date.now()-new Date(meta.last_sync).getTime():Infinity;
       const stale=(!Number.isFinite(snapshotAge)||snapshotAge>(Number(meta.stale_hours)||2)*3600000);
-      coverage.textContent='Recording since '+model.first_observed+' (Asia/Manila). '+model.weeks.length+
+      coverage.textContent='Recording since '+model.first_observed+' (ET). '+model.weeks.length+
         ' of '+model.retention_weeks+' retained calendar weeks. Week of '+model.week_start+
         ', '+model.weeks.find(w=>w.week_start===model.week_start).days_observed+
         ' observed day(s). '+(stale?'Source snapshot is stale. Check the sync warning above.':
@@ -1465,6 +1465,7 @@
     ensureActionViewer();
     const board=state.board;
     updateHeader(board.meta);
+    refreshReviewResetText();
     if(storageMeter){
       storageMeter.render(board.storage_usage,document);
       storageMeter.renderGrowth(board.sync_json_growth,document);
