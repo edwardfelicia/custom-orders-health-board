@@ -116,3 +116,22 @@ test('Published history contains no task IDs, task names, comments, or personal 
  assert(!pub.includes('"items"'));
  assert.equal(trend.publish(s).retention_weeks,12);
 });
+
+test('Archive can seed existing 12 reported weeks and future writes update only current week',()=>{
+ const f=append(fields(),'custom',[t('never-publish-task-id','inquiry','amber')]);
+ let s=pass(null,f,'2026-01-05');
+ for(let i=1;i<=15;i++){
+  const d=new Date(Date.parse('2026-01-05T00:00:00Z')+i*7*86400000).toISOString().slice(0,10);
+  s=pass(s,f,d);
+ }
+ assert.equal(s.weeks.length,12);
+ const initial=trend.archiveRecords(s,true),next=trend.archiveRecords(s,false);
+ assert.equal(initial.length,12);
+ assert.equal(next.length,1);
+ assert.equal(next[0].week_start,s.weeks.at(-1).week_start);
+ assert.equal(initial[0].week_start,s.weeks[0].week_start);
+ assert.equal(next[0].timezone,'Asia/Manila');
+ assert.equal(next[0].schema_version,1);
+ assert(!JSON.stringify(initial).includes('never-publish-task-id'));
+ assert(!JSON.stringify(initial).includes('"items"'));
+});

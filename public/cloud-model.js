@@ -28,7 +28,8 @@
    for(const [id,v] of Object.entries(docs||{})){
      if(!/^(custom|mold|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
      if(!v||typeof v.hiddenSync!=='string'||typeof v.returnedSync!=='string')continue;
-     result[id]={hiddenSync:v.hiddenSync,returnedSync:v.returnedSync};
+     result[id]={hiddenSync:v.hiddenSync,returnedSync:v.returnedSync,
+     ...(typeof v.hiddenUntil==='string'?{hiddenUntil:v.hiddenUntil}:{})};
    }
    return result;
  }
@@ -49,7 +50,8 @@
      if(!/^(custom|mold|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(id))continue;
      if(!v||typeof v.hiddenSync!=='string'||typeof v.returnedSync!=='string')continue;
      reviewsToWrite.push({kind:id.slice(0,id.indexOf(':')),task:id.slice(id.indexOf(':')+1),
-       value:{hiddenSync:v.hiddenSync,returnedSync:v.returnedSync}});
+       value:{hiddenSync:v.hiddenSync,returnedSync:v.returnedSync,
+         ...(typeof v.hiddenUntil==='string'?{hiddenUntil:v.hiddenUntil}:{})}});
    }
    const person=String(local&&local.personId||'');
    if(!('clickUpUserId' in presentPrefs)&&/^\d{1,30}$/.test(person))prefs.clickUpUserId=person;

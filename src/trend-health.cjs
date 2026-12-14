@@ -148,5 +148,12 @@ function publish(state){
       last_sync:w.last_sync,streams:w.streams}))
   };
 }
+// Server-only archive of weekly aggregates. No task IDs, names or episode data.
+function archiveRecords(state,seed=false){
+  const rows=publish(state).weeks;
+  return (seed?rows:rows.slice(-1)).map(w=>({
+    schema_version:1,timezone:'Asia/Manila',...w
+  }));
+}
 module.exports={WORKSTREAMS,RETENTION_WEEKS,PERSIST_DAYS,METRICS,
-  monday,diffDays,freshMetrics,classify,sourceState,evolve,publish};
+  monday,diffDays,freshMetrics,classify,sourceState,evolve,publish,archiveRecords};

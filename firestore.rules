@@ -16,6 +16,12 @@ service cloud.firestore {
     }
     // These are personal operational annotations, not ClickUp task records.
     // No one can read another Firebase user's private document.
+    // Server-maintained weekly aggregate history for future historical reporting.
+    // The signed-in owner may read it; only the Admin sync process can write.
+    match /weeklyHealthHistory/{weekStart} {
+      allow get, list: if approved();
+      allow create, update, delete: if false;
+    }
     match /privateUsers/{userId}/preferences/current {
       allow get: if owns(userId);
       allow list, delete: if false;
@@ -77,12 +83,14 @@ service cloud.firestore {
       allow get, list: if owns(userId);
       allow create, update: if owns(userId)
         && reviewId.matches('^(custom|mold|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$')
-        && request.resource.data.keys().hasOnly(['hiddenSync','returnedSync','updatedAt'])
+        && request.resource.data.keys().hasOnly(['hiddenSync','returnedSync','hiddenUntil','updatedAt'])
         && request.resource.data.keys().hasAll(['hiddenSync','returnedSync','updatedAt'])
         && request.resource.data.hiddenSync is string
         && request.resource.data.returnedSync is string
         && request.resource.data.hiddenSync.size() <= 80
         && request.resource.data.returnedSync.size() <= 80
+        && request.resource.data.get('hiddenUntil','') is string
+        && request.resource.data.get('hiddenUntil','').size() <= 40
         && request.resource.data.updatedAt == request.time;
       allow delete: if owns(userId);
     }

@@ -32,6 +32,15 @@ test('Copy UI loads module before app and remains unsent',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8'),js=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
  assert(html.includes('id="vicky-copy-top10"'));
  assert(html.indexOf('src="./vicky-followups.js"')<html.indexOf('src="./board-app.js"'));
- assert(js.includes('vickyFollowups.select(state.board,portfolio)'));
+ assert(js.includes('vickyFollowups.select(state.board,portfolio,function(kind,id)'));
  assert(js.includes("if(name==='Vicky'){copyVicky(button);return;}"));
+});
+
+test('Reviewed items are skipped in the polite Vicky top ten until 6 AM, other tasks fill the list',()=>{
+ const b=board();
+ b.orders.push(task('hidden','red',{waiting_on:'Vicky'}),task('visible','amber',{waiting_on:'Vicky'}));
+ const selected=v.select(b,portfolio,(kind,id)=>kind==='custom'&&id==='hidden');
+ assert.equal(selected.eligible,1);
+ assert.deepEqual(Array.from(selected.items,x=>x.order.task_id),['visible']);
+ assert(!v.message(selected).includes('/hidden'));
 });

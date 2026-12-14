@@ -160,3 +160,11 @@ test('Thirty-minute expected cadence is shown honestly and old data is never lab
  assert.match(overdue.notice,/site Refresh button cannot run ClickUp/);
  assert.match(overdue.dot,/warning/);
 });
+
+test('Overview priorities hide actively reviewed alerts without falsifying health totals',()=>{
+ const draw=fn('drawOverview');
+ assert.match(draw,/if\(item\.reviewed\)return false/);
+ assert.match(draw,/txt\('overview-count-'\+health,totals\[health\]\)/);
+ assert.match(app,/scheduleReviewRollover\(\)/);
+ assert.match(app,/window\.addEventListener\('focus',reviewDayRollover\)/);
+});

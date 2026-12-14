@@ -116,3 +116,14 @@ test('Timer does not embed private task data or control external Spotify devices
  assert.match(app,/showNotification/);
  assert.match(app,/screen awake|screen on/i);
 });
+
+test('New review deadline persists in private cloud and Undo deletes only active reviews',async()=>{
+ const {gateway,documents}=mockGateway();
+ const deadline='2099-01-01T22:00:00.000Z';
+ await gateway.saveReview('custom','c1',{hiddenSync:'2026-12-14T12:00:00Z',returnedSync:'',hiddenUntil:deadline});
+ const path='privateUsers/test-user/reviews/custom:c1';
+ assert.equal(documents.get(path).hiddenUntil,deadline);
+ assert.equal((await gateway.readPersonal()).reviews['custom:c1'].hiddenUntil,deadline);
+ await gateway.clearReviews('custom','2026-12-14T12:30:00Z');
+ assert.equal(documents.has(path),false);
+});

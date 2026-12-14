@@ -152,6 +152,21 @@
   let reviewStorage = null;
   try { reviewStorage = window.localStorage; } catch (_) { /* In-memory reviews still work. */ }
   let reviewed = reviews.load(reviewStorage);
+  let activeReviewWorkday=reviews.workdayKey();
+  // 6 AM PHT is the beginning of the next review workday, not midnight.
+  function reviewDayRollover(){
+    const next=reviews.workdayKey();
+    if(next===activeReviewWorkday)return;
+    activeReviewWorkday=next;
+    if(state.board)render();
+  }
+  function scheduleReviewRollover(){
+    const ms=Date.parse(reviews.nextSixAM())-Date.now()+120;
+    window.setTimeout(function(){
+      reviewDayRollover();
+      scheduleReviewRollover();
+    },Math.max(250,ms));
+  }
   function syncId() { return state.board && state.board.meta && state.board.meta.last_sync || ''; }
   function isVisible(o, kind) {
     return !reviews.isHidden(reviewed,kind||'custom',o.task_id,syncId());
@@ -160,9 +175,9 @@
     if (o.health!=='red' && o.health!=='amber') return '';
     const workspace=['custom','mold','roadmap','adhoc','improvements'].includes(kind)?kind:'custom';
     return '<label class="review-control"><input type="checkbox" data-review-id="'+esc(o.task_id)+
-      '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until next sync"> Reviewed</label>'+
+      '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until next 6 AM Manila time"> Reviewed</label>'+
       (reviews.isReturned(reviewed,workspace,o.task_id,syncId())?
-        '<span class="review-returned" title="This item was reviewed and still has alerts after the latest sync.">↻ Still needs attention</span>':'');
+        '<span class="review-returned" title="Reviewed until 6 AM Manila time; the ClickUp warning is not resolved.">↻ Still needs attention</span>':'');
   }
   function refreshReviewBars() {
     const barIds={custom:'custom-reviewed-bar',mold:'guild-reviewed-bar',
@@ -216,7 +231,7 @@
     else cloudStatus('☁ Reviewed not synced','error');
     render();
     if(state.workspace==='overview'){
-      showFocusFeedback('Reviewed only until the next successful sync. The warning remains red/amber until the underlying issue is resolved.');
+      showFocusFeedback('Reviewed until the next 6:00 AM Manila workday reset, even across ClickUp syncs. The underlying warning remains red/amber.');
     }
   }
   function undoReviews(kind) {
@@ -414,7 +429,9 @@
   }
   function copyVicky(button){
     if(!state.board||!vickyFollowups)return;
-    const selected=vickyFollowups.select(state.board,portfolio);
+    const selected=vickyFollowups.select(state.board,portfolio,function(kind,id){
+      return reviews.isHidden(reviewed,kind,id,syncId());
+    });
     const draft=vickyFollowups.message(selected);
     if(!draft){setNotice('No qualifying Vicky task links found in available source snapshots.');return;}
     const original=button.textContent;
@@ -426,7 +443,9 @@
   }
   function drawVicky(){
     if(!state.board||!vickyFollowups)return;
-    const selected=vickyFollowups.select(state.board,portfolio);
+    const selected=vickyFollowups.select(state.board,portfolio,function(kind,id){
+      return reviews.isHidden(reviewed,kind,id,syncId());
+    });
     txt('vicky-digest-count',selected.eligible);
     byId('vicky-copy-top10').disabled=selected.items.length===0;
     txt('vicky-digest-status',selected.eligible?
@@ -756,7 +775,7 @@
        ownerChoices.map(([id,label])=>'<option value="'+id+'"'+(existing.owner===id?' selected':'')+'>'+esc(label)+'</option>').join('')+
       '</select></label></div>'+
       '<div class="action-task-footer">'+reviewTag+
-      (item.reviewed?'<span class="action-reviewed-label">Reviewed this sync</span>':'')+
+      (item.reviewed?'<span class="action-reviewed-label">Reviewed until 6 AM PHT</span>':'')+
       claudeButton(o,promptKind)+'</div></article>';
   }
   function drawActionFocus(){
@@ -921,8 +940,8 @@
           focusChoicePanel(item,choice)+'</div>'+
       '</section>'+
       '<div class="focus-checked"><div><strong>Only checked, not resolved?</strong>'+
-        '<span>Reviewed hides it until the next successful sync. Use a review date above for a real follow-up.</span></div>'+
-        (item.reviewed?'<span class="action-reviewed-label">Reviewed this sync · Still '+esc(o.health)+'</span>':
+        '<span>Reviewed hides it until 6:00 AM Manila time, even when ClickUp syncs overnight. Use a review date above for a later follow-up.</span></div>'+
+        (item.reviewed?'<span class="action-reviewed-label">Reviewed until 6 AM PHT · Still '+esc(o.health)+'</span>':
           reviewControl(o,item.reviewKind))+'</div>'+
       '<div class="focus-task-footer">'+reviewText+
         '<p class="focus-health-note">Red and amber reach zero only when the underlying ClickUp issue is genuinely resolved and a new sync confirms it. <strong>Next</strong> only moves to another task.</p></div>'+
@@ -988,7 +1007,7 @@
       (stream.available?'<span>'+esc(stream.active)+' active</span>':'<span>Not synced</span>')+'</div>'+
       controls+
       (stream.available?'<div class="overview-stream-footer">'+
-        (stream.reviewed?'<small>'+esc(stream.reviewed)+' reviewed this sync</small>':'<small>All current warnings shown</small>')+
+        (stream.reviewed?'<small>'+esc(stream.reviewed)+' reviewed until 6 AM PHT</small>':'<small>All current warnings shown</small>')+
         '<button type="button" class="overview-open" data-overview-target="'+esc(key)+'" data-overview-health="all">View workspace →</button></div>':
         '<div class="overview-stream-footer"><button type="button" class="overview-open" data-overview-target="'+esc(key)+'" data-overview-health="all">Open workspace →</button></div>')+
       '</article>';
@@ -1006,7 +1025,7 @@
       '<div class="overview-task-actions">'+
         '<button type="button" class="overview-open" data-overview-target="'+esc(item.key)+'" data-overview-health="'+esc(item.health)+'">View queue →</button>'+
         claudeButton(order,promptKind)+(item.reviewed?
-          '<span class="action-reviewed-label">Reviewed this sync</span>':
+          '<span class="action-reviewed-label">Reviewed until 6 AM PHT</span>':
           reviewControl(order,item.reviewKind))+'</div>'+
       '</article>';
   }
@@ -1027,6 +1046,7 @@
     const scope=byId('overview-workspace-filter').value;
     const health=byId('overview-health-filter').value;
     const matches=model.priorities.filter(function(item){
+      if(item.reviewed)return false;
       if(scope!=='all'&&item.key!==scope)return false;
       if(health!=='all'&&item.health!==health)return false;
       return !query||[item.label,item.order.name,item.order.status,
@@ -1037,7 +1057,7 @@
     byId('overview-priority-list').innerHTML=show.length?show.map(overviewTaskCard).join(''):
       empty(totals.unavailable===5?'No sources available':model.priorities.length?'No matching priority tasks':'No red or amber alerts',
         totals.unavailable===5?'The synced ClickUp snapshot is unavailable.':
-          model.priorities.length?'Try clearing search or filters.':'Green items are in their individual On-track tabs. Reviewed alerts will return if unresolved after the next sync.');
+          model.priorities.length?'Try clearing search or filters.':'Green items are in their individual On-track tabs. Reviewed alerts return at the next 6 AM Manila workday reset if unresolved.');
     const toggle=byId('overview-show-more');
     toggle.hidden=matches.length<=12;
     toggle.textContent=state.overviewShowAll?'Show top 12 ↑':'Show all '+matches.length+' matching tasks ↓';
@@ -1570,6 +1590,13 @@
     startPersonalCloud();
     loadBoard();
     window.setInterval(function(){if(!document.hidden)loadBoard();},300000);
+    // A live tab resets at 06:00; suspended tabs catch up when reopened.
+    scheduleReviewRollover();
+    window.setInterval(reviewDayRollover,60000);
+    window.addEventListener('focus',reviewDayRollover);
+    document.addEventListener('visibilitychange',function(){
+      if(!document.hidden)reviewDayRollover();
+    });
   }
   if (document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 }());

@@ -46,3 +46,13 @@ test('Empty source rows and nonnumeric counts cannot create fake results',()=>{
  assert.equal(m.metrics.completed,0);
  assert.equal(m.metrics.new_alerts,0);
 });
+
+test('Weekly trends keep a strict rolling 12-week display even if the archive is longer',()=>{
+ const longer=Array.from({length:17},(_,i)=>({week_start:new Date(Date.parse('2026-01-05T00:00:00Z')+i*7*86400000).toISOString().slice(0,10),days_observed:7,streams:{}}));
+ const model=view.build({...input,weeks:longer},'all','');
+ assert.equal(model.weeks.length,12);
+ assert.equal(model.series.length,12);
+ assert.equal(model.retention_weeks,12);
+ assert.equal(model.weeks[0].week_start,longer[5].week_start);
+ assert.equal(model.weeks.at(-1).week_start,longer.at(-1).week_start);
+});

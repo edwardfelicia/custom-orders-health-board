@@ -76,14 +76,14 @@
               <span class="overview-stat-label">▣ Active tasks</span><strong id="overview-count-active">0</strong><span>Across available sources</span>
             </div>
           </div>
-          <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed this sync (still counted as alerts). <span id="overview-parked-info"></span></p>
+          <p class="overview-review-note"><strong id="overview-count-reviewed">0</strong> reviewed until 6 AM PHT (still counted as alerts). <span id="overview-parked-info"></span></p>
           <details class="overview-disclosure" id="overview-breakdown-details">
             <summary>Workstream health <span class="disclosure-caption">Compare the five pipelines</span></summary>
             <div class="overview-disclosure-body"><div id="overview-sources" class="overview-sources" aria-label="Per-workstream health breakdown"></div></div>
           </details>
 
           <details class="overview-disclosure" id="overview-trends-details">
-            <summary>Weekly health trends <span class="disclosure-caption">Observed changes, 12-week retention</span></summary>
+            <summary>Weekly health trends <span class="disclosure-caption">Latest 12 weeks · older history archived</span></summary>
             <div class="overview-disclosure-body">
               <p class="hint" id="trends-coverage" role="status">Waiting for an authenticated trend baseline. No earlier history is inferred.</p>
               <div class="filters trends-controls">
@@ -112,7 +112,7 @@
               <h3 class="trends-title">Source coverage and synchronization</h3>
               <p class="hint">Counts reflect the latest successful all-source read. A failed sync keeps the last good snapshot, and the main header warns when it becomes stale.</p>
               <div id="trends-sources" class="trends-sources"></div>
-              <p class="hint">Persistent warnings and explicit dependency blocks mean continuously observed for 7 or more calendar days. A task missing from ClickUp is not treated as completed or resolved. Records are retained for 12 calendar weeks, and historical weeks before this feature were not reconstructed.</p>
+              <p class="hint">Persistent warnings and explicit dependency blocks mean continuously observed for 7 or more calendar days. A task missing from ClickUp is not treated as completed or resolved. Chart and selector show the latest 12 Monday-start weeks. Earlier observed weekly summaries remain in a protected Firestore history archive for future reports; weeks before the first observation were not reconstructed.</p>
             </div>
           </details>
         </section>
@@ -211,7 +211,7 @@
               <button type="button" id="action-toggle-verify" class="secondary-toggle" data-action-more="verify" hidden>Show all</button>
             </div>
             <div class="action-group" id="action-group-reviewed" tabindex="-1">
-              <div class="section-heading"><h3>Reviewed this sync <span class="heading-counter" id="action-count-reviewed">0</span></h3><span>Not cleared or green; returns when next successful sync occurs</span></div>
+              <div class="section-heading"><h3>Reviewed until 6 AM PHT <span class="heading-counter" id="action-count-reviewed">0</span></h3><span>Not cleared or green; returns at 6:00 AM Manila time</span></div>
               <div id="action-list-reviewed" class="action-list"></div>
               <button type="button" id="action-toggle-reviewed" class="secondary-toggle" data-action-more="reviewed" hidden>Show all</button>
             </div>
@@ -267,7 +267,7 @@
         <span class="tab-caption">CLICKUP TASKS + SEPARATE SHEET PLAN</span>
       </nav>
       <div id="guild-today-panel" tabindex="-1">
-        <p class="copy-claude-note">Use <strong>Copy prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to temporarily clear an alert; unresolved issues return after the next successful sync. No ClickUp changes are sent.</p>
+        <p class="copy-claude-note">Use <strong>Copy prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to hide an alert until 6:00 AM Manila time; unresolved issues return then even if the board syncs earlier. No ClickUp changes are sent.</p>
         <section class="section mold-section" aria-label="The Guild mold and sample work">
           <div class="section-heading">
             <div><div class="eyebrow">THE GUILD / TODAY</div>
@@ -278,7 +278,7 @@
           <p class="hint">Independent queue from The Guild. Uses target dates and last-activity freshness checks; custom-order payment and Waiting On rules do not apply.</p>
           <div id="mold-summary" class="tracker-summary"></div>
           <div id="guild-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They return at 6:00 AM PHT if still flagged.</span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
           <div class="filters tracker-filters">
@@ -334,9 +334,9 @@
         <span class="tab-caption">CUSTOM ORDERS · READ-ONLY</span>
       </nav>
       <div id="today-panel" tabindex="-1">
-        <p class="copy-claude-note"><strong>Flags are signals, not verified facts.</strong> Use the order's actual ClickUp comments and email to resolve them. Check <strong>Reviewed</strong> to temporarily clear a task from this browser; unresolved alerts return at the next successful sync. The board cannot verify customer email or factory promises.</p>
+        <p class="copy-claude-note"><strong>Flags are signals, not verified facts.</strong> Use the order's actual ClickUp comments and email to resolve them. Check <strong>Reviewed</strong> to hide a task from action queues until 6:00 AM Manila time; unresolved alerts return then even if the board syncs overnight. The board cannot verify customer email or factory promises.</p>
           <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They will return after the next sync if still flagged.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They return at 6:00 AM PHT if still flagged.</span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
         <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
@@ -411,7 +411,7 @@
           <div id="roadmap-alerts-panel" class="roadmap-content" tabindex="-1" hidden>
             <p class="hint">Only dependency-ready, scheduled tasks appear here. The nearest Target Launch comes first; red and amber rank within each launch cohort.</p>
             <div id="roadmap-reviewed-bar" class="reviewed-bar" hidden>
-              <span><strong data-reviewed-count>0</strong> reviewed this sync. Unresolved warnings return with the next successful sync.</span>
+              <span><strong data-reviewed-count>0</strong> reviewed until 6 AM PHT. Unresolved warnings return at 6:00 AM PHT.</span>
               <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
             </div>
             <div class="filters">
@@ -451,7 +451,7 @@
           <p class="hint">Monitor project work, owners, decisions, and next review dates. A late ClickUp date indicates a checkpoint to review, not proof of a supplier delay or failed outcome.</p>
           <p id="improvements-data-state" class="workstream-data-status" role="status" hidden></p>
           <div id="improvements-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return after the next successful sync.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return at 6:00 AM PHT.</span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
           <div class="filters tracker-filters">
@@ -491,7 +491,7 @@
           <p class="hint">Monitor miscellaneous requests and follow-ups with separate deadlines and owners. A late ClickUp date indicates a checkpoint to review, not proof of a supplier delay or failed outcome.</p>
           <p id="adhoc-data-state" class="workstream-data-status" role="status" hidden></p>
           <div id="adhoc-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return after the next successful sync.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return at 6:00 AM PHT.</span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
           <div class="filters tracker-filters">

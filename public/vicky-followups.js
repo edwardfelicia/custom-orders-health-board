@@ -11,14 +11,14 @@
     const a=Array.isArray(o.assignees)?o.assignees:[];
     return a.length===1&&/^vicky(?:\s|$)/i.test(String(a[0].name||'').trim());
   }
-  function select(board,portfolio){
+  function select(board,portfolio,isReviewed){
     if(!board||!portfolio||typeof portfolio.build!=='function')return{items:[],eligible:0,unavailable:5};
-    const model=portfolio.build(board),seen=new Set(),all=[];
+    const model=portfolio.build(board,isReviewed),seen=new Set(),all=[];
     // NFOverview.build sorts by Guild > Custom > Roadmap > Improvements > Ad Hoc.
     // Within Roadmap, earlier launch cohorts precede later ones.
     for(const item of model.priorities){
       const o=item.order||{},id=String(o.task_id||'');
-      if(!id||!verified(item)||!/^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(o.url||''))||seen.has(id))continue;
+      if(!id||item.reviewed||!verified(item)||!/^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(o.url||''))||seen.has(id))continue;
       seen.add(id);all.push(item);
     }
     return{items:all.slice(0,10),eligible:all.length,unavailable:model.totals.unavailable};

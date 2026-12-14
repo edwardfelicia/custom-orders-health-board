@@ -1,67 +1,29 @@
 # AI handoff | NF Operations Health Board
 
-**Checkpoint date:** 2026-12-14 (Asia/Manila)
-**Checkpoint code revision:** `f63e0bf5b3fe5f05dcfbcd7e340f789f0376ef77` on `main` when this handoff was written.
-**Freshness rule:** This SHA is a historical checkpoint, **not** a claim that it is still HEAD. Before acting, fetch current `main`, recent commits, relevant files and check results. If newer commits exist, reconcile and update this file.
+**Checkpoint:** 2026-12-14, Asia/Manila. **Always read GitHub HEAD and actual CI/deploy status.** Commits and deployment status may change. This is a technical checkpoint, not an authorization for new external actions.
 
-## Immediate objective
-Complete owner-side Viewer sharing and Actions variable setup for the new **The Guild > Production Timeline** view, then verify first live sync and two unattended cycles. This is distinct from the existing ClickUp mold tracker. Source feed is **not operational until configured**.
-Prepare, securely configure and independently verify a dependable externally scheduled ClickUp sync; owner-managed external account and scoped GitHub credential are still required. **Not active as of this checkpoint**.
-Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboard and digests remain future work; cross-chat context persists in GitHub.
+## Latest work awaiting verification
+- **Reviewed action suppression:** New marks hide unresolved red/amber tasks until the next **6:00 AM Manila workday boundary**. Midnight and recurring ClickUp syncs do not release them. Scope includes Today/workstream lists, actionable Overview priorities, Focus (including All), and Vicky's top-ten copy. The separate Reviewed group remains; underlying health counts remain unchanged. Personal cloud records gain optional `hiddenUntil` alongside legacy `hiddenSync`/`returnedSync`. Firestore rule deployment is needed before new cloud writes can be confirmed.
+- **Weekly health history:** Overview charts only the newest **12** observed Monday-start weeks. The Admin sync preserves normalized aggregates for every observed week in server-maintained protected `weeklyHealthHistory/{weekStart}` documents, with an initial available-week seed. Existing prior baseline cannot be reconstructed. No archival deletion policy is configured. No task IDs, notes or private personal data are included in archive docs.
+- **Status of this change:** Code and tests staged for GitHub change; confirm actual commit, full CI, Firebase rules deployment and GitHub Pages release before claiming the feature works on the live PWA.
 
-## Just completed
-- Implemented an independent production-planning tab for The Guild from the user-provided Ren Faire'd Google Sheet. The server-side importer uses the existing Firebase service account with Google Sheets **read-only** OAuth scope, and writes only the bounded normalized plan to the protected board snapshot. The UI includes Gantt, source health/risk, boat deadline, arrival, CNY pause, product dates and notes. Existing ClickUp risk totals remain untouched. **This integration is configured off by default** pending explicit owner permission/variable setup; see [GUILD_TIMELINE_SETUP.md](GUILD_TIMELINE_SETUP.md).
-- Prepared [EXTERNAL_SYNC_SETUP.md](EXTERNAL_SYNC_SETUP.md) for a 30-minute external cron-job.org POST to the existing GitHub `workflow_dispatch` endpoint. Added an optional `trigger_origin` dispatch label for auditing the source of execution; no private credential, ClickUp business write, new Firebase permission or external service job was created. **User-owned external setup and two unattended successful runs remain outstanding.**
-- Extended the Focus Companion's audible alarm for both focus completion and break completion from three short pulses to ten pulses spanning over 3 seconds; aligned vibration and bumped PWA shell cache to deliver the new script. Browser audio permission and foreground/background limits remain unchanged.
-- Split GitHub Actions ClickUp sync scheduling into a **new** `.github/workflows/sync-scheduler.yml` (cron :17/:47 Manila) calling the existing `sync.yml` through `workflow_call`. Original sync also retains manual and push triggers. This preserves the existing read-only sync code, private credentials, and shared concurrency lock.
-- Addressed a reported pure-white Pages site with a deployment-layout mitigation: the custom GitHub Pages workflow now publishes both a root redirect and the full `public/` app together, matching the repository-root Pages build. This does not establish that the live site is fixed; verify deployed HTTP behavior and browser console.
-- Refined the Vicky copy message to omit internal health colors (red/amber). Selection and ranking still use internal health scores; the recipient receives only task titles, workstreams and ClickUp links.
-- Added a Vicky attention list copy action in Overview and the Custom Orders Vicky chase group. It generates a polite message with up to ten ranked ClickUp links, with source-backed Vicky assignments; no automatic message sends. Unit tests were added and need verification.
-- Removed the Gmail Links feature and its client-side storage, UI, importer and assets; Copy prompt for Custom Orders instructs the AI to use **authorized Gmail search inside its own chat** after reading the exact ClickUp task. Commit: `f63e0bf5`.
-- This documentation foundation adds `PROJECT_CONTEXT.md`, `DEVELOPMENT_LOG.md`, `AI_HANDOFF.md` and a contribution checklist. It changes documentation only; it does not modify operations or product behavior.
+## Last verified previous functionality
+- On 2026-12-14, GitHub run `49248788371` completed the **Guild production timeline read: 17 products, 2 sheet-labeled risks**. Sheet API and Viewer access were working in that run.
+- GitHub Actions external cron-job.org dispatch runs at 4:00 PM (`49240124515`) and 4:30 PM (`49244776196`) Manila time succeeded on 2026-12-14 and were labeled `Origin=external-cron`. This confirms two observed unattended triggers, not a guarantee of all future runs. Native GitHub cron had not emitted observed scheduled runs.
+- Previous Guild timeline feature: **212 tests passed** in run `49241794983`; the Pages workflows for `b1d1ae3f` succeeded. Signed-in browser visual status wasn't independently verified.
+- Static site, Firebase Auth and protected Firestore source, ClickUp read-only sync, Guild Sheet planning source, Pomodoro and Vicky copy are separate. The dashboard never sends a message or writes ClickUp on its own.
 
-## Verified at this checkpoint
-- **Guild timeline source code:** latest observed `b1d1ae3f38a262d1ee0a3c7c3fbe2fc50ed336e0` on `main`. Full Node test suite **212 passed, 0 failed** in GitHub Actions run `49241794983`; source parsing and JS syntax checks passed.
-- **Deployment:** both the custom GitHub Pages workflow `49241794979` and GitHub's Pages build/deploy `49241792708` reported **success** for that revision. The authenticated browser UI was **not** independently verified.
-- **Guild live data:** **not active** until the owner sets `GUILD_TIMELINE_SHEET_ID`, shares the exact Sheet with the existing service account, and enables Google Sheets API. No successful Sheets read has been verified.
-- Latest code examined prior to these new docs: `f63e0bf5` on `main`.
-- GitHub Pages deployment and Firebase rules deployment for `f63e0bf5`: GitHub Actions reported **success**.
-- Live browser behavior after that deployment: **not independently verified** in this handoff.
-- Full `npm test` run for the handoff/docs change: **not run**. Do not claim green tests from deployment success.
-- Historical Firestore Gmail-link documents: **not deleted**.
+## Must verify for this release
+1. New current `main` commit and all new Node tests (including review 05:59/06:00 PHT, post-midnight, cloud propagation, >12-week archive). Inspect test job logs, not only workflow icons.
+2. **Firebase rules deploy** success and the new `privateUsers/{uid}/reviews/{id}` `hiddenUntil` rule; no public Firestore access. Check PWA Pages deployments separately, including cache replacement.
+3. At runtime: mark a red/amber alert Reviewed, let the ClickUp snapshot refresh, verify the item remains hidden until next 6 AM; verify unhide and Undo across devices. Check red/amber totals remain honest.
+4. Confirm a successful full ClickUp sync logs weekly archive update and creates/updates the current Monday's private aggregate document. Check after 13+ weeks that the chart remains 12 weeks while archive docs retain prior weeks. No fabricated historical backfill.
+5. Revalidate the automatic cron schedule, protected live Guild sheet, and auth-gated UI as appropriate.
 
-## Open issues / verification needed
-- **Guild tests/publish:** The initial build had two outdated regression assertions and a transient Pages artifact metadata error. Both were resolved or cleared in subsequent runs: 212/212 tests and both Pages deployments succeeded for `b1d1ae3f`. The actual authenticated page still needs visual verification.
-- **Guild timeline:** Set `GUILD_TIMELINE_SHEET_ID` as the repository Actions variable and share the exact Timeline Sheet with the existing Firebase service account as Viewer; enable Sheets API if needed. Verify actual first successful read and data in the authenticated app before calling operational. CI tests should be checked after the code commit. Data is not sourced from Google Sheets until these actions are done.
-- **ClickUp schedule:** Previously all observed sync runs were push/manual; none had event `schedule` despite an enabled workflow and valid cron. The new dedicated scheduler must actually create `schedule` runs before we can call the automation repaired. A pushed workflow file cannot guarantee that GitHub's scheduler fires. If there are still no scheduled runs, check GitHub Actions account/environment policy and use an explicitly authorized external scheduler if 30-minute reliability is business-critical.
-- **Priority:** Verify the live site at `/custom-orders-health-board/` and `/custom-orders-health-board/public/` after the newest Pages deploy. The repository currently has two different Pages publishing mechanisms; the custom workflow layout was normalized but Pages source settings still need owner-level review to select a single publisher. If pure white remains, collect browser Console + Network errors before further changes.
-0. Verify Vicky selection tests, clipboard text and live deployment; do not mark tested/deployed without CI or browser evidence.
-1. Verify the deployed Custom Orders navigation shows only **Today | History | On-track** and current Copy prompt contains the chat-based Gmail investigation directions (clear old PWA cache only when needed).
-2. Run `npm test` and review CI/browser smoke results for the Gmail-removal revision. Record actual results and address failures; do not assume prior runs cover it.
-3. Verify live Phase 3 weekly health trend/diagnostic data after a complete successful ClickUp sync, including source freshness.
-4. Confirm the GitHub scheduled ClickUp sync actually triggers at the configured `:13` and `:43` minute windows; cron is best effort.
-5. Historic `gmailLinks` Firestore data may remain. **No cleanup is authorized by this handoff**; revisit only with explicit approval and a retention/deletion plan.
-6. Drew executive view and digests are **future planning**, not authorized to build or distribute by this handoff.
-
-## Next recommended move
-Perform a **read-only current-state validation** of latest `main`, latest relevant GitHub Actions, actual deployed UI and Copy prompt, then run appropriate tests if execution is available. Propose fixes only for verified failures. Do not launch unrelated phases.
-
-## How an AI should resume in a new chat
-1. Read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for stable architecture/decisions.
-2. Read this handoff, [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), and [NEXT_PHASES.md](NEXT_PHASES.md).
-3. Inspect current `main`, latest commits and changed code; verify whether the checkpoint is obsolete.
-4. Distinguish **planned**, **implemented in code**, **tested**, and **deployed/operationally verified**. Do not imply these are interchangeable.
-5. State the current objective, constraints, pending issues and next minimal action.
-6. If authorized to implement, make minimal changes, test what is possible and **update this handoff and DEVELOPMENT_LOG in the same commit**. Report actual test/deployment status.
-7. Never rely on inaccessible prior chats, invented Gmail contents, private records or user profile data outside this project's scope.
-
-## Handoff update template
-- Date and current HEAD SHA:
-- Goal / current user request:
-- Changed files / commit(s):
-- Decisions and rejected alternatives:
-- Tests run and results (or not run):
-- Deployment and source verification (or not verified):
-- Outstanding issues / blockers:
-- Next precise action:
-- Scope or authorization caveats:
+## Guardrails and continuation
+- Read `docs/PROJECT_CONTEXT.md`, `docs/DEVELOPMENT_LOG.md` and `docs/NEXT_PHASES.md`, then latest GitHub code/CI before each change. Those docs contain history; treat verified current code as authoritative.
+- Only the EJ-authorized sources and destinations; do not use outside account/project profiles or unrelated links. Do not place data, credentials or cloud tokens in this public GitHub repository.
+- No ClickUp writes, no automatic messages, no false health clearing, no speculative manufacturing outcomes or ROI.
+- Drew's executive dashboard and weekly/monthly management digests remain future work; no automatic sending authorized.
+- Historical Gmail link Firestore records were not removed; any data deletion requires separate approval.
+- Update this handoff and development log with evidence in the same significant development commit. Distinguish planned, coded, tested, deployed, and verified live.

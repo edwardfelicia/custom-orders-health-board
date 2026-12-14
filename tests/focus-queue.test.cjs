@@ -22,14 +22,15 @@ test('Ready shows unresolved red and amber except planned and reviewed',()=>{
  assert.equal(result.counts.planned,1);
  assert.equal(result.counts.reviewed,1);
 });
-test('All alerts still includes planned and reviewed genuine risk',()=>{
+test('All alerts includes planned but never resurfaced Reviewed warnings before 6 AM',()=>{
  const result=focus.build(items,{queue:'all',health:'all',workspace:'all'},classify);
- assert.equal(result.items.length,4);
+ assert.deepEqual(Array.from(result.items,x=>x.order.task_id),['red-1','red-2','amber-1']);
  assert.equal(result.counts.total,4);
+ assert.equal(result.counts.reviewed,1);
 });
 test('Health, workstream and My Next Move filters are independent',()=>{
  const onlyAmber=focus.build(items,{queue:'all',health:'amber',workspace:'all'},classify);
- assert.equal(onlyAmber.items.length,2);
+ assert.equal(onlyAmber.items.length,1);
  const mine=focus.build(items,{queue:'mine',health:'all',workspace:'all'},classify);
  assert.equal(mine.items.length,1);
  assert.equal(mine.items[0].order.task_id,'amber-1');

@@ -2,6 +2,8 @@
 
 > **Cross-chat continuity:** Start with [AI_HANDOFF.md](AI_HANDOFF.md), [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) and [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md). This detailed plan includes historical phase wording and is not a substitute for current source/CI verification.
 
+> **Current superseding design (2026-12-14):** Reviewed expires at the next **06:00 PHT workday boundary**, never merely at midnight or after a 30-minute ClickUp sync. Actionable lists, Focus All, priority view, and Vicky copy exclude those marks; the separate Reviewed group and real red/amber counts remain. The Weekly health trends chart and selector show the **latest 12 Monday-start weeks**; independent weekly summary documents in protected Firestore preserve all observed history beyond 12 weeks without automatic deletion. See the latest tests and release verification. Earlier paragraphs describing per-sync review release or 12-week storage deletion are **historical and superseded**. No pre-baseline history is fabricated.
+
 Updated: 2026-12-14. The currently authorized workstreams are The Guild, Custom Orders, Product Roadmap, Improvement Initiatives and Ad Hoc Tasks. The portfolio Overview, personal cloud/action state, Focus Companion and Product Roadmap launch triage are implemented. Phase 3 weekly health trends are implemented in code and subject to deployment verification. The Drew executive view and digests remain future phases. Gmail mapping has been removed in favor of chat-based source investigation. ClickUp integration remains read-only.
 
 ## Implemented workstreams
@@ -19,7 +21,7 @@ All four workspaces share Firebase-authenticated, read-only ClickUp snapshots, w
 
 **Overview** is the default view on first load after this update. It shows four compact health counters and a one-task-at-a-time **Address the next alert** focus view. Workstream summaries, the action queues and the full deduplicated priority list remain available in collapsed sections instead of all appearing on the screen at once. Red and amber counts represent **all unresolved health alerts, including Reviewed and Scheduled**. Reviewed alerts are also counted separately in the action layer and return to immediate attention after the next successful sync if unresolved. Overview includes Delivered closeout warnings and excludes deliberately parked Custom Orders from immediate alerts. Unavailable sources are labeled unavailable, not falsely shown as healthy. Red/amber counters drill down to filtered Today queues. The first 12 priority signals are shown with search, workspace/health filters and Show all. Signals are sorted **first by the user's workstream priority** (The Guild, Custom Orders, reserved Product Roadmap, Improvement Initiatives, Ad Hoc Tasks), then by health severity (red before amber **within each workstream**), then ClickUp due/review date. This ordering is a work preference, not a verified comparative business-risk assessment.
 
-**Today** shows red/amber work, **On-track** shows green work. Reviewed hides a task in Today until the next successful sync but does **not** erase the health risk or remove it from health counts. Scheduled action dates are managed separately in Phase 2. Neither Reviewed nor planning edits ClickUp; private plans and Reviewed flags now synchronize across signed-in devices once cloud rules are deployed.
+**Today** shows red/amber work, **On-track** shows green work. Reviewed hides a task in actionable lists until the next 06:00 PHT but does **not** erase the health risk or remove it from health counts. Scheduled action dates are managed separately in Phase 2. Neither Reviewed nor planning edits ClickUp; private plans and Reviewed flags now synchronize across signed-in devices once cloud rules are deployed.
 
 ### Workstream priority and dark mode (implemented)
 
@@ -132,7 +134,7 @@ F. Audit counters, privacy, accessibility and mobile layout. No automatic task c
   Cancelled, parked, missing and unverified tasks do not count as resolved.
 - Retain only compact task IDs, status/health state and observed dates in
   server-owned Firestore sync state. Publish aggregates for the latest 12
-  Monday-start calendar weeks; no task-level trend history or private records
+  Monday-start calendar weeks; retain aggregate history older than 12 in a protected, append-across-weeks Firestore archive. No task-level trend history or private records
   are sent to the browser. Observed persistent age is retained only for tasks
   continuing to appear in complete successful source feeds.
 - Display source-specific last successful sync, task counts, API read calls and

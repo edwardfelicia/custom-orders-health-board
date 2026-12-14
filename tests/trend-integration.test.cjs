@@ -42,3 +42,14 @@ test('Sync includes required source diagnostics but cannot publish trace IDs',()
  assert.match(source,/trend_state:currentTrends/);
  assert.match(source,/batch\.set\(db\.doc\('board\/current'\),publishedData\)/);
 });
+
+test('Sync archives one per-week aggregate doc atomically without ever deleting older history',()=>{
+ assert.match(source,/trends\.archiveRecords\(currentTrends,old\.trend_archive_version!==1\)/);
+ assert.match(source,/trend_archive_version:1/);
+ assert.match(source,/weeklyHealthHistory\//);
+ assert.match(source,/batch\.set\(db\.doc\('weeklyHealthHistory\/'\+week\.week_start\),week\)/);
+ assert.doesNotMatch(source,/batch\.delete\(db\.doc\('weeklyHealthHistory/);
+ const rules=fs.readFileSync(path.join(__dirname,'../firestore.rules'),'utf8');
+ assert.match(rules,/match \/weeklyHealthHistory\/\{weekStart\} \{/);
+ assert.match(rules,/allow get, list: if approved\(\)/);
+});

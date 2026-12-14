@@ -2,6 +2,12 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: 06:00 Manila Reviewed reset and durable weekly health archive
+- **Decision:** The user sometimes works past midnight. A Reviewed task must stay out of actionable lists across successive 30-minute syncs and re-enter only at the next **06:00 Asia/Manila workday boundary** when still unresolved. Real red/amber health counts remain intact, and no ClickUp writes are made.
+- **Implementation:** Store per-user `hiddenUntil` with existing private Firestore review flags and legacy compatibility. Workstream action lists, Overview priorities, Focus including All red/amber, and Vicky copy exclude currently reviewed tasks; the Reviewed group remains accessible and Undo still works. The PWA refreshes at 6 AM and when reactivated after sleep.
+- **History:** Keep the visible weekly health chart limited to the newest 12 Monday-start weeks. Server writes each week's sanitized aggregates to separate protected `weeklyHealthHistory/{weekStart}` docs without deleting aged-out weeks. Seed existing available weeks once; current week is updated during every successful complete sync, with no earlier-period fabrication and no task-level names/IDs in archive.
+- **Safety:** Firestore rules retain per-user review ownership and expose weekly archived aggregates as read-only to the approved account. No additional ClickUp permissions, user email access, or automated messages. Tests and deployments must be verified before declaring released.
+
 ## 2026-12-14: Guild production timeline as a separate read-only planning source
 - **Source:** User explicitly linked a Norse Foundry Ren Faire'd production timeline Google Sheet, Timeline tab. Its Gantt and source-provided risks were not part of the ClickUp Mold & Sample Tracker logic.
 - **Implementation:** Added a protected, optional Google Sheets API reader on the existing sync worker, bounded source-field parser, source availability and stale states, and a separate Guild Production Timeline dashboard tab with source-labeled Gantt, milestones, spreadsheet risk counts and product notes. The production plan never feeds ClickUp risk totals, does not infer task-to-product matches and never edits the Sheet.

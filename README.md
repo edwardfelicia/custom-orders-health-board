@@ -82,7 +82,7 @@ Cloud-first mode uses the existing **Firebase Google sign-in** and protected Fir
 
 - `privateUsers/{uid}/preferences/current`: theme, selected workspace, ClickUp assignee ID, focus durations, Spotify toggle, playlist, widget corner and other settings.
 - `privateUsers/{uid}/actions/{workstream:taskId}`: next review date and manual next-action owner category. Updates to different fields are merged in transactions.
-- `privateUsers/{uid}/reviews/{workstream:taskId}`: per-sync Reviewed flags.
+- `privateUsers/{uid}/reviews/{workstream:taskId}`: reviewed-until-next-06:00-PHT timestamps and legacy review flags.
 - `privateUsers/{uid}/focus/current`: authoritative running/paused/rest phase, timestamps, break-alarm device and cycle count.
 - `privateUsers/{uid}/sessions/{sessionId}`: immutable, idempotent completion history used for daily statistics.
 
@@ -113,11 +113,11 @@ The timer can float in any of four browser corners and minimizes during focus, e
 
 ## Phase 2: separate task risk from your next move
 
-Overview now includes an action-control section with five queues: **My next move**, **Waiting on others**, **Scheduled reviews**, **Owner to verify**, and **Reviewed this sync**. The action owner comes from verified ClickUp Waiting On or assignee IDs, or an explicitly selected browser-only override. The dashboard never guesses who the signed-in user is in ClickUp; choose your ClickUp assignee from the available names and numeric IDs.
+Overview now includes an action-control section with five queues: **My next move**, **Waiting on others**, **Scheduled reviews**, **Owner to verify**, and **Reviewed until 6 AM PHT**. The action owner comes from verified ClickUp Waiting On or assignee IDs, or an explicitly selected browser-only override. The dashboard never guesses who the signed-in user is in ClickUp; choose your ClickUp assignee from the available names and numeric IDs.
 
 Set an optional **Next review** date on a task in Overview. Dates and owner selections now sync through **user-private Firestore documents**, once the cloud rules deploy successfully. The browser backup is imported once and is not the primary data store. Nothing writes back to ClickUp. If a ClickUp custom field named **Next Review Date** of type Date exists, the dashboard reads it; no new ClickUp fields were created.
 
-Scheduled review dates move items out of the immediate My next move list until due, but red/amber health counters remain unchanged. Reviewed temporarily hides a task from Today until the next successful sync, but it never changes task health. Scheduled comments and Gmail messages are not treated as sent.
+Scheduled review dates move items out of the immediate My next move list until due, but red/amber health counters remain unchanged. Reviewed hides a task from immediate action queues until the next 6:00 AM PHT workday boundary, even across new syncs, but never changes task health. Scheduled comments and Gmail messages are not treated as sent.
 
 ## Appearance and workstream priority
 
@@ -136,13 +136,13 @@ The top navigation, Overview priority signals, one-at-a-time Focus queue, and th
 ## Daily workflow: one alert at a time
 
 1. Open Overview. The red/amber numbers show **actual health flags** across four synchronized sources, not your personal to-do count.
-2. Use **Address the next alert**. The default **Needs my review** queue shows outstanding red/amber tasks except those marked Reviewed this sync or scheduled for a future review.
+2. Use **Address the next alert**. The default **Needs my review** queue shows outstanding red/amber tasks except those marked Reviewed until 6 AM PHT or scheduled for a future review.
 3. **Open in ClickUp**, check the actual facts, and use **Copy prompt** if you need help investigating.
 4. Under **What did you find?**, choose exactly one guide:
    - **Fix / update:** You can make the actual correction or take the required action. Do it in ClickUp; wait for the next sync to confirm whether the warning clears.
    - **Waiting / follow up:** Another person owns the next move. Verify the real owner and that your request was sent, then set **Who needs to act?** and **When should I check back?**. These choices save to **your private cloud storage**, with a visible success or error indicator. Future review dates remove tasks from the immediate queue but not from red/amber counts.
    - **Need help verifying:** You cannot yet establish the facts or owner. Inspect ClickUp and optionally use **Copy prompt**. Keep the alert open until you have evidence.
-5. Only use **Reviewed** to set aside an already-checked item until the next sync. **Next** moves your focus to another task; neither action clears health.
+5. Only use **Reviewed** to set aside an already-checked item until the next 6:00 AM PHT. **Next** moves your focus to another task; neither action clears health.
 6. Want the whole picture? Expand **Workstream health**, **Action queues**, or **All red and amber alerts**.
 
 A quiet focus queue does **not** mean all health risks are cleared. Genuine success is when both red and amber counters reach zero through verified operational updates, with green tasks still moving toward completion.
@@ -162,14 +162,13 @@ Five dashboard views are available: **Overview** plus four independently scored 
 
 Earlier roadmap/Overview milestones are implemented; Gmail mapping has been removed in favor of AI chat-based source investigation; see [Future development plan](docs/NEXT_PHASES.md). No Product Roadmap or Gmail source has been connected. Ad Hoc Tasks and Improvement Initiatives are now included in the scheduled read-only sync.
 
-## Temporary Reviewed checkbox
+## Reviewed: daily 6 AM Manila reset
 
-- Every red or amber Custom Orders or Guild alert has a **Reviewed** checkbox. Checking it hides that task from every attention view in its workstream immediately, without changing ClickUp or Firebase.
-- The review is stored in private Firestore for the current successful ClickUp snapshot, and synchronizes across authenticated devices. It is temporary and will return after the next successful ClickUp sync if unresolved.
-- On the **next successful GitHub Actions sync**, a task with an unresolved alert reappears marked **Still needs attention**. A resolved task no longer appears in the attention queue. Failed or repeated reads of the same snapshot never expire a review.
-- **Show reviewed** restores all hidden items early, independently for Custom Orders and Guild.
-- The site's **Refresh view** button only reloads the saved Firestore snapshot. It does not trigger a new ClickUp API synchronization. The normal scheduled sync continues every 30 minutes.
-- This requires no additional ClickUp API calls and no Firestore security rule changes. Do not confuse a reviewed item with a resolved health warning.
+- Checking **Reviewed** on an unresolved red or amber item hides it from actionable workstream lists, Overview priority tasks, Focus (including All red/amber), and Vicky's priority draft until the **next 6:00 AM Asia/Manila** boundary. The separate **Reviewed** action group remains available for reference; health counters remain red/amber and never show false improvement.
+- **Midnight does not reset reviews.** A review marked at 11:45 PM or 1:00 AM PHT still stays hidden through the overnight shift and returns at 6:00 AM. If a review is marked at or after 6:00 AM, it returns the following day at 6:00 AM. The timer rerenders when the boundary occurs, and sleeping/background browser tabs catch up when reopened.
+- The cutoff is saved to the signed-in user's private Firestore review document as `hiddenUntil`, synchronized between authorized devices. Repeated successful 30-minute ClickUp syncs do not expire it. Previous `hiddenSync`-only records remain backward compatible. Existing Show reviewed controls undo active marks early.
+- Resolved or no-longer-flagged tasks don't return to the actionable queue. Reviewing or undoing changes no ClickUp fields, and the production health counts still reflect all real warnings.
+- **Refresh view** only reloads the current protected Firestore snapshot; it is not a direct ClickUp API request. A future Next review date is a separate planning control and is not replaced by Reviewed.
 
 ## December 13, 2026 Playbook alignment (R66, R99, R100)
 
@@ -249,7 +248,7 @@ of tasks inspected, API calls, and any data-quality warning.
 
 Server-side Firestore holds only compact task IDs and observed states; the
 published authenticated snapshot contains aggregate weekly totals without
-raw task history. Weekly totals retain the latest 12 calendar weeks. Failed
+raw task history. Only the latest 12 Monday-start weeks appear in the chart and week selector. Every observed weekly aggregate is also stored privately in `weeklyHealthHistory/{weekStart}` with no automatic pruning, so weeks older than 12 remain available for future historical reporting. No pre-baseline data is invented. Failed
 source reads do not publish partial snapshots or trend movement. The app
 remains read-only toward ClickUp.
 
@@ -304,7 +303,7 @@ automation was introduced by this change.
 
 ## Copy top-ten priority message for Vicky
 
-Use **Overview > Vicky attention list > Copy top 10 for Vicky**. The Custom Orders Vicky chase group's Copy button uses the same cross-workstream ranked draft, regardless of local stage or health display filters. Eligible items are current red/amber active tasks with explicit Custom Orders `Waiting On: Vicky` or one verified Vicky-named ClickUp assignee in other connected lists. Shared/ambiguous ownership, parked/terminal tasks, duplicate IDs and invalid ClickUp URLs are excluded. Rank is portfolio priority (Guild, Custom Orders, Product Roadmap, Improvements, Ad Hoc), with Roadmap launch cohort before health; then health severity and due/checkpoint date. The message includes up to **ten** direct task links. The dashboard does not verify whether a separate request was sent; check live tasks before sending the copied draft. Copying sends nothing and changes no ClickUp data.
+Use **Overview > Vicky attention list > Copy top 10 for Vicky**. The Custom Orders Vicky chase group's Copy button uses the same cross-workstream ranked draft, regardless of local stage or health display filters. Eligible items are current red/amber active tasks with explicit Custom Orders `Waiting On: Vicky` or one verified Vicky-named ClickUp assignee in other connected lists. Shared/ambiguous ownership, parked/terminal tasks, duplicate IDs and invalid ClickUp URLs are excluded. Rank is portfolio priority (Guild, Custom Orders, Product Roadmap, Improvements, Ad Hoc), with Roadmap launch cohort before health; then health severity and due/checkpoint date. The message includes up to **ten** direct task links. Reviewed tasks are excluded from this message until the next 6:00 AM PHT workday reset. The dashboard does not verify whether a separate request was sent; check live tasks before sending the copied draft. Copying sends nothing and changes no ClickUp data.
 
 ### Longer Pomodoro completion alarm
 
@@ -312,7 +311,7 @@ The focus-finished and rest-finished audible alerts now pulse for **approximatel
 
 ## External 30-minute ClickUp scheduler
 
-GitHub's native cron did not produce observed scheduled runs, while manual and push syncs succeeded. An **external workflow-dispatch integration is now prepared**, but **not active** until the account owner configures its private GitHub credential and a cron-job.org job. See [docs/EXTERNAL_SYNC_SETUP.md](docs/EXTERNAL_SYNC_SETUP.md) for the exact least-privilege instructions, trigger-source audit label, safety caveats and two-run acceptance test. Do not treat a code commit or HTTP 204 as proof the private Firestore snapshot updated.
+GitHub's native cron did not produce observed scheduled runs, while manual and push syncs succeeded. An external workflow-dispatch integration is configured by the account owner and has produced verified successful `external-cron` syncs on December 14, 2026, at 4:00 PM and 4:30 PM Manila time. The integration remains dependent on credential validity and provider availability. See [docs/EXTERNAL_SYNC_SETUP.md](docs/EXTERNAL_SYNC_SETUP.md) for the exact least-privilege instructions, trigger-source audit label, safety caveats and two-run acceptance test. Do not treat a code commit or HTTP 204 as proof the private Firestore snapshot updated.
 
 ## The Guild: independent production timeline
 

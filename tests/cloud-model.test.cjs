@@ -26,3 +26,11 @@ test('Never invent migration when no browser data was present',()=>{
  const r=m.migration({prefs:{},actions:{},reviews:{}},{entries:{}},{});
  assert.equal(r.prefs,null);
 });
+
+test('Cloud review projection and one-time migration preserve 6 AM deadline',()=>{
+ const value={hiddenSync:'2026-12-14T10:00:00Z',returnedSync:'',hiddenUntil:'2026-12-14T22:00:00.000Z',secret:'no'};
+ const active=m.reviews({'custom:a1':value});
+ assert.deepEqual(active,{'custom:a1':{hiddenSync:value.hiddenSync,returnedSync:'',hiddenUntil:value.hiddenUntil}});
+ const mig=m.migration({prefs:{},actions:{},reviews:{}},{entries:{}},{'custom:a1':value});
+ assert.deepEqual(mig.reviews[0].value,active['custom:a1']);
+});

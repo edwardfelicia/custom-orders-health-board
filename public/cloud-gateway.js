@@ -74,12 +74,17 @@ export function createCloudGateway(db,viewer) {
     const key=id(kind,task),ref=doc(reviewCol(),key);
     if(!entry||(!entry.hiddenSync&&!entry.returnedSync))return deleteDoc(ref);
     return setDoc(ref,{hiddenSync:String(entry.hiddenSync||''),
-      returnedSync:String(entry.returnedSync||''),updatedAt:serverTimestamp()});
+      returnedSync:String(entry.returnedSync||''),
+      hiddenUntil:String(entry.hiddenUntil||''),updatedAt:serverTimestamp()});
   }
   async function clearReviews(kind,sync){
     const records=await getDocs(reviewCol()),all=[];
-    records.forEach(s=>{if(s.id.startsWith(kind+':')&&s.data().hiddenSync===sync)
-      all.push(deleteDoc(s.ref))});
+    records.forEach(s=>{
+      const v=s.data(),deadline=Date.parse(String(v.hiddenUntil||''));
+      if(s.id.startsWith(kind+':')&&
+        (v.hiddenSync===sync||(Number.isFinite(deadline)&&deadline>Date.now())))
+        all.push(deleteDoc(s.ref));
+    });
     await Promise.all(all);
   }
   function subscribeFocus(onData,onError){

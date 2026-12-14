@@ -1,6 +1,6 @@
 # Guild production timeline: private read-only Google Sheet connection
 
-**Integration status:** UI and server-side reader implemented; the source remains **unavailable until the owner authorizes the Sheets service account and sets a GitHub Actions variable**. The current protected dashboard is still sourced from ClickUp for task health. The production timeline is an independent planning view.
+**Integration status (verified December 14, 2026):** The user enabled Sheets API, configured the sheet Viewer share and GitHub variable. GitHub Actions run `49248788371` successfully logged `Guild production timeline read: 17 products, 2 sheet-labeled risks.` The authenticated browser presentation was not independently verified. The production timeline remains an independent planning view, not ClickUp task-health evidence.
 
 ## Scope and source
 

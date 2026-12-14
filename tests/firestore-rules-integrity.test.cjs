@@ -11,3 +11,10 @@ test('Firestore rules have balanced braces and no trailing injected fragments',(
  const end=rules.lastIndexOf('match /{document=**}');
   assert(end>rules.indexOf('match /privateUsers/{userId}/focus/current'));
 });
+
+test('Daily review reset and weekly archive retain private read-only security',()=>{
+ assert.match(rules,/hiddenUntil/);
+ assert.match(rules,/match \/weeklyHealthHistory\/\{weekStart\} \{\s+allow get, list: if approved\(\);\s+allow create, update, delete: if false;/);
+ const gateway=fs.readFileSync(path.join(__dirname,'../public/cloud-gateway.js'),'utf8');
+ assert.match(gateway,/hiddenUntil:String\(entry\.hiddenUntil\|\|''\)/);
+});

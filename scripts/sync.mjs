@@ -112,8 +112,12 @@ try {
   board.guild_timeline=guildSchedule;
   board.trends=trends.publish(currentTrends);
   board.meta.source_sync=sourceSync;
+  // The dashboard is a rolling 12-week window; weekly summaries are also
+  // archived in independent protected docs and are never deleted by pruning.
+  // On first archive-aware sync, seed the existing available weeks once.
+  const archiveWeeks=trends.archiveRecords(currentTrends,old.trend_archive_version!==1);
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
-    trend_state:currentTrends,guild_timeline:guildSchedule,version:4};
+    trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,version:4};
   const publishedData={payload:board,synced_at:stamp};
   for(const data of [privateData,publishedData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
@@ -121,7 +125,14 @@ try {
   const batch=db.batch();
   batch.set(stateRef,privateData);
   batch.set(db.doc('board/current'),publishedData);
+  for(const week of archiveWeeks){
+    if(!/^\d{4}-\d\d-\d\d$/.test(week.week_start))
+      throw new Error('Invalid weekly history key');
+    batch.set(db.doc('weeklyHealthHistory/'+week.week_start),week);
+  }
   await batch.commit();
+  console.log('Weekly health history archived:',archiveWeeks.length,
+    'week(s). Overview still shows only the latest 12 weeks.');
   console.log('ClickUp read-only sync complete:',tasks.length,'custom orders,',
     moldOrders.length,'mold/sample tasks,',workstreams.adhoc.orders.length,'active adhoc,',
     workstreams.improvements.orders.length,'active improvements,',

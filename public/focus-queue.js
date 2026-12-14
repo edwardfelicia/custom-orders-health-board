@@ -13,6 +13,8 @@
     item.key+':'+item.order.task_id:'';}
   function allowed(item,filter,action){
     if(!item||!['red','amber'].includes(item.health))return false;
+    // Reviewed alerts remain counted in health, not in actionable queues.
+    if(item.reviewed)return false;
     if(filter.health!=='all'&&filter.health!==item.health)return false;
     if(filter.workspace!=='all'&&filter.workspace!==item.key)return false;
     const group=action&&action.group||'verify';
