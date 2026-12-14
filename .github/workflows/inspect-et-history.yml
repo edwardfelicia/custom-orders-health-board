@@ -1,0 +1,29 @@
+name: Inspect ET trend history (read only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit-et-history.mjs'
+      - '.github/workflows/inspect-et-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nf-inspect-et-history
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: vars.FIREBASE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --omit=dev --no-audit --no-fund
+      - name: Read aggregate historical weekly trends
+        run: node scripts/audit-et-history.mjs
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
