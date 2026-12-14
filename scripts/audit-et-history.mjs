@@ -1,4 +1,5 @@
 // One-time read-only diagnostic for ET history reconstruction.
+// This script never writes to Firestore and prints aggregate metadata only.
 // Invoked by the scoped GitHub Actions workflow. Reports aggregate metadata
 // only: no task IDs, people, customer names, credentials or full documents.
 import admin from 'firebase-admin';
