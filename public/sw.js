@@ -1,5 +1,5 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261214-native-select-fix';
+const VERSION='nf-focus-shell-20261214-pomodoro-et';
 const FILES=['./','./index.html','./styles.css','./dark-mode.css',
   './focus-companion.css','./select-controls.css','./roadmap.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
