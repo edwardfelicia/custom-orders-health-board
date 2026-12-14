@@ -1,6 +1,7 @@
 /** The Guild Mold & Sample Tracker (ClickUp list 901329093756).
- * This is a separate workflow from New Custom Orders. Do not apply payment or
- * Waiting On rules to a list that does not expose those fields.
+ * This is a separate workflow from New Custom Orders. Its own Waiting On
+ * dropdown exists for coordination, but payment and production-stage rules
+ * from New Custom Orders do not apply here.
  * Copy only task metadata, never descriptions, comments, files or contacts.
  */
 const core=require('./board-core.cjs');
