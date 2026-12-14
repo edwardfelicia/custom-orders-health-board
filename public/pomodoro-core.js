@@ -38,6 +38,58 @@
     const get=k=>parts.find(p=>p.type===k).value;
     return get('year')+'-'+get('month')+'-'+get('day');
   }
+  // Reporting uses the user's workday in US Eastern Time, not device time
+  // or the legacy dateManila session tag. Historical records keep their
+  // original data; each completed timestamp is interpreted in New York time.
+  const ET_ZONE='America/New_York';
+  const etFormat=new Intl.DateTimeFormat('en-US',{timeZone:ET_ZONE,
+    year:'numeric',month:'2-digit',day:'2-digit'});
+  function easternDay(ms){
+    if(!Number.isFinite(ms)||ms<0)return '';
+    const parts=etFormat.formatToParts(new Date(ms));
+    const get=part=>parts.find(x=>x.type===part)?.value||'';
+    return get('year')+'-'+get('month')+'-'+get('day');
+  }
+  // Move through calendar dates, not 24-hour wall-clock offsets. Spring and
+  // fall DST changes can produce a 23- or 25-hour Eastern day.
+  function priorCalendarDay(day,offset){
+    const at=Date.parse(day+'T12:00:00Z');
+    return new Date(at-offset*86400000).toISOString().slice(0,10);
+  }
+  function dailyStatistics(records,now=Date.now()){
+    const today=easternDay(now),days=[],counts=new Map(),seen=new Set();
+    for(let offset=6;offset>=0;offset--){
+      const day=priorCalendarDay(today,offset);
+      const slot={day,count:0};days.push(slot);counts.set(day,slot);
+    }
+    const summary={day:today,focusCount:0,focusMinutes:0,shortBreaks:0,
+      longBreaks:0,days};
+    let seconds=0;
+    for(const record of Array.isArray(records)?records:[]){
+      if(!record||!['focus','shortBreak','longBreak'].includes(record.kind))continue;
+      // sessionId is required for a verifiable completion and cross-device
+      // deduplication. The existing cloud transaction guarantees this field.
+      const sessionId=String(record.sessionId||'');
+      const endedAt=Number(record.endedAt);
+      if(!sessionId||!Number.isFinite(endedAt)||endedAt<=0||endedAt>now||
+          seen.has(sessionId))continue;
+      const day=easternDay(endedAt),slot=counts.get(day);
+      if(!slot)continue;
+      seen.add(sessionId);
+      if(record.kind==='focus'){
+        slot.count++;
+        if(day===today){
+          summary.focusCount++;
+          const duration=Number(record.durationSec);
+          if(Number.isFinite(duration)&&duration>0)
+            seconds+=Math.min(duration,180*60);
+        }
+      }else if(day===today&&record.kind==='shortBreak')summary.shortBreaks++;
+      else if(day===today&&record.kind==='longBreak')summary.longBreaks++;
+    }
+    summary.focusMinutes=Math.round(seconds/60);
+    return summary;
+  }
   function remaining(state,now=Date.now()){
     const s=validState(state);
     if(s.phase==='paused')return Math.max(0,Number(s.remainingMs)||0);
@@ -101,5 +153,6 @@
     }
     return next?{state:next,record}:null;
   }
-  return{PLAYLIST,DEFAULTS,settings,idle,remaining,manilaDay,transition,validState};
+  return{PLAYLIST,DEFAULTS,settings,idle,remaining,manilaDay,easternDay,
+    dailyStatistics,transition,validState};
 }));
