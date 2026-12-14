@@ -158,7 +158,8 @@ test('ambiguous 403 probes only read-only metric descriptors, never logs respons
    error.message.includes('descriptor=OK')&&
    error.message.includes('minimal=HTTP_403')&&
    !error.message.includes('secret'));
- assert.equal(urls.length,4);
+ assert.equal(urls.length,5);
+ assert(urls.at(-1).includes('compute.googleapis.com'));
 });
 test('ambiguous 403 probe failures are classified safely and remain optional',async()=>{
  const result=await usage.diagnosticProbe(project,'secret-token',async()=>({
