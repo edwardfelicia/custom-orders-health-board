@@ -1166,6 +1166,7 @@
     }else{
       card.innerHTML=empty('No tasks in this selection','Try a different filter.');
     }
+    byId('focus-first').disabled=!rows.length||state.focusIndex===0;
     byId('focus-prev').disabled=!rows.length||state.focusIndex===0;
     byId('focus-next').disabled=!rows.length||state.focusIndex===rows.length-1;
   }
@@ -1680,6 +1681,7 @@
           updateFollowupPreview();
       });
     }
+    byId('focus-first').addEventListener('click',()=>moveFocus(-state.focusIndex));
     byId('focus-prev').addEventListener('click',()=>moveFocus(-1));
     byId('focus-next').addEventListener('click',()=>moveFocus(1));
     byId('action-person').addEventListener('change',function(){
