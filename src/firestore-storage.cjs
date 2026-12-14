@@ -137,6 +137,25 @@ async function minimalTimeSeriesProbe(project,accessToken,start,end,fetcher){
         'HTTP_'+response.status:'HTTP_OTHER';
   }catch(e){return 'ERROR';}
 }
+/** One extra read-only comparator query, only on explicit diagnostic runs.
+ * This asks for an unrelated Monitoring metric with the same bearer token.
+ * The response body is never read or logged. A 200 only proves this other
+ * time-series endpoint is accessible, not that Firestore bytes are available.
+ */
+async function controlTimeSeriesProbe(project,accessToken,start,end,fetcher){
+  const query=new URLSearchParams({
+    filter:'metric.type="compute.googleapis.com/instance/cpu/utilization"',
+    'interval.startTime':start.toISOString(),
+    'interval.endTime':end.toISOString(),view:'HEADERS',pageSize:'1'});
+  try{
+    const response=await fetcher('https://monitoring.googleapis.com/v3/projects/'+
+      encodeURIComponent(project)+'/timeSeries?'+query,{
+      headers:{Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(12000)});
+    return response?.ok?'OK':
+      [400,401,403,404,429,500,503].includes(response?.status)?
+        'HTTP_'+response.status:'HTTP_OTHER';
+  }catch(e){return 'ERROR';}
+}
 function b64(obj){return Buffer.from(JSON.stringify(obj)).toString('base64url');}
 /**
  * One-shot, read-only effective-IAM check as the SAME sync service account.
@@ -190,7 +209,7 @@ async function testMonitoringPermission(project,credentials,fetcher=globalThis.f
   }catch(e){return {status:'ERROR'};}
 }
 
-async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch){
+async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch,enableControlProbe=false){
   if(!/^[a-z][a-z0-9-]{4,70}$/.test(project||''))throw Error('Invalid Firebase project');
   if(!credentials?.client_email||!credentials?.private_key)throw Error('Service account missing');
   if(typeof fetcher!=='function')throw Error('Fetch unavailable');
@@ -228,11 +247,14 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
         await diagnosticProbe(project,token.access_token,fetcher):'SKIPPED';
       const minimal=diagnostic.reason==='UNSPECIFIED'?
         await minimalTimeSeriesProbe(project,token.access_token,start,end,fetcher):'SKIPPED';
+      // Run this last probe on explicit checks only, never each cron retry.
+      const control=enableControlProbe&&diagnostic.reason==='UNSPECIFIED'?
+        await controlTimeSeriesProbe(project,token.access_token,start,end,fetcher):'SKIPPED';
       throw Error('Monitoring denied (403; rpc='+diagnostic.rpc+
         '; reason='+diagnostic.reason+'; hint='+diagnostic.hint+
         '; info='+(diagnostic.errorInfo?'yes':'no')+
         '; permission='+(diagnostic.requiredPermission?'yes':'no')+
-        '; descriptor='+probe+'; minimal='+minimal+')');
+        '; descriptor='+probe+'; minimal='+minimal+'; control='+control+')');
     }
     if(response.status===404)throw Error('Monitoring metric or API unavailable (404)');
     throw Error('Monitoring storage read failed ('+response.status+')');
@@ -243,4 +265,4 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
 module.exports={BYTES_PER_GIB,METRIC,RESOURCE,POLL_OK_MS,POLL_RETRY_MS,
   validSample,shouldPoll,forceCheck,matchesExpectedFirebaseIdentity,
   monitoringDiagnosis,monitoringReason,diagnosticProbe,minimalTimeSeriesProbe,
-  testMonitoringPermission,latestSample,checkedSample,failed,requestStorage};
+  controlTimeSeriesProbe,testMonitoringPermission,latestSample,checkedSample,failed,requestStorage};
