@@ -1,8 +1,8 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, focusKey:'',focusIndex:0,focusChoice:''};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'Vicky', focusKey:'',focusIndex:0,focusChoice:''};
   const portfolio=window.NFOverview;
-  const vickyFollowups=window.NFVickyFollowups;
+  const teamFollowups=window.NFTeamFollowups;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
   const actionCore=window.NFActionCore;
@@ -426,35 +426,72 @@
       setNotice('Clipboard access failed. Use HTTPS, allow clipboard permission and try again.','error');
     });
   }
-  function copyVicky(button){
-    if(!state.board||!vickyFollowups)return;
-    const selected=vickyFollowups.select(state.board,portfolio,function(kind,id){
+  function followupSelection(person){
+    if(!state.board||!teamFollowups)return null;
+    return teamFollowups.select(state.board,portfolio,function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
+    },person);
+  }
+  function drawTeamFollowups(){
+    if(!teamFollowups)return;
+    const options=teamFollowups.PEOPLE;
+    for(const person of options){
+      const result=followupSelection(person);
+      const count=document.querySelector('[data-followup-count="'+person+'"]');
+      if(count)count.textContent=String(result?.eligible||0);
+    }
+    const selected=followupSelection(state.followupPerson);
+    document.querySelectorAll('[data-followup-person]').forEach(function(button){
+      button.setAttribute('aria-pressed',
+        String(button.dataset.followupPerson===state.followupPerson));
     });
-    const draft=vickyFollowups.message(selected);
-    if(!draft){setNotice('No qualifying Vicky task links found in available source snapshots.');return;}
+    const list=byId('followup-items'),copy=byId('followup-copy');
+    if(!selected){
+      txt('followup-status','Waiting for the latest ClickUp snapshot.');
+      list.innerHTML='';copy.disabled=true;return;
+    }
+    const amount=selected.items.length;
+    txt('followup-status',selected.eligible?
+      'Top '+amount+' of '+selected.eligible+' verified red/amber tasks for '+selected.person+
+      (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''):
+      'No verified red/amber tasks for '+selected.person+
+      (selected.unavailable?' · '+selected.unavailable+' sources unavailable':'')+'.');
+    copy.disabled=amount===0;
+    copy.textContent='Copy draft'+(amount?' ('+amount+')':'');
+    list.innerHTML=amount?selected.items.map(function(item){
+      const order=item.order||{};
+      const source=item.key==='custom'?'Waiting On':'Sole assignee';
+      return '<li class="followup-item">'+
+        '<a href="'+esc(order.url)+'" target="_blank" rel="noopener noreferrer">'+
+          esc(order.name||'Untitled task')+' ↗</a>'+
+        '<span><i class="followup-dot '+esc(item.health)+'" aria-hidden="true"></i>'+
+          esc(item.label)+' · '+source+'</span></li>';
+    }).join(''):'<li class="followup-empty">Nothing to chase from verified ownership right now.</li>';
+  }
+  function copyTeam(person,button){
+    const selected=followupSelection(person);
+    const draft=selected&&teamFollowups.message(selected);
+    if(!draft){
+      setNotice('No verified follow-up links for '+person+' in the available ClickUp snapshot.');
+      return;
+    }
     const original=button.textContent;
     copyText(draft).then(function(){
-      button.textContent='Copied ✓';
-      setNotice('Vicky draft copied with '+selected.items.length+' priority ClickUp links. Review before sending; no message was sent.');
-      setTimeout(function(){if(button.isConnected)button.textContent=original;},2200);
-    }).catch(function(){setNotice('Unable to copy Vicky message. Check clipboard permissions.','error');});
-  }
-  function drawVicky(){
-    if(!state.board||!vickyFollowups)return;
-    const selected=vickyFollowups.select(state.board,portfolio,function(kind,id){
-      return reviews.isHidden(reviewed,kind,id,syncId());
+      if(button.isConnected)button.textContent='Copied ✓';
+      const notice='Copied '+selected.items.length+' priority links for '+person+
+        '. Review and send the draft yourself. Nothing was sent automatically.';
+      setNotice(notice);
+      if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
+      setTimeout(function(){
+        if(button.isConnected)button.textContent=original;
+        if(state.followupPerson===person)drawTeamFollowups();
+      },2200);
+    }).catch(function(){
+      setNotice('Unable to copy '+person+' draft. Check clipboard permissions.','error');
     });
-    txt('vicky-digest-count',selected.eligible);
-    byId('vicky-copy-top10').disabled=selected.items.length===0;
-    txt('vicky-digest-status',selected.eligible?
-      'Showing top '+selected.items.length+' of '+selected.eligible+' eligible red/amber task(s)'+
-        (selected.unavailable?' · '+selected.unavailable+' source(s) unavailable':'')+'.':
-      'No eligible Vicky tasks in currently available sources'+
-        (selected.unavailable?' · '+selected.unavailable+' source(s) unavailable':'')+'.');
   }
   function copyChase(name, button) {
-    if(name==='Vicky'){copyVicky(button);return;}
+    if(teamFollowups&&teamFollowups.personName(name)){copyTeam(name,button);return;}
     const group=state.board.chase.find(function (g) {return g.name===name;});
     if (!group) return;
     const rows=stageOrders(group.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom')&&matchesCustomHealth(o);});
@@ -1397,7 +1434,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawVicky();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
+    drawOverview();drawTeamFollowups();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -1594,7 +1631,16 @@
         actionExpanded[group]=!actionExpanded[group];drawActionFocus();
       });
     }
-    byId('vicky-copy-top10').addEventListener('click',function(){copyVicky(this);});
+    byId('followup-panel').addEventListener('click',function(event){
+      const button=event.target.closest('[data-followup-person]');
+      if(button&&teamFollowups?.personName(button.dataset.followupPerson)){
+        state.followupPerson=button.dataset.followupPerson;
+        drawTeamFollowups();
+      }
+    });
+    byId('followup-copy').addEventListener('click',function(){
+      copyTeam(state.followupPerson,this);
+    });
     byId('overview-workspace').addEventListener('click',function(event){
       const jump=event.target.closest('[data-action-jump]');
       if(jump){scrollToPanel('action-group-'+jump.dataset.actionJump);}
