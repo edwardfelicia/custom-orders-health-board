@@ -5,6 +5,7 @@
  * missing dependency evidence, and closed tasks never enter action alerts.
  */
 const core=require('./board-core.cjs');
+const actions=require('./action-metadata.cjs');
 const LIST_ID='901328341270';
 const TEMPLATE_ID='86ak8fd13';
 const VIEW_URL='https://app.clickup.com/90132418704/v/l/li/901328341270';
@@ -79,11 +80,12 @@ function dependencyCheck(task,index){
   return{ready:waiting.length===0&&missing.length===0,unknown:missing.length>0,
     waiting,missing};
 }
-function normalizeTask(task,product,stamp){
+function normalizeTask(task,product,stamp,definitions){
   const assignees=taskOwner(task),date=core.dayISO_(task.due_date);
   return{task_id:String(task.id),name:String(task.name||'(untitled)').slice(0,240),
     url:safeUrl(task),status:status(task),owner:assignees.map(p=>p.name).join(', '),
     assignees,due_date:date,updated_at:core.dateTimeISO_(task.date_updated),
+    waiting_on:actions.waitingOn_(task,definitions),
     next_review_on:'',priority:lower(task.priority&&task.priority.priority),
     product_id:product.task_id,product_name:product.name,
     target_launch:product.target_launch,launch_rank:product.launch_rank,
@@ -192,7 +194,7 @@ function assemble(tasks,stamp,today,definitions){
     }
     if(!deps.ready){product.blocked++;counts.blocked++;
       trend_items.push({task_id:taskId,status:currentStatus,state:'blocked'});continue;}
-    const entry=score(normalizeTask(task,product,stamp),today);
+    const entry=score(normalizeTask(task,product,stamp,definitions),today);
     orders.push(entry);product.actionable++;product[entry.health]++;counts[entry.health]++;
     trend_items.push({task_id:taskId,status:currentStatus,state:'active',health:entry.health});
   }
