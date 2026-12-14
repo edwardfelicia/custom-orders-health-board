@@ -8,7 +8,7 @@ const fields=()=>{
 const append=(f,k,rows)=>{f[k]=rows;return f;};
 function pass(prev,feeds,day){return trend.evolve(prev,feeds,at(day),day);}
 const stream=(s,k='custom')=>s.weeks.at(-1).streams[k];
-test('Monday start uses Manila reporting day and ISO calendar boundaries',()=>{
+test('Monday start uses Eastern reporting day and ISO calendar boundaries',()=>{
  assert.equal(trend.monday('2026-12-14'),'2026-12-14');
  assert.equal(trend.monday('2027-01-03'),'2026-12-28');
  assert.equal(trend.monday('2027-01-04'),'2027-01-04');
@@ -130,8 +130,22 @@ test('Archive can seed existing 12 reported weeks and future writes update only 
  assert.equal(next.length,1);
  assert.equal(next[0].week_start,s.weeks.at(-1).week_start);
  assert.equal(initial[0].week_start,s.weeks[0].week_start);
- assert.equal(next[0].timezone,'Asia/Manila');
+ assert.equal(next[0].timezone,'America/New_York');
  assert.equal(next[0].schema_version,1);
  assert(!JSON.stringify(initial).includes('never-publish-task-id'));
  assert(!JSON.stringify(initial).includes('"items"'));
+});
+
+test('Older Manila weekly history is not silently reclassified into ET weeks',()=>{
+ const feeds=append(fields(),'custom',[t('c','inquiry','red')]);
+ const old=pass(null,feeds,'2026-12-13');
+ old.timezone='Asia/Manila';
+ old.weeks[0].streams.custom.new_alerts=72;
+ const recent=pass(old,feeds,'2026-12-14');
+ assert.equal(recent.timezone,'America/New_York');
+ assert.equal(recent.weeks.length,1);
+ assert.equal(recent.weeks[0].week_start,'2026-12-14');
+ assert.equal(recent.weeks[0].streams.custom.new_alerts,0);
+ assert.equal(recent.first_observed,'2026-12-14');
+ assert.equal(trend.archiveRecords(recent)[0].timezone,'America/New_York');
 });
