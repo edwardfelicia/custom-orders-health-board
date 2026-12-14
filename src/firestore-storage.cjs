@@ -243,9 +243,12 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
       let body=null;
       try{body=await response.json()}catch(e){}
       const diagnostic=monitoringDiagnosis(body);
-      const probe=diagnostic.reason==='UNSPECIFIED'?
+      // Routine unattended retries perform just the original metric GET.
+      // Extra troubleshooting reads are reserved for deliberate manual/push
+      // verification, now that project IAM and metric absence were checked.
+      const probe=enableControlProbe&&diagnostic.reason==='UNSPECIFIED'?
         await diagnosticProbe(project,token.access_token,fetcher):'SKIPPED';
-      const minimal=diagnostic.reason==='UNSPECIFIED'?
+      const minimal=enableControlProbe&&diagnostic.reason==='UNSPECIFIED'?
         await minimalTimeSeriesProbe(project,token.access_token,start,end,fetcher):'SKIPPED';
       // Run this last probe on explicit checks only, never each cron retry.
       const control=enableControlProbe&&diagnostic.reason==='UNSPECIFIED'?
