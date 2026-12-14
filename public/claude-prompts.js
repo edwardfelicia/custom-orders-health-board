@@ -28,7 +28,7 @@
       'Hold messages and ClickUp edits for explicit approval. After approval, '+
         'update only verified fields and re-read ClickUp to confirm. '+
         'Never change health or ownership merely to clear an alert.'
-    ].join('\\n');
+    ].join('\n');
   }
   function order(o) {
     if (!o || !o.task_id) throw new Error('Missing order ID');
