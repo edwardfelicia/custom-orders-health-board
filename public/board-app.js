@@ -1077,7 +1077,111 @@
     el.className='focus-feedback'+(isError?' error':'');
     el.textContent=message||'';
   }
+  function focusProductCard(item){
+    const product=item.product||{},alerts=item.alertItems||[],siblings=item.siblings||[];
+    const opened=siblings.filter(t=>!t.is_terminal),terminal=siblings.filter(t=>t.is_terminal);
+    const red=alerts.filter(x=>x.health==='red').length;
+    const reviewDate=actionStore.get(actionPlan,'roadmap',item.actionId).review;
+    const progress=typeof product.project_progress==='number'&&
+      Number.isFinite(product.project_progress)?
+      product.project_progress.toFixed(1)+'%':'Not recorded';
+    const href=/^https:\/\/app\.clickup\.com\//.test(String(product.url||''))?product.url:'';
+    const choice=['fix','waiting','verify'].includes(state.focusChoice)?state.focusChoice:'';
+    const title=String(product.name||'Product not identified');
+    const taskRows=opened.map(function(t){
+      const assignees=Array.isArray(t.assignees)?t.assignees.filter(x=>x?.id&&x?.name):[];
+      const who=assignees.length?assignees.map(x=>String(x.name)).join(', '):
+        'Unassigned in ClickUp';
+      const hidden=reviews.isHidden(reviewed,'roadmap',t.task_id,syncId());
+      const personal=actionStore.get(actionPlan,'roadmap',t.task_id);
+      const status=String(t.status||'Not available');
+      const health=['red','amber','green'].includes(t.health)?t.health:'unscored';
+      const detail=[
+        'Waiting On: '+(t.waiting_on||'Not verified'),
+        'Dependency state: '+(t.dependency_state||'Not verified'),
+        ...(t.blocking_ids?.length?['Blocked by task IDs: '+t.blocking_ids.join(', ')]:[]),
+        ...(t.missing_dependency_ids?.length?
+          ['Unresolved prerequisite IDs: '+t.missing_dependency_ids.join(', ')]:[]),
+        ...(t.flags||[]).map(x=>x.reason).filter(Boolean)
+      ];
+      return '<tr><td>'+link(t)+
+        '<details class="product-review-details"><summary>Details</summary>'+
+          detail.map(x=>'<div>'+esc(x)+'</div>').join('')+'</details></td>'+
+        '<td>'+esc(status)+'</td>'+
+        '<td>'+esc(who)+'</td>'+
+        '<td><span class="product-task-health '+esc(health)+'">'+esc(health)+
+          '</span>'+ (t.dependency_state&&t.dependency_state!=='unblocked'?
+            '<span class="product-task-state">'+esc(t.dependency_state)+'</span>':'')+
+          (hidden?'<span class="product-task-state">Reviewed until ET reset</span>':'')+
+          (personal.review?'<span class="product-task-state">Task review: '+esc(personal.review)+'</span>':'')+
+        '</td></tr>';
+    }).join('');
+    const actions=[['fix','Fix / update'],['waiting','Waiting / follow up'],
+      ['verify','Need help verifying']];
+    const completedText=terminal.length?
+      '<details class="product-completed"><summary>'+terminal.length+
+        ' closed/cancelled task record(s) · verify individual evidence</summary>'+
+        '<ul>'+terminal.map(t=>'<li>'+link(t)+' · '+esc(t.status||'')+'</li>').join('')+'</ul></details>':'';
+    return '<article class="focus-task product-focus-card">'+
+      '<div class="focus-task-meta"><span class="overview-severity '+esc(item.health)+'">'+
+        esc(item.health)+'</span><span class="overview-task-workspace">Product Roadmap</span>'+
+        '<span class="focus-action-kind">'+alerts.length+' selected task alert(s)</span></div>'+
+      '<div class="focus-product-context"><span class="focus-product-label">PRODUCT</span>'+
+        '<strong>'+esc(title)+'</strong></div>'+
+      '<h3 class="focus-task-title">'+esc(title)+'</h3>'+
+      '<div class="product-focus-meta">'+
+        '<span><strong>Status</strong> '+esc(product.status||'Not verified')+'</span>'+
+        '<span><strong>ClickUp progress</strong> '+esc(progress)+'</span>'+
+        '<span><strong>Target launch</strong> '+esc(product.target_launch||'Not assigned')+
+          ' <small>(cohort)</small></span>'+
+        (product.current_stage?
+          '<span><strong>Stage</strong> '+esc(product.current_stage)+'</span>':'')+
+      '</div>'+
+      '<div class="product-focus-highlights">'+
+        '<strong>'+opened.length+' outstanding deliverables</strong>'+
+        '<span>'+red+' red · '+(alerts.length-red)+' amber selected alerts</span>'+
+        (reviewDate?'<span>Internal review: '+esc(reviewDate)+' ET</span>':'')+
+      '</div>'+
+      (!item.coverageComplete?
+        '<p class="product-focus-warning">Only available synced sibling tasks are shown. '+
+        'Verify the full child-task list in ClickUp before concluding.</p>':'')+
+      '<div class="product-task-table-wrap" role="region" aria-label="Outstanding tasks for '+esc(title)+'" tabindex="0">'+
+        '<table class="product-task-table"><thead><tr><th>Task</th>'+
+          '<th>ClickUp status</th><th>ClickUp assignee</th>'+
+          '<th>Health / review</th></tr></thead><tbody>'+
+          (taskRows||'<tr><td colspan="4">No outstanding sibling rows in the synced snapshot. Verify in ClickUp.</td></tr>')+
+        '</tbody></table></div>'+
+      completedText+
+      '<p class="product-contact-note">Prior contact is <strong>not verified</strong> by the dashboard. '+
+        'The product prompt checks actual task conversations and relevant authorized email before drafting.</p>'+
+      '<div class="focus-task-primary">'+
+        (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" '+
+          'class="overview-open focus-clickup-link">Open Product in ClickUp ↗</a>':'')+
+        '<button type="button" class="claude-copy-btn" data-claude-product-id="'+
+          esc(item.productId)+'" aria-label="Copy product review prompt for '+esc(title)+
+          '">Copy Product Review Prompt</button>'+
+      '</div>'+
+      '<section class="focus-decide" aria-label="Choose next step for this product">'+
+        '<div class="focus-field-title">Next step for this product</div>'+
+        '<div class="focus-choice-grid" role="group" aria-label="Product review options">'+
+          actions.map(row=>'<button type="button" class="focus-choice'+
+            (choice===row[0]?' selected':'')+'" data-focus-choice="'+row[0]+
+            '" aria-pressed="'+String(choice===row[0])+
+            '" aria-controls="focus-decision-panel"><strong>'+row[1]+'</strong></button>').join('')+
+        '</div><div id="focus-decision-panel" class="focus-decision-panel" role="region">'+
+          focusChoicePanel(item,choice)+'</div>'+
+      '</section>'+
+      '<div class="focus-checked"><div><strong>Reviewed · '+alerts.length+
+        ' selected alerts</strong><span>'+esc(reviewResetCaption())+
+        '. Each included task retains its own health and status.</span></div>'+
+        '<label class="review-control"><input type="checkbox" data-review-product="'+
+          esc(item.productId)+'" data-review-group="'+esc(item.actionId)+
+          '" aria-label="Mark '+esc(alerts.length)+' selected task alerts for '+esc(title)+
+          ' reviewed until the ET reset"> Reviewed</label></div>'+
+    '</article>';
+  }
   function focusTaskCard(item) {
+    if(item.isProductGroup)return focusProductCard(item);
     const o=item.order,action=item.action;
     const promptKind=item.key==='custom'?'order':item.key==='guild'?'mold':item.key;
     const names={mine:'My next move',waiting:'Waiting on others',
