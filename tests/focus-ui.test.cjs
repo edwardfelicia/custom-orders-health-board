@@ -37,7 +37,7 @@ function fixture(){
   const state={board:board(),focusKey:'',focusIndex:0},reviewed=new Set();
   let actionPlan=store.initial();
   const deps={state,portfolio,focusQueue:focus,actionCore:core,actionStore:store,personalReady:false,
-    actionPlan,manilaISO:()=> '2026-12-13',
+    actionPlan,easternISO:()=> '2026-12-13',
     reviews:{isHidden:(_r,kind,id)=>reviewed.has(kind+':'+id)},
     reviewed,syncId:()=> '2026-12-13T01:00:00Z',byId:id=>nodes[id],
     txt:(id,v)=>{nodes[id].textContent=String(v)},
