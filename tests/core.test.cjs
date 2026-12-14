@@ -17,7 +17,7 @@ test('H9: ETA past in production',()=>assert(score({status:'in production',payme
 test('H10: paused review overdue only',()=>{let o=score({status:'paused',due_date:'2026-12-12'});assert.equal(o.health,'amber');assert.deepEqual(o.flags.map(x=>x.id),['H10']);});
 test('H11: long quote waiting clock prompts conditional verification, not abandonment',()=>assert(score({status:'quote sent',waiting_on:'Customer',status_since:'2026-11-01T00:00:00Z',waiting_since:'2026-11-01T00:00:00Z'}).flags.some(x=>x.id==='H11'&&x.reason.includes('Verify last NF email'))));
 test('H12: unknown status',()=>assert(score({status:'something unexpected'}).flags.some(x=>x.id==='H12')));
-test('Manila dates from UTC epoch',()=>assert.equal(b.dayISO_(Date.parse('2026-12-12T17:00:00Z')),'2026-12-13'));
+test('Eastern dates from UTC epoch',()=>assert.equal(b.dayISO_(Date.parse('2026-12-12T17:00:00Z')),'2026-12-12'));
 test('read-only build makes coherent board',()=>{const stamp='2026-12-13T12:00:00Z';const rows=[score({status:'inquiry',waiting_on:'Nobody'})];const board=b.assembleBoard_(rows,[],[{started_at:stamp,result:'ok'}],b.CONFIG,stamp);assert.equal(board.counts.active,1);assert.equal(board.orders.length,1);assert.equal(board.my_move.length,1);});
 
 test('Delivered suppresses original fulfillment due date and Waiting On staleness',()=>{
