@@ -1397,7 +1397,9 @@
         (Number(w.days_observed)===1?'':'s')+')</option>').join('');
       const snapshotAge=meta.last_sync?Date.now()-new Date(meta.last_sync).getTime():Infinity;
       const stale=(!Number.isFinite(snapshotAge)||snapshotAge>(Number(meta.stale_hours)||2)*3600000);
-      coverage.textContent='Recording since '+model.first_observed+' (ET). '+model.weeks.length+
+      const legacy=model.timezone!=='America/New_York';
+      coverage.textContent=(legacy?'Historical Manila weeks, awaiting first ET sync. ':'')+
+        'Recording since '+model.first_observed+(legacy?' (legacy PHT). ':' (ET). ')+model.weeks.length+
         ' of '+model.retention_weeks+' retained calendar weeks. Week of '+model.week_start+
         ', '+model.weeks.find(w=>w.week_start===model.week_start).days_observed+
         ' observed day(s). '+(stale?'Source snapshot is stale. Check the sync warning above.':
