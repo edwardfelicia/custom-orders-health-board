@@ -1,5 +1,7 @@
 # Firestore storage meter | One-time setup
 
+**Observed initial state (December 14, 2026):** GitHub Actions sync [49266740114](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49266740114) logged `Firestore storage gauge unavailable: Monitoring access denied (403)` while the rest of the ClickUp sync succeeded. The strip therefore correctly reads **Not connected**. Do not treat it as 0%. Owner must enable API and/or grant the IAM role below, then test again.
+
 **Purpose:** Activate the slim storage bar at the top of the private NF Operations Health Board. The bar is already designed to show **Not connected** until it can read a real storage sample. This prevents a misleading "0%" figure when permissions are missing.
 
 ## What the bar measures
