@@ -118,3 +118,44 @@ test('A later verified Waiting On match removes any earlier duplicate candidate'
  assert.equal(result.items[0].waiting_on,'Emily');
  assert.equal(result.review_candidates.length,0);
 });
+
+test('Dynamic team options from list definitions include future colleagues without code edits',()=>{
+ const feeds=allFeeds();
+ const extras=[
+   {id:'option-7',name:'Jordan Lee',orderindex:7},
+   {id:'option-8',name:'Customer',orderindex:8},
+   {id:'option-9',name:'Nobody',orderindex:9}
+ ];
+ feeds.improvements.definitions['waiting-id'].type_config.options.push(...extras);
+ feeds.improvements.tasks.push({
+   ...raw('joiner','Drew'),
+   custom_fields:[{id:'waiting-id',name:'Waiting On',value:'option-7'}]
+ });
+ const outcome=index.collect(feeds,{},'2026-12-14T12:30:00Z');
+ assert.deepEqual(outcome.people,['Drew','Vicky','Emily','Arra','Tim','Jordan Lee']);
+ assert(outcome.items.some(x=>x.task_id==='joiner'&&x.waiting_on==='Jordan Lee'));
+ assert(!outcome.people.includes('Nobody'));
+ assert(!outcome.people.includes('Customer'));
+ assert.equal(metadata.waitingOn_(feeds.improvements.tasks.at(-1),
+   feeds.improvements.definitions),'Jordan Lee');
+});
+test('Teammates with zero tasks still appear from the Waiting On option catalog',()=>{
+ const feeds=allFeeds();
+ for(const feed of Object.values(feeds))feed.tasks=[];
+ const output=index.collect(feeds,{},'2026-12-14T12:30:00Z');
+ assert.deepEqual(output.people,['Drew','Vicky','Emily','Arra','Tim']);
+ assert.equal(output.items.length,0);
+ assert.equal(output.scanned_sources,5);
+});
+test('Unknown option IDs never become names, and generic options are not teammates',()=>{
+ const defs=definitions();
+ const a=raw('unknown','Drew');
+ a.custom_fields[0].value='invalid-field-option';
+ assert.equal(metadata.waitingOn_(a,defs),'');
+ assert.equal(metadata.waitingOn_(raw('nobody','Nobody'),defs),'Nobody');
+ assert.equal(metadata.isFollowupPerson_('Nobody'),false);
+ assert.equal(metadata.isFollowupPerson_('Customer'),false);
+ assert.equal(metadata.isFollowupPerson_('Tim'),true);
+ assert.equal(metadata.waitingOnOptions_(defs).includes('Tim'),true);
+ assert.equal(metadata.isFollowupPerson_('Jordan Lee'),true);
+});
