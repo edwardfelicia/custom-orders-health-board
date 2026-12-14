@@ -46,7 +46,7 @@ function ui(){
 }
 test('Grouped Product card is compact and keeps every task directly linked',()=>{
  const x=ui().api.focusTaskCard(item);
- assert.match(x,/class="product-focus-card"/);
+ assert.match(x,/class="focus-task product-focus-card"/);
  assert.match(x,/Cat\/Dog Mystery Dice Set/);
  assert.match(x,/90\.9%/);
  assert.match(x,/Target launch/);
