@@ -160,10 +160,12 @@ async function testMonitoringPermission(project,credentials,fetcher=globalThis.f
         'HTTP_'+response.status:'HTTP_OTHER'};
     }
     const body=await response.json();
-    // A valid empty permissions list means no requested permissions.
-    // A malformed response must never be reported as an actual denial.
-    if(!Array.isArray(body?.permissions))return {status:'BAD_RESPONSE'};
-    const allowed=new Set(body.permissions);
+    // Google protobuf JSON omits an empty repeated permissions array: {} means
+    // no requested permissions. Any other malformed body stays unclassified.
+    if(!body||typeof body!=='object'||Array.isArray(body)||
+        (body.permissions!==undefined&&!Array.isArray(body.permissions)))
+      return {status:'BAD_RESPONSE'};
+    const allowed=new Set(body.permissions||[]);
     return {status:'OK',
       timeSeriesGranted:allowed.has('monitoring.timeSeries.list'),
       descriptorGranted:allowed.has('monitoring.metricDescriptors.list')};
