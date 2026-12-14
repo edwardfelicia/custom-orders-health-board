@@ -6,10 +6,9 @@ const html=read('index.html'),css=read('select-controls.css'),
 test('Every dashboard, header and Pomodoro select uses one consistent closed-control style',()=>{
  assert.match(css,/:is\(\.page,\.header-tools-panel,\.pomo-widget,\.pomo-stats-card\) select:not\(\[multiple\]\)/);
  assert.match(css,/min-height:40px/);
- assert.match(css,/padding:9px 38px 9px 13px/);
- assert.match(css,/background-position:calc\(100% - 18px\)/);
- assert.match(css,/background-repeat:no-repeat/);
- assert.match(css,/html\[data-theme="dark"\]/);
+ assert.match(css,/padding:8px 12px/);
+ assert.match(css,/native select arrow/);
+ assert.doesNotMatch(css,/appearance:none|gradient\(|background-position:calc/);
  assert.match(css,/\.focus-toolbar label\{min-width:0\}/);
  assert.match(css,/\.action-identity\{padding:12px 16px/);
 });
