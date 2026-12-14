@@ -43,7 +43,7 @@ test('One-tap date presets replace old dropdown and only Confirm saves',()=>{
 test('ET also drives task scoring and new weekly health observations',()=>{
  assert.match(sync,/core\.easternToday_\(stamp\)/);
  assert.match(sync,/weeklyHealthHistory\/ET_/);
- assert.match(sync,/date_calendar_version:'ET-v2'/);
+ assert.match(sync,/date_calendar_version:'ET-v3'/);
  assert.match(sync,/calendarCutover\?observedChanges\.filter/);
  assert.match(sync,/\['due_date','delivered_on'\]/);
  assert.match(read('public/index.html'),/Weekly trends · ET/);
