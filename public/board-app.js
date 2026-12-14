@@ -184,7 +184,7 @@
     if (o.health!=='red' && o.health!=='amber') return '';
     const workspace=['custom','mold','roadmap','adhoc','improvements'].includes(kind)?kind:'custom';
     return '<label class="review-control"><input type="checkbox" data-review-id="'+esc(o.task_id)+
-      '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until '+esc(reviewResetCaption())+'"> Reviewed</label>'+
+      '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed. '+esc(reviewResetCaption())+'"> Reviewed</label>'+
       (reviews.isReturned(reviewed,workspace,o.task_id,syncId())?
         '<span class="review-returned" title="Previously reviewed, the ClickUp warning remains unresolved.">↻ Still needs attention</span>':'');
   }
@@ -270,7 +270,7 @@
     const x=String(day).slice(0,10).split('-');
     if (x.length!==3) return String(day);
     const mon=months[Number(x[1])-1];
-    return (mon || '')+' '+Number(x[2])+(x[0]!==String(new Date().getFullYear())?', '+x[0]:'');
+    return (mon || '')+' '+Number(x[2])+(x[0]!==reviews.workdayKey().slice(0,4)?', '+x[0]:'');
   }
   function calendarDate(zone){
     return new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',
