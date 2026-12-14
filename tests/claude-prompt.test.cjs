@@ -29,7 +29,8 @@ test('Order handoff requires sources and holds writes and messages',()=>{
   const text=prompts.order(sample);
   assert.match(text,/authorized ChatGPT or Claude project or conversation/);
   assert.match(text,/NF Custom Orders Playbook/);
-  assert.match(text,/full relevant email thread/);
+  assert.match(text,/full email conversation\(s\)/);
+  assert.match(text,/authorized Gmail connector\/search/);
   assert.match(text,/who, where, date/);
   assert.match(text,/Playbook stage/);
   assert.match(text,/Do not change ClickUp fields or send any message/);

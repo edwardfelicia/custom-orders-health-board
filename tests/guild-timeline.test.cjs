@@ -47,6 +47,14 @@ test('Render accessible separate Gantt, CNY/boat deadline, safely escape Sheet v
  const unavailable=view.render(null);
  assert.match(unavailable.status,/not connected/);assert.equal(unavailable.chart,'');
 });
+test('Sheet access is opt-in and failure is isolated from existing ClickUp sync',()=>{
+ const sync=fs.readFileSync(path.join(__dirname,'../scripts/sync.mjs'),'utf8');
+ const workflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/sync.yml'),'utf8');
+ assert.match(sync,/process\.env\.GUILD_TIMELINE_SHEET_ID/);
+ assert.match(sync,/catch\(error\)/);
+ assert.match(sync,/board\.guild_timeline=guildSchedule/);
+ assert.match(workflow,/GUILD_TIMELINE_SHEET_ID:/);
+});
 test('Guild view is distinct from ClickUp health and script is loaded before board app',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
  const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');

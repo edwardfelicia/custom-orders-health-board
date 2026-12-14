@@ -15,7 +15,10 @@ test('Phase 3 trend interface and cache assets precede board startup',()=>{
 test('Trend rendering is loaded on snapshot changes and selector changes',()=>{
  assert.match(app,/const trendView=window.NFTrendView/);
  assert.match(app,/function drawTrends\(/);
- assert.match(app,/drawOverview\(\);drawActionFocus\(\);drawFocus\(\);drawTrends\(\)/);
+ const start=app.indexOf('  function render() {');
+ const end=app.indexOf('\n  function loadBoard()',start);
+ assert(start>=0&&end>start,'Expected render to exist');
+ assert.match(app.slice(start,end),/drawTrends\(\)/);
  assert.match(app,/meta\.source_sync/);
  assert.match(app,/addEventListener\('change',drawTrends\)/);
 });

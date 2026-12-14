@@ -1,7 +1,7 @@
 /* Private Guild production planning, fully separate from ClickUp task health. */
 .guild-production-section{margin-top:14px}
 .guild-production-section .hint{color:var(--muted);font-size:12px;line-height:1.65}
-.guild-timeline-subtitle{font:700 15px/1.3 inherit;color:var(--ink);margin:25px 0 12px}
+.guild-timeline-subtitle{font-size:15px;line-height:1.3;font-weight:700;color:var(--ink);margin:25px 0 12px}
 .guild-timeline-unavailable{margin:16px 0;padding:21px;border:1px dashed var(--line);
   border-radius:13px;background:var(--white);color:var(--muted);line-height:1.8}
 .guild-timeline-unavailable strong{color:var(--ink)}
