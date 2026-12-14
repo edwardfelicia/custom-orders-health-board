@@ -66,11 +66,58 @@ function matchesExpectedFirebaseIdentity(credentials,project){
   return String(credentials?.client_email||'')===
     'firebase-adminsdk-fbsvc@'+project+'.iam.gserviceaccount.com';
 }
-function monitoringReason(body){
-  const details=Array.isArray(body?.error?.details)?body.error.details:[];
-  const info=details.find(d=>d&&typeof d.reason==='string');
-  const reason=String(info?.reason||'').trim();
-  return /^[A-Z][A-Z0-9_]{2,63}$/.test(reason)?reason:'UNSPECIFIED';
+// Diagnostics are finite enums only. Never forward Google API error messages,
+// response bodies, project metadata, IAM principals or OAuth tokens to logs.
+const MONITORING_REASONS=new Set([
+  'SERVICE_DISABLED','IAM_PERMISSION_DENIED','ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+  'USER_PROJECT_DENIED','CONSUMER_INVALID','BILLING_DISABLED',
+  'SERVICE_CONFIG_NOT_FOUND','SECURITY_POLICY_VIOLATED','API_KEY_SERVICE_BLOCKED',
+  'PROJECT_NOT_FOUND','PERMISSION_DENIED','SERVICE_USAGE_DENIED'
+]);
+const MONITORING_STATUSES=new Set([
+  'PERMISSION_DENIED','UNAUTHENTICATED','FAILED_PRECONDITION','NOT_FOUND',
+  'RESOURCE_EXHAUSTED','INVALID_ARGUMENT','UNAVAILABLE'
+]);
+const LEGACY_REASONS=Object.freeze({
+  accessNotConfigured:'API_NOT_CONFIGURED',
+  insufficientPermissions:'INSUFFICIENT_PERMISSIONS',
+  forbidden:'LEGACY_FORBIDDEN',
+  billingNotEnabled:'BILLING_NOT_ENABLED'
+});
+function monitoringDiagnosis(body){
+  const error=body?.error&&typeof body.error==='object'?body.error:{};
+  const details=Array.isArray(error.details)?error.details:[];
+  const rpc=MONITORING_STATUSES.has(error.status)?error.status:'UNKNOWN';
+  const detail=details.find(d=>d&&MONITORING_REASONS.has(d.reason));
+  const legacy=Array.isArray(error.errors)?error.errors.find(d=>
+    d&&Object.prototype.hasOwnProperty.call(LEGACY_REASONS,d.reason)):null;
+  const reason=detail?.reason||LEGACY_REASONS[legacy?.reason]||'UNSPECIFIED';
+  const message=typeof error.message==='string'?error.message.slice(0,2000):'';
+  let hint='NONE';
+  if(/insufficient (?:authentication |oauth )?scopes?/i.test(message))hint='SCOPE_TEXT';
+  else if(/(?:api|service|monitoring\.googleapis\.com).{0,160}(?:disabled|not enabled|not been used)|(?:disabled|not enabled).{0,80}(?:api|service)/i.test(message))hint='API_DISABLED_TEXT';
+  else if(/monitoring\.timeSeries\.list/i.test(message))hint='TIMESERIES_PERMISSION_TEXT';
+  else if(/billing.{0,80}(?:disabled|not enabled|required)/i.test(message))hint='BILLING_TEXT';
+  else if(/does not have permission|permission denied|not authorized|access denied|forbidden/i.test(message))hint='PERMISSION_TEXT';
+  else if(/project.{0,60}(?:not found|does not exist)/i.test(message))hint='PROJECT_TEXT';
+  return {rpc,reason,hint,
+    errorInfo:details.some(d=>d?.['@type']==='type.googleapis.com/google.rpc.ErrorInfo'),
+    requiredPermission:details.some(d=>d?.metadata?.permission==='monitoring.timeSeries.list')};
+}
+function monitoringReason(body){return monitoringDiagnosis(body).reason;}
+// A read-only second endpoint can distinguish a time-series-specific 403 from
+// broader Monitoring API access. Probe only when Google provided no known reason.
+// Do not read, store or print any metric descriptor response body.
+async function diagnosticProbe(project,accessToken,fetcher){
+  const query=new URLSearchParams({filter:'metric.type="'+METRIC+'"',pageSize:'1'});
+  try{
+    const response=await fetcher('https://monitoring.googleapis.com/v3/projects/'+
+      encodeURIComponent(project)+'/metricDescriptors?'+query,{
+      headers:{Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(12000)});
+    return response?.ok?'OK':
+      [400,401,403,404,429,500,503].includes(response?.status)?
+        'HTTP_'+response.status:'HTTP_OTHER';
+  }catch(e){return 'ERROR';}
 }
 function b64(obj){return Buffer.from(JSON.stringify(obj)).toString('base64url');}
 async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch){
@@ -104,12 +151,16 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
     headers:{Authorization:'Bearer '+token.access_token},signal:AbortSignal.timeout(12000)});
   if(!response.ok){
     if(response.status===403){
-      // Cloud Monitoring distinguishes SERVICE_DISABLED from IAM_DENIED in
-      // google.rpc.ErrorInfo, which is more actionable than HTTP 403 alone.
-      // Log ONLY the enum-style reason, not the provider's error message.
-      let reason='UNSPECIFIED';
-      try{reason=monitoringReason(await response.json())}catch(e){}
-      throw Error('Monitoring access denied (403; reason='+reason+')');
+      let body=null;
+      try{body=await response.json()}catch(e){}
+      const diagnostic=monitoringDiagnosis(body);
+      const probe=diagnostic.reason==='UNSPECIFIED'?
+        await diagnosticProbe(project,token.access_token,fetcher):'SKIPPED';
+      throw Error('Monitoring denied (403; rpc='+diagnostic.rpc+
+        '; reason='+diagnostic.reason+'; hint='+diagnostic.hint+
+        '; info='+(diagnostic.errorInfo?'yes':'no')+
+        '; permission='+(diagnostic.requiredPermission?'yes':'no')+
+        '; descriptor='+probe+')');
     }
     if(response.status===404)throw Error('Monitoring metric or API unavailable (404)');
     throw Error('Monitoring storage read failed ('+response.status+')');
@@ -118,5 +169,6 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
   return checkedSample(latestSample(body,project),stamp);
 }
 module.exports={BYTES_PER_GIB,METRIC,RESOURCE,POLL_OK_MS,POLL_RETRY_MS,
-  validSample,shouldPoll,forceCheck,matchesExpectedFirebaseIdentity,monitoringReason,
+  validSample,shouldPoll,forceCheck,matchesExpectedFirebaseIdentity,
+  monitoringDiagnosis,monitoringReason,diagnosticProbe,
   latestSample,checkedSample,failed,requestStorage};
