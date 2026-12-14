@@ -1176,10 +1176,20 @@
     const totals=model.totals;
     for(const health of ['red','amber','green','active','reviewed'])
       txt('overview-count-'+health,totals[health]);
-    txt('overview-source-state',totals.available+'/5 sources reporting'+
-      (totals.unavailable?' · '+totals.unavailable+' unavailable':'')+
-      (totals.unscored?' · '+totals.unscored+' unscored tasks':''));
-    txt('overview-parked-info',totals.parked?totals.parked+' Custom Orders parked separately.':'');
+    // Normal source coverage is implicit in the main sync badge. Only show
+    // the secondary status when data is incomplete or needs verification.
+    const source=byId('overview-source-state');
+    source.hidden=totals.unavailable===0&&totals.unscored===0;
+    txt('overview-source-state',[
+      totals.unavailable?totals.unavailable+' source(s) unavailable':'',
+      totals.unscored?totals.unscored+' task(s) unscored':''
+    ].filter(Boolean).join(' · '));
+    const reviewedSummary=byId('overview-reviewed-summary'),
+      parkedSummary=byId('overview-parked-info');
+    reviewedSummary.hidden=!totals.reviewed;
+    parkedSummary.hidden=!totals.parked;
+    txt('overview-parked-info',totals.parked?totals.parked+' parked':'');
+    byId('overview-review-note').hidden=!totals.reviewed&&!totals.parked;
     byId('overview-sources').innerHTML=model.sources.map(overviewCard).join('');
     const query=byId('overview-search').value.trim().toLowerCase();
     const scope=byId('overview-workspace-filter').value;
