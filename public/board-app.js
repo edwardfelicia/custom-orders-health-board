@@ -956,14 +956,13 @@
     const valid=Boolean(day&&actionStore.validDay(day)&&day>today);
     button.disabled=!valid;
     button.dataset.confirmDate=valid?day:'';
-    if(!choice.value)preview.textContent='Choose a follow-up time. No change is saved until you confirm.';
-    else if(!valid)preview.textContent='Choose a valid future workday date before confirming. Nothing has been saved.';
+    if(!choice.value)preview.textContent='Choose a date. Nothing saved yet.';
+    else if(!valid)preview.textContent='Select a future date.';
     else{
       const readable=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{
         weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'
       });
-      preview.textContent='Next check: '+readable+' (6:00 AM Manila workday). '+
-        'Confirm to save the owner and date, then move this task into Scheduled reviews.';
+      preview.textContent='Next check: '+readable+' · Confirm to save.';
     }
   }
   async function confirmFocusFollowup(button){
@@ -1030,7 +1029,7 @@
     const href=/^https:\/\/app\.clickup\.com\//.test(String(o.url||''))?String(o.url):'';
     const reviewText=action.nextReview?
       '<span class="focus-review-source">'+esc(action.nextReview)+' · '+esc(action.reviewSource)+'</span>':
-      '<span class="focus-review-source">No next review scheduled</span>';
+      '';
     const flags=Array.isArray(o.flags)?o.flags:[];
     const choice=['fix','waiting','verify'].includes(state.focusChoice)?state.focusChoice:'';
     const choices=[
@@ -1049,35 +1048,34 @@
         '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
         '<span class="focus-action-kind">'+esc(names[action.group]||'Check ownership')+'</span></div>'+
       '<h3 class="focus-task-title">'+link(o)+'</h3>'+
-      '<div class="focus-issue"><div class="focus-field-title">STEP 1 · CHECK WHY IT IS FLAGGED</div>'+
+      '<div class="focus-issue"><div class="focus-field-title">Why flagged</div>'+
         '<div class="focus-flag-list">'+(flags.length?flags.map(function(flag){
           return '<span class="flag '+(flag.severity==='red'?'red':'amber')+'">'+esc(flag.reason)+'</span>';
         }).join(''):'<span class="focus-no-flags">Review the task to verify the health warning.</span>')+'</div></div>'+
-      '<p class="focus-ownership"><strong>ClickUp context:</strong> '+esc(action.evidence)+
+      '<p class="focus-ownership" title="'+esc(sourceHint)+'"><strong>ClickUp:</strong> '+esc(action.evidence)+
         (action.dueReview?' · <strong>Review due today or overdue</strong>':'')+'</p>'+
-      '<p class="focus-context-hint"><strong>Clue from ClickUp:</strong> '+esc(sourceHint)+'</p>'+
+      ''+
       '<div class="focus-task-primary">'+
         (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" class="overview-open focus-clickup-link">Open in ClickUp ↗</a>':'')+
         claudeButton(o,promptKind)+'</div>'+
       '<section class="focus-decide" aria-label="Choose what should happen next">'+
-        '<div class="focus-decide-heading"><div class="focus-field-title">STEP 2 · WHAT DID YOU FIND?</div>'+
-        '<p>Choose the situation that matches the actual task. Only the instructions below change.</p></div>'+
+        '<div class="focus-decide-heading"><div class="focus-field-title">Next step</div>'+
+        '</div>'+
         '<div class="focus-choice-grid" role="group" aria-label="Next step for this task">'+
           choices.map(function(row){
             const selected=choice===row[0];
             return '<button type="button" class="focus-choice'+(selected?' selected':'')+
               '" data-focus-choice="'+row[0]+'" aria-pressed="'+String(selected)+
-              '" aria-controls="focus-decision-panel"><strong>'+row[1]+'</strong><span>'+row[2]+'</span></button>';
+              '" aria-controls="focus-decision-panel" title="'+esc(row[2])+'"><strong>'+row[1]+'</strong></button>';
           }).join('')+'</div>'+
         '<div id="focus-decision-panel" class="focus-decision-panel" role="region" aria-label="Guidance for selected next step">'+
           focusChoicePanel(item,choice)+'</div>'+
       '</section>'+
-      '<div class="focus-checked"><div><strong>Only checked, not resolved?</strong>'+
-        '<span>Reviewed hides it until 6:00 AM Manila time, even when ClickUp syncs overnight. Use a review date above for a later follow-up.</span></div>'+
+      '<div class="focus-checked"><div><strong>Reviewed</strong>'+
+        '<span>Hides until 6 AM. Does not resolve it.</span></div>'+
         (item.reviewed?'<span class="action-reviewed-label">Reviewed until 6 AM PHT · Still '+esc(o.health)+'</span>':
           reviewControl(o,item.reviewKind))+'</div>'+
-      '<div class="focus-task-footer">'+reviewText+
-        '<p class="focus-health-note">Red and amber reach zero only when the underlying ClickUp issue is genuinely resolved and a new sync confirms it. <strong>Next</strong> only moves to another task.</p></div>'+
+      (reviewText?'<div class="focus-task-footer">'+reviewText+'</div>':'')+
     '</article>';
   }
 
