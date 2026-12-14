@@ -86,7 +86,7 @@
       <section id="overview-workspace" class="workspace-panel" tabindex="-1" aria-label="Operations portfolio overview">
         <section class="section overview-section" aria-labelledby="overview-title">
           <div class="section-heading">
-            <div><div class="eyebrow">OPERATIONS / FIVE CONNECTED WORKSTREAMS</div>
+            <div>
               <h2 id="overview-title">Operations at a glance</h2></div>
             <span class="section-subtle" id="overview-source-state">Reading saved ClickUp snapshot</span>
           </div>
@@ -152,7 +152,7 @@
 
         <section class="section focus-section" id="focus-section" tabindex="-1" aria-labelledby="focus-title">
           <div class="section-heading focus-heading">
-            <div><div class="eyebrow">ONE TASK AT A TIME</div><h2 id="focus-title" title="Prioritized by workstream, then red before amber">Address the next alert</h2></div>
+            <div><h2 id="focus-title" title="Prioritized by workstream, then red before amber">Address the next alert</h2></div>
             <span class="section-subtle" id="focus-queue-status">Preparing priority queue</span>
           </div>
           <div class="focus-toolbar">
@@ -203,9 +203,9 @@
           <div class="overview-disclosure-body">
         <section class="section action-section" aria-labelledby="action-title">
           <div class="section-heading">
-            <div><div class="eyebrow">PHASE 2 / ACTION CONTROL</div>
+            <div>
               <h2 id="action-title">My next move &amp; follow-ups</h2></div>
-            <span class="section-subtle">Separate your action from the task's actual health</span>
+            
           </div>
           
           <p class="action-data-note">Review plans stay private. They do not change ClickUp health or status.</p>
@@ -251,9 +251,9 @@
           <div class="overview-disclosure-body">
         <section class="section overview-priorities" aria-labelledby="overview-priority-title">
           <div class="section-heading">
-            <div><div class="eyebrow">TODAY / CROSS-WORKSTREAM EXCEPTIONS</div>
+            <div>
               <h2 id="overview-priority-title">Priority signals <span id="overview-priority-count" class="heading-counter">0</span></h2></div>
-            <span class="section-subtle">Workstream priority first; Target Launch before health within Product Roadmap</span>
+            
           </div>
           <p class="hint">Open ClickUp to verify details before acting.</p>
           <div class="filters overview-filters">
@@ -290,18 +290,18 @@
         <button type="button" class="tab active" data-guild-tab="today" aria-current="page">Today</button>
         <button type="button" class="tab" data-guild-tab="ontrack">On-track</button>
         <button type="button" class="tab" data-guild-tab="timeline">Production Timeline</button>
-        <span class="tab-caption">CLICKUP TASKS + SEPARATE SHEET PLAN</span>
+        
       </nav>
       <div id="guild-today-panel" tabindex="-1">
-        <p class="copy-claude-note">Use <strong>Copy prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to hide an alert until 6:00 AM Manila time; unresolved issues return then even if the board syncs earlier. No ClickUp changes are sent.</p>
+        
         <section class="section mold-section" aria-label="The Guild mold and sample work">
           <div class="section-heading">
-            <div><div class="eyebrow">THE GUILD / TODAY</div>
+            <div>
               <h2>Mold &amp; Sample Tracker <span class="heading-counter" id="mold-count">0</span></h2>
             </div>
             <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-901329093756-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
           </div>
-          <p class="hint">Independent queue from The Guild. Uses target dates and last-activity freshness checks; custom-order payment and Waiting On rules do not apply.</p>
+          
           <div id="mold-summary" class="tracker-summary"></div>
           <div id="guild-reviewed-bar" class="reviewed-bar" hidden>
             <span><strong data-reviewed-count>0</strong> reviewed for this sync. They return at 6:00 AM PHT if still flagged.</span>
@@ -319,8 +319,8 @@
       </div>
       <div id="guild-ontrack-panel" tabindex="-1" hidden>
         <section class="section ontrack-section" aria-label="The Guild on-track tasks">
-          <div class="section-heading"><div><div class="eyebrow">THE GUILD / MONITORING</div><h2>On-track molds &amp; samples <span class="heading-counter" id="guild-ontrack-count">0</span></h2></div><span class="section-subtle">No immediate warnings</span></div>
-          <p class="hint">Green means no current health warning. Tasks may still be in progress or awaiting a future milestone.</p>
+          <div class="section-heading"><div><h2>On-track molds &amp; samples <span class="heading-counter" id="guild-ontrack-count">0</span></h2></div></div>
+          
           <div class="filters"><label class="search-box"><span>⌕</span><input type="search" id="guild-ontrack-search" placeholder="Find on-track Guild tasks" aria-label="Search on-track Guild tasks"></label>
             <label><span>Sort</span><select id="guild-ontrack-sort"><option value="due">Next due</option><option value="name">Name</option></select></label>
           </div>
@@ -330,18 +330,18 @@
       <div id="guild-timeline-panel" tabindex="-1" hidden>
         <section class="section guild-production-section" aria-labelledby="guild-production-title">
           <div class="section-heading">
-            <div><div class="eyebrow">THE GUILD / INDEPENDENT PRODUCTION PLAN</div>
+            <div>
               <h2 id="guild-production-title">Ren Faire'd Production Timeline</h2></div>
             <span class="section-subtle">Google Sheet model, not ClickUp task status</span>
           </div>
-          <p class="hint">View spreadsheet-based planned stages, boat departure, estimated arrival and manufacturing risks. These are planning estimates, not verified factory commitments, shipping confirmations or changes to the ClickUp Mold &amp; Sample Tracker.</p>
+          <p class="hint">Sheet dates are plans, not confirmed factory commitments.</p>
           <div id="guild-timeline-status" aria-live="polite"></div>
           <div id="guild-timeline-summary"></div>
           <h3 class="guild-timeline-subtitle">Production stages and deadlines</h3>
           <div id="guild-timeline-gantt"></div>
           <h3 class="guild-timeline-subtitle">Product detail and outstanding notes</h3>
           <div id="guild-timeline-table"></div>
-          <p class="hint guild-timeline-caution">Source health labels, dates, quantities and notes come from the production planning sheet. A mismatch with ClickUp should be investigated, not silently reconciled or treated as resolved.</p>
+          <p class="hint guild-timeline-caution">Check any differences against ClickUp.</p>
         </section>
       </div>
       </section>
@@ -357,45 +357,45 @@
         <button type="button" class="tab active" data-custom-tab="today" aria-current="page">Today</button>
         <button type="button" class="tab" data-custom-tab="history">History</button>
         <button type="button" class="tab" data-custom-tab="ontrack">On-track</button>
-        <span class="tab-caption">CUSTOM ORDERS · READ-ONLY</span>
+        
       </nav>
       <div id="today-panel" tabindex="-1">
-        <p class="copy-claude-note"><strong>Flags are signals, not verified facts.</strong> Use the order's actual ClickUp comments and email to resolve them. Check <strong>Reviewed</strong> to hide a task from action queues until 6:00 AM Manila time; unresolved alerts return then even if the board syncs overnight. The board cannot verify customer email or factory promises.</p>
+        
           <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
             <span><strong data-reviewed-count>0</strong> reviewed for this sync. They return at 6:00 AM PHT if still flagged.</span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
-        <section class="section pipeline-section"><div class="section-heading"><div><div class="eyebrow">STEP 01 / THE FLOW</div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
+        <section class="section pipeline-section"><div class="section-heading"><div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
         <div class="two-col">
-          <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 02 / YOUR QUEUE</div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div><span class="section-subtle">Urgent first</span></div><div id="my-move" tabindex="-1" class="list-panel"></div></section>
-          <section class="section"><div class="section-heading"><div><div class="eyebrow">STEP 03 / FOLLOW UPS</div><h2>Waiting on others</h2></div><span class="section-subtle">Copy, then send yourself</span></div><div id="chase" class="chase-list"></div></section>
+          <section class="section"><div class="section-heading"><div><h2>My move <span class="heading-counter" id="my-move-count">0</span></h2></div></div><div id="my-move" tabindex="-1" class="list-panel"></div></section>
+          <section class="section"><div class="section-heading"><div><h2>Waiting on others</h2></div></div><div id="chase" class="chase-list"></div></section>
         </div>
         <section class="section closeout-section" aria-label="Delivered orders awaiting closeout">
           <div class="section-heading">
-            <div><div class="eyebrow">STEP 04 / FINISH THE LOOP</div>
+            <div>
               <h2>Delivered / closeout <span class="heading-counter" id="closeout-count">0</span></h2>
             </div>
             <span class="section-subtle" id="closeout-summary">Shipment delivered, final checks pending</span>
           </div>
-          <p class="hint">Delivered On starts a 30-day watch. The old shipment due date no longer implies late delivery. After 30 days with no open Issue, reconcile payment, all shipments, assigned comments and other closeout items before proposing Complete. The board never completes tasks automatically.</p>
+          <p class="hint">Delivered starts a 30-day watch. Verify payment and open issues before completing.</p>
           <div id="closeout-orders" tabindex="-1" class="list-panel"></div>
           
         </section>
-        <section class="section all-section" id="all-active-orders-section" tabindex="-1"><div class="section-heading"><div><div class="eyebrow">STEP 05 / THE ATTENTION QUEUE</div><h2>Orders needing attention <span class="heading-counter" id="order-count">0</span></h2></div><span class="section-subtle">Sorted by health and due date</span></div>
+        <section class="section all-section" id="all-active-orders-section" tabindex="-1"><div class="section-heading"><div><h2>Orders needing attention <span class="heading-counter" id="order-count">0</span></h2></div></div>
           <div class="filters"><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search orders or client" aria-label="Search orders"></label><label><span>Health</span><select id="health-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label><label><span>Waiting on</span><select id="waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label><label><span>Sort</span><select id="sort-select"><option value="health">Priority</option><option value="due">Due date</option><option value="wait">Longest waiting</option><option value="name">Order name</option></select></label></div>
           <div id="all-orders" tabindex="-1"></div>
         </section>
         <section class="section parked-section"><button class="disclosure" id="parked-toggle" aria-expanded="false"><span><span class="parked-icon">Ⅱ</span> Parked orders <strong id="parked-counter">0</strong><span id="parked-review-label" class="parked-alert"></span></span><span id="parked-caret">Show +</span></button><div id="parked-list" hidden></div></section>
       </div>
       <div id="history-panel" hidden>
-        <section class="section"><div class="section-heading"><div><div class="eyebrow">OBSERVATIONS / PERFORMANCE</div><h2>Outcomes</h2></div><label class="range-select"><span>Period</span><select id="history-period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All available</option></select></label></div><div id="history-kpis" class="history-kpis"></div><p class="hint">Stage history is observational, not proof of client approval or payment. Digital mold proof and deposit stages do not establish that a physical sample was approved. Older orders may lack full transition history.</p></section>
-        <section class="section"><div class="section-heading"><div><div class="eyebrow">RECORDED STATUS CHANGES</div><h2>Time per stage</h2></div></div><div id="stage-times"></div><p class="hint">Measured only for stages fully observed between syncs on finished orders. New installations need time to collect reliable stage history.</p></section>
-        <section class="section"><div class="section-heading"><div><div class="eyebrow">CLOSED WORK</div><h2>Finished orders</h2></div></div><div id="finished-orders"></div></section>
+        <section class="section"><div class="section-heading"><div><h2>Outcomes</h2></div><label class="range-select"><span>Period</span><select id="history-period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All available</option></select></label></div><div id="history-kpis" class="history-kpis"></div><p class="hint">Observed stages only. Older orders may have incomplete histories.</p></section>
+        <section class="section"><div class="section-heading"><div><h2>Time per stage</h2></div></div><div id="stage-times"></div><p class="hint">Only fully observed stages are measured.</p></section>
+        <section class="section"><div class="section-heading"><div><h2>Finished orders</h2></div></div><div id="finished-orders"></div></section>
       </div>
       <div id="ontrack-panel" tabindex="-1" hidden>
         <section class="section ontrack-section" aria-label="On-track custom orders">
-          <div class="section-heading"><div><div class="eyebrow">CUSTOM ORDERS / MONITORING</div><h2>On-track orders <span class="heading-counter" id="ontrack-count">0</span></h2></div><span class="section-subtle">No immediate warnings</span></div>
-          <p class="hint">Green means no current warning, not that an order is completed. Continue monitoring its next milestone.</p>
+          <div class="section-heading"><div><h2>On-track orders <span class="heading-counter" id="ontrack-count">0</span></h2></div></div>
+          
           <div class="filters"><label class="search-box"><span>⌕</span><input type="search" id="ontrack-search" placeholder="Find on-track orders" aria-label="Search on-track custom orders"></label>
             <label><span>Waiting on</span><select id="ontrack-waiting-filter"><option value="all">Everyone</option><option value="Nobody">Nobody</option><option value="Customer">Customer</option><option value="Vicky">Vicky</option><option value="Drew">Drew</option><option value="Tim">Tim</option><option value="Arra">Arra</option><option value="blank">Unassigned</option></select></label>
             <label><span>Sort</span><select id="ontrack-sort"><option value="due">Next due</option><option value="name">Name</option><option value="wait">Longest waiting</option></select></label>
@@ -403,8 +403,8 @@
           <div id="ontrack-orders"></div>
         </section>
         <section class="section ontrack-section" aria-label="Delivered orders without warnings">
-          <div class="section-heading"><div><div class="eyebrow">DELIVERED / NO WARNINGS</div><h2>Delivered, awaiting closeout <span class="heading-counter" id="ontrack-closeout-count">0</span></h2></div><span class="section-subtle">Not yet marked Complete</span></div>
-          <p class="hint">A green Delivered order can still be inside its 30-day watch. Green means no current board warning, not client acceptance, payment reconciliation or permission to mark Complete.</p>
+          <div class="section-heading"><div><h2>Delivered, awaiting closeout <span class="heading-counter" id="ontrack-closeout-count">0</span></h2></div></div>
+          <p class="hint">On track does not mean ready to close.</p>
           <div id="ontrack-closeout-orders" class="list-panel"></div>
         </section>
       </div>
@@ -412,11 +412,11 @@
 
       <section id="roadmap-workspace" class="workspace-panel" aria-label="Product Roadmap launch priorities" hidden>
         <section class="section roadmap-intro">
-          <div class="section-heading"><div><div class="eyebrow">PRODUCT ROADMAP / LAUNCH PRIORITY</div>
+          <div class="section-heading"><div>
             <h2>Launch-prioritized products</h2></div>
             <a class="text-button" href="https://app.clickup.com/90132418704/v/l/li/901328341270" target="_blank" rel="noopener noreferrer">Open New Product Roadmap ↗</a>
           </div>
-          <p class="hint">Target Launch sets scheduling priority. Project Progress is the original ClickUp percentage. Only tasks with verified satisfied dependencies enter the actionable queue. A target quarter is not an exact launch date.</p>
+          <p class="hint">Launch dates are planning targets. Only dependency-ready tasks enter the action queue.</p>
           <p id="roadmap-data-state" class="workstream-data-status" role="status" hidden></p>
           <div class="roadmap-summary">
             <div><span>Scheduled products</span><strong id="roadmap-count-products">0</strong></div>
@@ -435,7 +435,7 @@
             <div id="roadmap-products-list" aria-live="polite"></div>
           </div>
           <div id="roadmap-alerts-panel" class="roadmap-content" tabindex="-1" hidden>
-            <p class="hint">Only dependency-ready, scheduled tasks appear here. The nearest Target Launch comes first; red and amber rank within each launch cohort.</p>
+            <p class="hint">Sorted by launch priority, then health.</p>
             <div id="roadmap-reviewed-bar" class="reviewed-bar" hidden>
               <span><strong data-reviewed-count>0</strong> reviewed until 6 AM PHT. Unresolved warnings return at 6:00 AM PHT.</span>
               <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
@@ -448,7 +448,7 @@
           </div>
           <div id="roadmap-parking-panel" class="roadmap-content" tabindex="-1" hidden>
             <div class="roadmap-review-box"><strong>Monthly scheduling review for Drew</strong>
-              <p>Parking Lot is excluded from execution pressure. Review these unscheduled products periodically with Drew, who decides whether to assign a launch period. The board does not send messages or change Target Launch.</p>
+              <p>Review unscheduled launches with Drew. No message is sent.</p>
               <button type="button" class="button" id="roadmap-copy-review">Copy Drew review draft</button>
               <span id="roadmap-copy-status" role="status"></span>
             </div>
@@ -467,14 +467,14 @@
         <nav class="tabs" aria-label="Improvement Initiatives views">
           <button type="button" class="tab active" data-improvements-tab="today" aria-current="page">Today</button>
           <button type="button" class="tab" data-improvements-tab="ontrack">On-track</button>
-          <span class="tab-caption">IMPROVEMENTS · CLICKUP</span>
+          
         </nav>
         <div id="improvements-today-panel" tabindex="-1">
           <div class="section-heading workstream-heading">
-            <div><div class="eyebrow">OPERATIONS / IMPROVEMENTS</div><h2>Improvement Initiatives <span class="heading-counter" id="improvements-attention-count">0</span></h2></div>
+            <div><h2>Improvement Initiatives <span class="heading-counter" id="improvements-attention-count">0</span></h2></div>
             <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-1400670000001914-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
           </div>
-          <p class="hint">Monitor project work, owners, decisions, and next review dates. A late ClickUp date indicates a checkpoint to review, not proof of a supplier delay or failed outcome.</p>
+          <p class="hint">A late checkpoint is not proof of a delay.</p>
           <p id="improvements-data-state" class="workstream-data-status" role="status" hidden></p>
           <div id="improvements-reviewed-bar" class="reviewed-bar" hidden>
             <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return at 6:00 AM PHT.</span>
@@ -488,8 +488,8 @@
           <div id="improvements-orders" tabindex="-1"></div>
         </div>
         <div id="improvements-ontrack-panel" tabindex="-1" hidden>
-          <div class="section-heading workstream-heading"><div><div class="eyebrow">IMPROVEMENTS / MONITORING</div><h2>On-track tasks <span class="heading-counter" id="improvements-ontrack-count">0</span></h2></div></div>
-          <p class="hint">Green means no current dashboard warnings. The ClickUp task can still be open or waiting on someone.</p>
+          <div class="section-heading workstream-heading"><div><h2>On-track tasks <span class="heading-counter" id="improvements-ontrack-count">0</span></h2></div></div>
+          <p class="hint">Green means no current alert, not complete.</p>
           <div class="filters">
             <label class="search-box"><span>⌕</span><input id="improvements-ontrack-search" type="search" placeholder="Find on-track tasks" aria-label="Search on-track Improvement Initiatives tasks"></label>
             <label><span>Sort</span><select id="improvements-ontrack-sort"><option value="due">Next due date</option><option value="name">Task name</option></select></label>
@@ -507,14 +507,14 @@
         <nav class="tabs" aria-label="Ad Hoc Tasks views">
           <button type="button" class="tab active" data-adhoc-tab="today" aria-current="page">Today</button>
           <button type="button" class="tab" data-adhoc-tab="ontrack">On-track</button>
-          <span class="tab-caption">AD HOC · CLICKUP</span>
+          
         </nav>
         <div id="adhoc-today-panel" tabindex="-1">
           <div class="section-heading workstream-heading">
-            <div><div class="eyebrow">OPERATIONS / AD HOC</div><h2>Ad Hoc Tasks <span class="heading-counter" id="adhoc-attention-count">0</span></h2></div>
+            <div><h2>Ad Hoc Tasks <span class="heading-counter" id="adhoc-attention-count">0</span></h2></div>
             <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-901327827443-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
           </div>
-          <p class="hint">Monitor miscellaneous requests and follow-ups with separate deadlines and owners. A late ClickUp date indicates a checkpoint to review, not proof of a supplier delay or failed outcome.</p>
+          <p class="hint">A late checkpoint is not proof of a delay.</p>
           <p id="adhoc-data-state" class="workstream-data-status" role="status" hidden></p>
           <div id="adhoc-reviewed-bar" class="reviewed-bar" hidden>
             <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return at 6:00 AM PHT.</span>
@@ -528,8 +528,8 @@
           <div id="adhoc-orders" tabindex="-1"></div>
         </div>
         <div id="adhoc-ontrack-panel" tabindex="-1" hidden>
-          <div class="section-heading workstream-heading"><div><div class="eyebrow">AD HOC / MONITORING</div><h2>On-track tasks <span class="heading-counter" id="adhoc-ontrack-count">0</span></h2></div></div>
-          <p class="hint">Green means no current dashboard warnings. The ClickUp task can still be open or waiting on someone.</p>
+          <div class="section-heading workstream-heading"><div><h2>On-track tasks <span class="heading-counter" id="adhoc-ontrack-count">0</span></h2></div></div>
+          <p class="hint">Green means no current alert, not complete.</p>
           <div class="filters">
             <label class="search-box"><span>⌕</span><input id="adhoc-ontrack-search" type="search" placeholder="Find on-track tasks" aria-label="Search on-track Ad Hoc Tasks tasks"></label>
             <label><span>Sort</span><select id="adhoc-ontrack-sort"><option value="due">Next due date</option><option value="name">Task name</option></select></label>
@@ -537,7 +537,7 @@
           <div id="adhoc-ontrack-orders"></div>
         </div>
       </section>
-      <footer>Built for Norse Foundry · Manila calendar days · Read-only ClickUp snapshot · No emails, invoices, task updates or Playbook edits are sent by this board.</footer>
+      <footer>Read-only ClickUp snapshot · Manila time</footer>
     </main>
   </div>
 
@@ -545,7 +545,7 @@
   <button type="button" id="pomo-launcher" class="pomo-launcher" aria-controls="pomo-widget" aria-expanded="false">🍅 <span id="pomo-launcher-label">Focus</span></button>
   <aside id="pomo-widget" class="pomo-widget" aria-label="Pomodoro Focus Companion" hidden>
     <div class="pomo-widget-head">
-      <div><div class="pomo-eyebrow">FOCUS COMPANION</div><strong id="pomo-phase">Ready to focus</strong></div>
+      <div><strong id="pomo-phase">Ready to focus</strong></div>
       <button type="button" id="pomo-minimize" aria-label="Minimize focus companion">−</button>
     </div>
     <div class="pomo-timer" id="pomo-timer" aria-live="off">25:00</div>
@@ -564,7 +564,7 @@
     <!-- The music player is part of the Pomodoro itself, not its settings. -->
     <section class="pomo-spotify-wrap" aria-label="Spotify focus playlist">
       <div class="pomo-spotify-heading">
-        <div class="pomo-spotify-title"><strong>♫ Spotify</strong><span>Focus playlist</span></div>
+        <div class="pomo-spotify-title"><strong>♫ Spotify</strong></div>
         <label class="pomo-music-switch">
           <input id="pomo-music" type="checkbox" checked aria-label="Auto-start Spotify music with focus">
           <span>Start with focus</span>
@@ -584,7 +584,7 @@
       <button type="button" id="pomo-claim" hidden>📱 Ring on this device</button>
     </div>
     <details id="pomo-settings" class="pomo-details">
-      <summary>⚙ Timer &amp; device settings</summary>
+      <summary>⚙ Settings</summary>
       <div class="pomo-setting-grid">
         <label>Focus (min)<input id="pomo-focus-min" type="number" min="1" max="180" value="25"></label>
         <label>Short rest (min)<input id="pomo-short-min" type="number" min="1" max="60" value="5"></label>
@@ -598,7 +598,7 @@
         <label class="pomo-check"><input id="pomo-alarm" type="checkbox" checked> Sound alarms</label>
         <label class="pomo-check"><input id="pomo-wakelock" type="checkbox" checked> Keep phone screen awake during rest (if supported)</label>
       </div>
-      <p class="pomo-note">Changes save to your private cloud and apply to the next timer phase.</p>
+      
       <details class="pomo-help-details">
         <summary>Sound &amp; phone tips</summary>
         <p id="pomo-alert-status" class="pomo-note" role="status" aria-live="polite">For reliable audible alerts, keep the phone app open and screen on. Locked or backgrounded devices may delay browser alarms.</p>
@@ -613,12 +613,12 @@
       <div class="pomo-stats-header"><div class="pomo-eyebrow">CLOUD PRODUCTIVITY HISTORY</div>
         <button type="button" id="pomo-close-stats" aria-label="Close Focus Statistics">✕</button></div>
       <h2 id="pomo-stats-title">Focus Statistics</h2>
-      <p class="pomo-note">Daily totals use Asia/Manila. Only completed focus and rest periods count, with cloud records deduplicated by session ID.</p>
+      
       <div class="pomo-stats-totals">
-        <div><small>Completed today</small><strong id="pomo-stat-count">0</strong><span>Pomodoros</span></div>
-        <div><small>Focus today</small><strong id="pomo-stat-minutes">0m</strong><span>Focused time</span></div>
-        <div><small>Short breaks</small><strong id="pomo-stat-short">0</strong><span>Completed today</span></div>
-        <div><small>Long breaks</small><strong id="pomo-stat-long">0</strong><span>Completed today</span></div>
+        <div><small>Completed today</small><strong id="pomo-stat-count">0</strong></div>
+        <div><small>Focus today</small><strong id="pomo-stat-minutes">0m</strong></div>
+        <div><small>Short breaks</small><strong id="pomo-stat-short">0</strong></div>
+        <div><small>Long breaks</small><strong id="pomo-stat-long">0</strong></div>
       </div>
       <h3>Last 7 days</h3><div id="pomo-stat-bars" class="pomo-stat-bars" aria-label="Pomodoros completed each day"></div>
       <div id="pomo-stat-detail" class="pomo-note">Waiting for cloud session history…</div>
@@ -633,7 +633,7 @@
   </button>
   <aside id="followup-panel" class="followup-panel" popover="auto" aria-labelledby="followup-heading">
     <header class="followup-head">
-      <div><span class="followup-eyebrow">QUICK COORDINATION</span><h2 id="followup-heading">Follow up</h2></div>
+      <div><h2 id="followup-heading">Follow up</h2></div>
       <button type="button" class="followup-close" popovertarget="followup-panel"
         popovertargetaction="hide" aria-label="Close follow-up panel">×</button>
     </header>
@@ -646,8 +646,8 @@
     <p class="followup-status" id="followup-status" role="status" aria-live="polite">Waiting for the latest ClickUp snapshot.</p>
     <ol id="followup-items" class="followup-items" aria-label="All explicitly Waiting On tasks"></ol>
     <footer class="followup-footer">
-      <span>Uses the Waiting On field in ClickUp. Leave blank until verified. Copy drafts are never sent.</span>
-      <button type="button" id="followup-copy" class="followup-copy" disabled>Copy follow-up draft</button>
+      <span>Waiting On in ClickUp · Copy only</span>
+      <button type="button" id="followup-copy" class="followup-copy" disabled>Copy draft</button>
     </footer>
   </aside>
 
