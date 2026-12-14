@@ -8,6 +8,9 @@
   min-height:40px;
   padding:8px 12px;
   line-height:1.35;
+  appearance:auto;
+  -webkit-appearance:menulist;
+  background-image:none;
 }
 /* Native select controls manage their own caret and menu styling. */
 #overview-workspace .focus-toolbar{gap:12px;padding-inline:3px}
