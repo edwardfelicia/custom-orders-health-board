@@ -709,3 +709,24 @@ html[data-theme="dark"] .db-storage-strip[data-level="critical"] .db-storage-not
   .db-storage-link{margin-left:auto}
 }
 @media(prefers-reduced-motion:reduce){.db-storage-fill{transition:none}}
+
+/* Deliberately partial measure. Never style it as Firestore quota progress. */
+.db-storage-note{margin-left:0}
+.sync-json-growth{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;
+  padding-left:12px;margin-left:auto;border-left:1px solid var(--line);
+  max-width:100%;min-width:0}
+.sync-json-title{font-size:10px;font-weight:750;white-space:nowrap}
+.sync-json-partial{font-weight:500;color:var(--muted)}
+.sync-json-value{font-size:11px;font-weight:800;white-space:nowrap}
+.sync-json-trend{font-size:10px;color:var(--muted);white-space:nowrap}
+.sync-json-growth[data-level="warning"] .sync-json-trend{color:#9b6617;font-weight:740}
+.sync-json-growth[data-level="critical"] .sync-json-trend{color:#c0444b;font-weight:780}
+.sync-json-growth[data-level="stale"] .sync-json-trend{color:#8a6e3e}
+.db-storage-link{margin-left:0}
+html[data-theme="dark"] .sync-json-growth[data-level="warning"] .sync-json-trend{color:#ffcf8a}
+html[data-theme="dark"] .sync-json-growth[data-level="critical"] .sync-json-trend{color:#ffa7b1}
+@media(max-width:820px){
+  .sync-json-growth{order:5;flex:1 1 100%;margin-left:0;padding:7px 0 0;
+    border-left:0;border-top:1px solid var(--line)}
+  .db-storage-link{order:6;margin-left:auto}
+}
