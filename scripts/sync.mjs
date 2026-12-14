@@ -165,7 +165,8 @@ try {
     improvements:improvementTasks,adhoc:adhocTasks
   },stamp);
   console.log('Explicit Waiting On index:',board.followup_index.items.length,
-    'active tasks across',board.followup_index.scanned_sources,'sources.');
+    'active tasks,',board.followup_index.review_candidates.length,
+    'review candidates across',board.followup_index.scanned_sources,'sources.');
   board.guild_timeline=guildSchedule;
   board.storage_usage=storageUsage||firestoreStorage.failed(null,stamp);
   board.trends=trends.publish(currentTrends);
