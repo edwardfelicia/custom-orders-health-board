@@ -8,7 +8,6 @@
   if(root)root.NFTeamFollowups=api;
 }(typeof window!=='undefined'?window:globalThis,function(){
   'use strict';
-  const PEOPLE=Object.freeze(['Drew','Vicky','Emily','Arra']);
   const SOURCES=Object.freeze([
     {key:'guild',label:'The Guild',reviewKind:'mold'},
     {key:'custom',label:'Custom Orders',reviewKind:'custom'},
@@ -16,15 +15,37 @@
     {key:'improvements',label:'Improvement Initiatives',reviewKind:'improvements'},
     {key:'adhoc',label:'Ad Hoc Tasks',reviewKind:'adhoc'}
   ]);
+  const NOT_PEOPLE=new Set(['nobody','customer','none','n/a','unknown',
+    'not set','unassigned','other','supplier','factory','vendor']);
   function personName(name){
-    return PEOPLE.find(person=>person.toLowerCase()===String(name||'').trim().toLowerCase())||null;
+    const value=String(name||'').trim().replace(/\\s+/g,' ');
+    return value&&value.length<=80&&!/[<>@\\r\\n]/.test(value)&&
+      !NOT_PEOPLE.has(value.toLowerCase())?value:null;
+  }
+  function people(board){
+    const source=board?.followup_index;
+    if(!source||source.source!=='explicit-waiting-on')return [];
+    const seen=new Set(),all=[];
+    function include(value){
+      const name=personName(value),key=name?.toLowerCase();
+      if(!key||seen.has(key)||all.length>=100)return;
+      seen.add(key);all.push(name);
+    }
+    // Live ClickUp Waiting On option definitions, including names with no
+    // active tasks. Old snapshots still display verified current names.
+    for(const option of Array.isArray(source.people)?source.people:[])include(option);
+    for(const row of Array.isArray(source.items)?source.items:[])include(row.waiting_on);
+    return all;
   }
   function verified(item,person){
-    return Boolean(personName(person)&&String(item?.order?.waiting_on||
-      item?.waiting_on||'').trim().toLowerCase()===person.toLowerCase());
+    const name=personName(person);
+    return Boolean(name&&String(item?.order?.waiting_on||
+      item?.waiting_on||'').trim().toLowerCase()===name.toLowerCase());
   }
-  function select(board,portfolio,isReviewed,person='Vicky'){
-    const who=personName(person);
+  function select(board,portfolio,isReviewed,person=''){
+    const options=people(board),asked=personName(person);
+    const who=options.find(x=>x.toLowerCase()===(asked||'').toLowerCase())||
+      (!asked?options[0]:null);
     if(!who)return{person:'',items:[],eligible:0,unavailable:5,ready:false};
     const source=board?.followup_index;
     if(!source||source.source!=='explicit-waiting-on'||!Array.isArray(source.items))
@@ -36,7 +57,7 @@
       const id=String(row.task_id||'');
       if(!src||!id||!verified(row,who)||seen.has(id))continue;
       if(reviewed(src.reviewKind,id,row))continue;
-      if(!/^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(row.url||'')))continue;
+      if(!/^https:\/\/app\.clickup\.com\/[^\\s<>"']+$/i.test(String(row.url||'')))continue;
       seen.add(id);
       items.push({key:src.key,label:src.label,reviewKind:src.reviewKind,
         health:row.health||'unscored',order:row});
@@ -78,5 +99,5 @@
     lines.push('','Thank you, '+who+'!');
     return lines.join('\n');
   }
-  return{PEOPLE,personName,verified,select,verifyCandidates,message};
+  return{people,personName,verified,select,verifyCandidates,message};
 }));
