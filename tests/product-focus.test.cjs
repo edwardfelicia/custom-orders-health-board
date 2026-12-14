@@ -92,3 +92,30 @@ test('Pure grouping cannot modify ClickUp task metadata or health totals',()=>{
  assert.equal(out.items[2].health,'red');
  assert.equal(all.length,5);
 });
+
+test('Mixed review-item pagination stays stable across filters and new sibling alerts',()=>{
+ const original=focus.build(all,board,all).items;
+ const selected=original.find(x=>x.productId==='product-a');
+ assert(selected);
+ const selectedKey=queue.key(selected);
+ const index=queue.selectIndex(original,selectedKey,0);
+ assert.equal(original[index].productId,'product-a');
+ assert.equal(queue.selectIndex(original,selectedKey,3),index);
+ const newSet=[...all,item('new-evidence','product-a')];
+ const fresh=focus.build(newSet,board,newSet).items;
+ assert.equal(fresh.length,original.length);
+ assert.notEqual(fresh.find(x=>x.productId==='product-a').actionId,selected.actionId);
+ assert.equal(queue.selectIndex(fresh,selectedKey,0),0);
+ assert.equal(queue.selectIndex(original,'',0),0);
+});
+test('Reviewing only selected red alerts cannot automatically hide new amber siblings',()=>{
+ const matched=queue.build(all,{queue:'all',health:'red',workspace:'roadmap'},()=>({group:'mine'}));
+ const reviewed=focus.build(matched.items,board,all).items[0];
+ assert.deepEqual(reviewed.alertItems.map(x=>x.order.task_id),['social']);
+ const fresh=item('new-amber','product-a');
+ const out=queue.build([...all,fresh],{queue:'ready',health:'all',workspace:'roadmap'},
+   x=>({group:x.order.task_id==='social'?'planned':'mine'}));
+ const product=focus.build(out.items,board,[...all,fresh]).items.find(x=>x.productId==='product-a');
+ assert(product.alertItems.some(x=>x.order.task_id==='new-amber'));
+ assert(product.alertItems.some(x=>x.order.task_id==='email'));
+});
