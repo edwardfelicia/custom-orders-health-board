@@ -648,14 +648,6 @@ button.overview-color-pill:hover{filter:brightness(.975);text-decoration:underli
   border-left:3px solid #a4bddb;padding:7px 10px;border-radius:0 7px 7px 0;
   margin:-3px 0 10px;line-height:1.5}
 
-/* Read-only, cross-workstream Vicky coordination. */
-.vicky-digest{border:1px solid var(--line);background:var(--white);border-radius:var(--radius);padding:19px 23px;margin:0 0 24px;box-shadow:var(--shade)}
-.vicky-digest .section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.vicky-digest .hint{margin:8px 0 0;font-size:12px;color:var(--muted)}
-.vicky-digest .button{white-space:normal}
-@media(max-width:600px){.vicky-digest{padding:15px}.vicky-digest .button{width:100%}}
-html[data-theme="dark"] .vicky-digest{background:var(--white);border-color:var(--line);color:var(--ink)}
-
 /* Deliberate Focus follow-up scheduling: presets are draft-only until Confirm. */
 .focus-followup-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .focus-followup-fields>[data-focus-followup-custom]{grid-column:1/-1}
