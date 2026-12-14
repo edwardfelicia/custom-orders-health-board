@@ -233,3 +233,45 @@ test('minimal time-series diagnostic only lists headers and safely classifies ac
  assert.equal(await usage.minimalTimeSeriesProbe(project,'token',start,end,
    async()=>{throw Error('secret')}),'ERROR');
 });
+
+test('unrelated Monitoring control probe uses HEADERS and never reads response bodies',async()=>{
+ const start=new Date(Date.parse(now)-48*3600000),end=new Date(now);
+ const result=await usage.controlTimeSeriesProbe(project,'secret-control-token',start,end,
+  async(url,init)=>{
+   const target=new URL(url);
+   assert.equal(target.pathname,'/v3/projects/'+project+'/timeSeries');
+   assert.equal(target.searchParams.get('filter'),
+     'metric.type="compute.googleapis.com/instance/cpu/utilization"');
+   assert.equal(target.searchParams.get('view'),'HEADERS');
+   assert.equal(target.searchParams.get('pageSize'),'1');
+   assert.equal(init.headers.Authorization,'Bearer secret-control-token');
+   return {ok:true,json:async()=>{throw Error('No response body needed');}};
+  });
+ assert.equal(result,'OK');
+ assert.equal(await usage.controlTimeSeriesProbe(project,'token',start,end,
+  async()=>({ok:false,status:403,json:async()=>{throw Error('No parse');}})),'HTTP_403');
+});
+
+test('control probe is opt-in, only after an ambiguous Monitoring 403',async()=>{
+ const {privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048});
+ const credentials={client_email:'testing@example.iam.gserviceaccount.com',
+  private_key:privateKey.export({type:'pkcs8',format:'pem'})};
+ const calls=[];
+ const fake=async(url)=>{
+  calls.push(url);
+  if(url.includes('oauth2.googleapis.com'))
+   return {ok:true,json:async()=>({access_token:'secret-test-token'})};
+  if(url.includes('/metricDescriptors?'))return {ok:true};
+  if(url.includes('/timeSeries?'))return {ok:false,status:403,json:async()=>({
+   error:{status:'PERMISSION_DENIED',message:'Private project'}})};
+  throw Error('Unexpected URL');
+ };
+ await assert.rejects(usage.requestStorage(project,credentials,now,fake,true),
+  e=>e.message.includes('control=HTTP_403')&&!e.message.includes('secret'));
+ assert.equal(calls.filter(u=>u.includes('/timeSeries?')).length,3);
+ assert(calls.at(-1).includes('compute.googleapis.com'));
+ calls.length=0;
+ await assert.rejects(usage.requestStorage(project,credentials,now,fake),
+  e=>e.message.includes('control=SKIPPED'));
+ assert.equal(calls.filter(u=>u.includes('/timeSeries?')).length,2);
+});
