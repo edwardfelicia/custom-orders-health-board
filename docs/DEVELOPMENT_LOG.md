@@ -2,6 +2,12 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Preload Spotify on board refresh and attempt safe focus music resumption
+- **User report:** After refreshing the board, Spotify did not load or attempt playback until the floating Pomodoro was opened. This regression followed the earlier compact widget rollout that intentionally lazy-loaded the iframe only from `show(true)`.
+- **Implementation:** When the signed-in user's preferences have `spotifyEnabled` enabled, prepare the local Spotify embed immediately on hydration even if the widget remains collapsed. Make fallback iframe loading eager, and attempt local playback restoration after a verified active Firestore focus session belonging to the same browser, provided its deadline is still ahead. Guard against stale cached snapshots, another device's timer, paused/break/idle sessions, and duplicate requests. Keep the Spotify player manually accessible when auto-start is off.
+- **Limits:** Programmatic Spotify playback without new user interaction may still be blocked by browser or Spotify autoplay rules. Do not claim guaranteed audible resume, exact track position restoration, or Spotify Connect device control. No changes to cloud timer, ClickUp, task handling or messages.
+- **Verification pending:** Added functional guard/refresh regression tests and PWA cache version bump. Confirm GitHub CI, Pages publication and actual signed-in browser behavior before claiming operational success.
+
 ## 2026-12-14: Compact Pomodoro with Spotify directly in the timer
 - **User request:** Move the Spotify playlist out of the nested Settings panel and reduce day-to-day clutter in the Focus Companion.
 - **Implementation:** The embedded Spotify player is moved directly under timer controls with a compact Start with focus toggle; open Focus to load the player on demand even if auto-start is off. Alarm enablement and Focus Statistics remain one-tap utilities, break alarm-device transfer remains available during rest, while verbose phone/browser caveats, installation instructions and duration/device configuration live under collapsed Timer & device settings. Smaller timer meta, abbreviated progress and responsive/dark styles reduce visual noise.

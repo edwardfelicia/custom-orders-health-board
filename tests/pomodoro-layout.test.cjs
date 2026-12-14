@@ -39,14 +39,18 @@ test('Timer actions, alarms, statistics are compact; long phone instructions rem
  assert.equal((markup.match(/id="pomo-open-stats"/g)||[]).length,1);
  assert.equal((markup.match(/id="pomo-enable-alarms"/g)||[]).length,1);
 });
-test('Spotify is lazy-loaded when Focus is opened, independent of the auto-start preference',()=>{
+test('Spotify is available in collapsed Focus, and refresh preloads opted-in music',()=>{
  const show=app.slice(app.indexOf('  function show(expanded){'),app.indexOf('  function phaseName(){'));
  const setup=app.slice(app.indexOf('  function setupSpotify(){'),app.indexOf('  function playSpotify(){'));
  assert.match(show,/if\(open\)setupSpotify\(\)/);
+ const connect=app.slice(app.indexOf('  async function connect(){'),app.indexOf('  async function tick(){'));
+ assert.match(connect,/prefs=core\.settings\(current\.prefs\);drawSettings\(\);draw\(\);\s+\/\/[^\n]*\n\s+\/\/[^\n]*\n\s+if\(prefs\.spotifyEnabled\)setupSpotify\(\)/);
+ assert.match(connect,/if\(kind==='prefs'\)[\s\S]*if\(prefs\.spotifyEnabled\)setupSpotify\(\)/);
  assert.doesNotMatch(setup,/if\(!prefs\.spotifyEnabled/);
  assert.match(setup,/spotifyLoaded=true/);
  assert.match(setup,/spotify:|core\.PLAYLIST/);
  assert.match(setup,/open\.spotify\.com\/embed\/playlist/);
+ assert.match(setup,/frame\.loading='eager'/);
  assert.doesNotMatch(setup,/pomo-alert-status/);
  assert.match(setup,/spotifyNote/);
 });
@@ -66,5 +70,5 @@ test('Compact layout works on small screens and supports dark mode and PWA updat
  assert.match(css,/html\[data-theme="dark"\] \.pomo-spotify-wrap/);
  assert.match(css,/@media\(max-width:365px\)/);
  assert.match(css,/\.pomo-install\[hidden\]\{display:none\}/);
- assert.match(sw,/nf-focus-shell-20261214-pomodoro-inline-spotify/);
+ assert.match(sw,/nf-focus-shell-20261214-pomodoro-preload-resume/);
 });

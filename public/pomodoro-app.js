@@ -13,7 +13,8 @@
     connecting=false,viewer='',unsubs=[],running=false,open=false,statsOpen=false,
     currentStatus='Sign in to sync your timer',audio=null,wakeLock=null,
     spotifyController=null,spotifyLoaded=false,spotifyStarted=false,
-    spotifyPendingPlay=false,claimedSessions=new Set(),lastEvent='';
+    spotifyPendingPlay=false,claimedSessions=new Set(),lastEvent='',
+    restoredSpotifySession='';
   let deferredInstallPrompt=null;
   let device='';
   try{
@@ -80,7 +81,8 @@
     open=Boolean(expanded);
     $('pomo-widget').hidden=!open;
     $('pomo-launcher').setAttribute('aria-expanded',String(open));
-    // Load the visible Spotify player only when Focus is opened or used.
+    // Opted-in music is already prepared during sign-in, even while this
+    // floating panel is closed. Manual playback remains available when off.
     if(open)setupSpotify();
   }
   function phaseName(){
@@ -134,7 +136,8 @@
       const frame=doc.createElement('iframe');
       frame.src='https://open.spotify.com/embed/playlist/0YRfcl7sUF4jac029S677K?utm_source=generator';
       frame.title='NF Focus Spotify playlist';
-      frame.width='100%';frame.height='90';frame.loading='lazy';
+      // The fallback must not defer loading just because Pomodoro is hidden.
+      frame.width='100%';frame.height='90';frame.loading='eager';
       frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
       slot.append(frame);
       spotifyNote('Tap Play in the Spotify player if your browser blocks autoplay.');
@@ -264,6 +267,15 @@
     win.setTimeout(()=>alarm(next.eventType),300);
     show(true);
   }
+  function shouldResumeFocusMusicAfterRefresh(state,fromCache,now=Date.now()){
+    // Never start music from an old/offline snapshot, for another device,
+    // after the focus deadline, or during rest/paused/idle. A new browser
+    // load has no prior Spotify controller even if the timer survived.
+    return !fromCache&&prefs.spotifyEnabled&&state.phase==='focus'&&
+      state.focusOwnerId===device&&Boolean(state.sessionId)&&
+      Number(state.endsAt)>now&&!spotifyStarted&&!spotifyPendingPlay&&
+      restoredSpotifySession!==state.sessionId;
+  }
   function handleFocus(next,fromCache){
     const prev=focus;focus=core.validState(next);
     if(prev.phase==='focus'&&focus.phase!=='focus'&&prev.focusOwnerId===device)pauseSpotify();
@@ -277,6 +289,13 @@
     }else releaseWakeLock();
     if(focus.phase==='ready'&&prev.phase!==focus.phase)show(true);
     handleEvent(focus,fromCache);
+    // The timer is persisted in Firestore; Spotify's iframe isn't. On a
+    // refresh, try to restore local music for a verified ongoing focus
+    // session WITHOUT requiring the user to open the Pomodoro panel.
+    if(shouldResumeFocusMusicAfterRefresh(focus,fromCache)){
+      restoredSpotifySession=focus.sessionId;
+      playSpotify();
+    }
     draw();
   }
   async function connect(){
@@ -286,9 +305,16 @@
     try{
       const current=await bridge().readPersonal();
       prefs=core.settings(current.prefs);drawSettings();draw();
+      // Fix refresh regression: eager preload after private preferences are
+      // hydrated; do not make music depend on opening the floating panel.
+      if(prefs.spotifyEnabled)setupSpotify();
       unsubs.forEach(fn=>fn());unsubs=[];
       unsubs.push(bridge().subscribePersonal((kind,data,fromCache)=>{
-        if(kind==='prefs'){prefs=core.settings(data);drawSettings();draw();}
+        if(kind==='prefs'){
+          prefs=core.settings(data);drawSettings();draw();
+          if(prefs.spotifyEnabled)setupSpotify();
+          else pauseSpotify();
+        }
         if(fromCache)status('☁ Showing cached preferences, awaiting server');
       },e=>status('Cloud settings unavailable: '+(e.code||e.message),true)));
       unsubs.push(bridge().subscribeFocus((value,fromCache)=>{
@@ -299,7 +325,8 @@
         sessions=records;drawStats();
       },e=>status('Focus history unavailable: '+(e.code||e.message),true)));
       connected=true;status('✓ Connected to private cloud');
-      // Spotify is lazy-loaded on opening the Pomodoro, not on auth boot.
+      // Spotify is preloaded for opted-in users. Actual sound on refresh
+      // is best-effort because browser/Spotify autoplay policy may block it.
     }catch(e){status('Cloud not ready: '+(e.code||e.message),true);}
     finally{connecting=false;}
   }
