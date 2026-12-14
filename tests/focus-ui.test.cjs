@@ -5,6 +5,7 @@ const path=require('node:path');
 const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
 const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
 const focus=require('../public/focus-queue.js');
+const productFocus=require('../public/product-focus.js');
 const portfolio=require('../public/overview-core.js');
 const core=require('../public/action-core.js');
 const store=require('../public/action-state.js');
@@ -36,7 +37,8 @@ function fixture(){
   nodes['focus-queue-filter'].value='ready';
   const state={board:board(),focusKey:'',focusIndex:0},reviewed=new Set();
   let actionPlan=store.initial();
-  const deps={state,portfolio,focusQueue:focus,actionCore:core,actionStore:store,personalReady:false,
+  const deps={state,portfolio,focusQueue:focus,productFocus,activeFocusItem:null,
+    actionCore:core,actionStore:store,personalReady:false,
     actionPlan,easternISO:()=> '2026-12-13',
     reviews:{isHidden:(_r,kind,id)=>reviewed.has(kind+':'+id)},
     reviewed,syncId:()=> '2026-12-13T01:00:00Z',byId:id=>nodes[id],
