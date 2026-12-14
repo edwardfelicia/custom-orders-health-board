@@ -5,6 +5,7 @@
   const teamFollowups=window.NFTeamFollowups;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
+  const productFocus=window.NFProductFocus;
   const actionCore=window.NFActionCore;
   const trendView=window.NFTrendView;
   const storageMeter=window.NFStorageUsage;
@@ -12,6 +13,7 @@
   let actionStorage=null;
   try{actionStorage=window.localStorage;}catch(e){}
   let actionViewer='',actionPlan=actionStore.initial();
+  let activeFocusItem=null;
   const cloudModel=window.NFCloudModel;
   let personalReady=false,cloudConnecting=false,personalUnsubscribe=null;
   let cloudViewer='',cloudData={prefs:{},actions:{},reviews:{}};
@@ -1146,26 +1148,52 @@
     const model=portfolio.build(state.board,function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
     });
-    const now=easternISO();
+    const now=easternISO(),groupIds=new Map();
+    function productPlanId(item){
+      const parent=productFocus?.parentId(item);
+      if(!parent||!state.board?.workstreams?.roadmap?.products?.some(
+          p=>String(p.task_id)===parent))return '';
+      if(!groupIds.has(parent))
+        groupIds.set(parent,productFocus.groupActionId(parent,model.priorities));
+      return groupIds.get(parent);
+    }
     const filtered=focusQueue.build(model.priorities,{
       queue:byId('focus-queue-filter').value,
       health:byId('focus-health-filter').value,
       workspace:byId('focus-workspace-filter').value
     },function(item){
       const manual=actionStore.get(actionPlan,item.key,item.order.task_id);
-      return actionCore.classify({key:item.key,label:item.label,order:item.order},
+      const action=actionCore.classify({key:item.key,label:item.label,order:item.order},
         actionPlan.personId,manual,now,item.reviewed);
+      // A product-level internal checkpoint has its own stable private record;
+      // it never overwrites the individual child's owner or review plan.
+      const productId=item.key==='roadmap'?productPlanId(item):'';
+      const groupPlan=productId?actionStore.get(actionPlan,'roadmap',productId):null;
+      if(groupPlan?.review){
+        const due=groupPlan.review<=now;
+        return {...action,group:due?'mine':'planned',nextReview:groupPlan.review,
+          reviewSource:'EJ product-level check-back',dueReview:due,
+          evidence:'Internal product review scheduled; child task ownership unchanged'};
+      }
+      return action;
     });
-    const rows=filtered.items;
+    const projection=productFocus?
+      productFocus.build(filtered.items,state.board,model.priorities):
+      {items:filtered.items,groupedProducts:0};
+    const rows=projection.items;
     state.focusIndex=focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
     const current=rows[state.focusIndex];
+    activeFocusItem=current||null;
     const nextKey=current?focusQueue.key(current):'';
     if(nextKey!==state.focusKey)state.focusChoice='';
     state.focusKey=nextKey;
-    txt('focus-position',rows.length?(state.focusIndex+1)+' of '+rows.length:'0 of 0');
+    txt('focus-position',rows.length?(state.focusIndex+1)+' of '+rows.length+
+      (projection.groupedProducts?' review items':''):'0 of 0');
     txt('focus-queue-status',filtered.counts.ready+' to review'+
       (filtered.counts.planned?' · '+filtered.counts.planned+' scheduled':'')+
-      (filtered.counts.reviewed?' · '+filtered.counts.reviewed+' reviewed':''));
+      (filtered.counts.reviewed?' · '+filtered.counts.reviewed+' reviewed':'')+
+      (projection.groupedProducts?' · '+filtered.items.length+
+        ' task alerts / '+rows.length+' review items':''));
     const card=byId('focus-card');
     if(current){
       card.innerHTML=focusTaskCard(current);
