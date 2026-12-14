@@ -30,7 +30,7 @@
           <button id="account-signout" class="account-signout" type="button">Sign out</button>
         </div>
         <span id="cloud-save-status" class="cloud-save-status" data-status="pending" role="status" aria-live="polite">☁ Sign in to sync</span>
-        <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">Asia/Manila</small></div>
+        <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">US Eastern Time</small></div>
         <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh</button>
         <details class="header-tools">
           <summary aria-label="Open display and synchronization tools" title="More tools">···</summary>
@@ -72,7 +72,10 @@
       </section>
       <section class="intro">
         <div><h1>What needs <em>attention.</em></h1></div>
-        <div class="date-tile"><span>MANILA</span><strong id="today-date">...</strong></div>
+        <div class="date-tile" aria-label="Eastern and Manila dates">
+  <div><span>ET · NEW YORK</span><strong id="today-date">...</strong></div>
+  <div><span>PH · MANILA</span><strong id="manila-date">...</strong></div>
+</div>
       </section>
       <div id="notice" class="notice" role="alert" hidden></div>
       <nav class="workspace-tabs" aria-label="Operations workspaces">
@@ -107,7 +110,7 @@
             </div>
           </div>
           <p class="overview-review-note" id="overview-review-note" hidden>
-            <span id="overview-reviewed-summary" hidden><strong id="overview-count-reviewed">0</strong> reviewed until 6 AM PHT</span>
+            <span id="overview-reviewed-summary" hidden><strong id="overview-count-reviewed">0</strong> reviewed · <span class="review-reset-caption">Next midnight ET</span></span>
             <span id="overview-parked-info" hidden></span>
           </p>
           <details class="overview-disclosure" id="overview-breakdown-details">
@@ -238,7 +241,7 @@
               <button type="button" id="action-toggle-verify" class="secondary-toggle" data-action-more="verify" hidden>Show all</button>
             </div>
             <div class="action-group" id="action-group-reviewed" tabindex="-1">
-              <div class="section-heading"><h3>Reviewed until 6 AM PHT <span class="heading-counter" id="action-count-reviewed">0</span></h3><span>Not cleared or green; returns at 6:00 AM Manila time</span></div>
+              <div class="section-heading"><h3>Reviewed <span class="heading-counter" id="action-count-reviewed">0</span></h3><span class="review-reset-caption">Next midnight ET</span></div>
               <div id="action-list-reviewed" class="action-list"></div>
               <button type="button" id="action-toggle-reviewed" class="secondary-toggle" data-action-more="reviewed" hidden>Show all</button>
             </div>
@@ -305,7 +308,7 @@
           
           <div id="mold-summary" class="tracker-summary"></div>
           <div id="guild-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They return at 6:00 AM PHT if still flagged.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed · <span class="review-reset-caption">Next midnight ET</span></span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
           <div class="filters tracker-filters">
@@ -363,7 +366,7 @@
       <div id="today-panel" tabindex="-1">
         
           <div id="custom-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. They return at 6:00 AM PHT if still flagged.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed · <span class="review-reset-caption">Next midnight ET</span></span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
         <section class="section pipeline-section"><div class="section-heading"><div><h2>Pipeline overview</h2></div><button class="text-button" id="clear-stage" hidden>Clear stage filter ×</button></div><div id="pipeline" class="pipeline"></div></section>
@@ -438,7 +441,7 @@
           <div id="roadmap-alerts-panel" class="roadmap-content" tabindex="-1" hidden>
             <p class="hint">Sorted by launch priority, then health.</p>
             <div id="roadmap-reviewed-bar" class="reviewed-bar" hidden>
-              <span><strong data-reviewed-count>0</strong> reviewed until 6 AM PHT. Unresolved warnings return at 6:00 AM PHT.</span>
+              <span><strong data-reviewed-count>0</strong> reviewed · <span class="review-reset-caption">Next midnight ET</span></span>
               <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
             </div>
             <div class="filters">
@@ -478,7 +481,7 @@
           <p class="hint">A late checkpoint is not proof of a delay.</p>
           <p id="improvements-data-state" class="workstream-data-status" role="status" hidden></p>
           <div id="improvements-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return at 6:00 AM PHT.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed · <span class="review-reset-caption">Next midnight ET</span></span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
           <div class="filters tracker-filters">
@@ -518,7 +521,7 @@
           <p class="hint">A late checkpoint is not proof of a delay.</p>
           <p id="adhoc-data-state" class="workstream-data-status" role="status" hidden></p>
           <div id="adhoc-reviewed-bar" class="reviewed-bar" hidden>
-            <span><strong data-reviewed-count>0</strong> reviewed for this sync. Unresolved warnings return at 6:00 AM PHT.</span>
+            <span><strong data-reviewed-count>0</strong> reviewed · <span class="review-reset-caption">Next midnight ET</span></span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
           <div class="filters tracker-filters">
@@ -538,7 +541,7 @@
           <div id="adhoc-ontrack-orders"></div>
         </div>
       </section>
-      <footer>Read-only ClickUp snapshot · Manila time</footer>
+      <footer>Read-only ClickUp snapshot · ET working days · PH reference</footer>
     </main>
   </div>
 
