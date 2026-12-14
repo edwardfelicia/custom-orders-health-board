@@ -13,7 +13,6 @@ const SOURCES=Object.freeze([
   {key:'improvements',label:'Improvement Initiatives',reviewKind:'improvements'},
   {key:'adhoc',label:'Ad Hoc Tasks',reviewKind:'adhoc'}
 ]);
-const PEOPLE=new Set(['Drew','Vicky','Emily','Arra']);
 // These statuses suggest a dependency, not proof of a person waiting.
 // Generic active/in-progress or paused tasks are NOT flagged.
 const REVIEW_SIGNAL=/(?:\b(?:waiting|awaiting|blocked)\b|\b(?:for|pending)\s+approval\b|^client approval$)/i;
@@ -29,9 +28,15 @@ function safeLink(task){
 }
 function collect(feeds,scored,stamp){
   const found=new Set(),items=[],reviewCandidates=[],candidateIds=new Set();
+  const teamPeople=[],seenNames=new Set();
   for(const source of SOURCES){
     const entry=feeds?.[source.key],tasks=entry?.tasks;
     if(!Array.isArray(tasks))continue;
+    for(const name of actions.waitingOnOptions_(entry.definitions)){
+      const key=name.toLowerCase();
+      if(seenNames.has(key))continue;
+      seenNames.add(key);teamPeople.push(name);
+    }
     const normalized=scored?.[source.key]||[];
     const lookup=new Map(normalized.map(o=>[String(o.task_id),o]));
     for(const task of tasks){
@@ -43,7 +48,7 @@ function collect(feeds,scored,stamp){
       if(TERMINAL.has(status)||type==='closed'||type==='done')continue;
       const scoredRow=lookup.get(id);
       if(scoredRow?.is_terminal)continue;
-      if(!PEOPLE.has(waiting)){
+      if(!actions.isFollowupPerson_(waiting)){
         // Candidate only: a waiting/blocked status with no reliable Waiting On
         // choice. Never guess a person or mark the task as unhealthy.
         if(needsWaitingOnReview(status,waiting)&&!candidateIds.has(id)){
@@ -76,9 +81,9 @@ function collect(feeds,scored,stamp){
     (healthRank[a.health]??4)-(healthRank[b.health]??4)||
     (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31')||
     a.name.localeCompare(b.name));
-  return{source:'explicit-waiting-on',synced_at:stamp,items,
+  return{source:'explicit-waiting-on',synced_at:stamp,items,people:teamPeople,
     // Keep candidate list separate. It is a review queue, never a health flag.
     review_candidates:reviewCandidates.filter(row=>!found.has(row.task_id)),
     scanned_sources:SOURCES.filter(x=>Array.isArray(feeds?.[x.key]?.tasks)).length};
 }
-module.exports={PEOPLE,SOURCES,needsWaitingOnReview,collect};
+module.exports={SOURCES,needsWaitingOnReview,collect};
