@@ -1,5 +1,5 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261214-firestore-storage-meter';
+const VERSION='nf-focus-shell-20261214-sync-json-growth';
 const FILES=['./','./index.html','./styles.css','./dark-mode.css',
   './focus-companion.css','./roadmap.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
