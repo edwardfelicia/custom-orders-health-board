@@ -2,6 +2,11 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Re-register ClickUp schedule in a dedicated workflow
+- **Evidence:** The GitHub Actions workflow is enabled, and the read-only ClickUp sync completes successfully on manual/push events. The recent GitHub Actions history showed **no `schedule` event** for this workflow, even after editing its cron to :17/:47.
+- **Change:** Moved cron to a newly created `sync-scheduler.yml` workflow that invokes the unchanged `sync.yml` job via `workflow_call`. The original workflow retains manual and push dispatch; a shared concurrency group prevents simultaneous ClickUp syncs. The dedicated schedule is at :17/:47 UTC, equal to :17/:47 on Manila clocks.
+- **Limit:** This makes schedule registration independently testable but cannot force GitHub to emit schedule events. The authoritative success criterion is a completed run with event `schedule`, not simply a green push run. No additional source or destination permissions were introduced.
+
 ## 2026-12-14: Stabilize Pages publishing layout after blank-screen report
 - **Observed:** GitHub Actions showed successful deployment for the app revision, but the user reported a completely white page. There are two publishing paths: a custom workflow deploying the contents of `public/` as site root and a separate Pages build publishing repository root. Those produce different URLs and may overwrite each other; the live response was not directly accessible from this session.
 - **Mitigation:** The custom workflow now publishes a minimal staging folder containing the repository-root redirect `index.html` and the full app at `public/`, matching the alternate Pages path. It tests the required assets before publishing. This does not alter Firebase or ClickUp.

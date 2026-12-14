@@ -8,6 +8,7 @@
 Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboard and digests remain future work; cross-chat context persists in GitHub.
 
 ## Just completed
+- Split GitHub Actions ClickUp sync scheduling into a **new** `.github/workflows/sync-scheduler.yml` (cron :17/:47 Manila) calling the existing `sync.yml` through `workflow_call`. Original sync also retains manual and push triggers. This preserves the existing read-only sync code, private credentials, and shared concurrency lock.
 - Addressed a reported pure-white Pages site with a deployment-layout mitigation: the custom GitHub Pages workflow now publishes both a root redirect and the full `public/` app together, matching the repository-root Pages build. This does not establish that the live site is fixed; verify deployed HTTP behavior and browser console.
 - Refined the Vicky copy message to omit internal health colors (red/amber). Selection and ranking still use internal health scores; the recipient receives only task titles, workstreams and ClickUp links.
 - Added a Vicky attention list copy action in Overview and the Custom Orders Vicky chase group. It generates a polite message with up to ten ranked ClickUp links, with source-backed Vicky assignments; no automatic message sends. Unit tests were added and need verification.
@@ -22,6 +23,7 @@ Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboa
 - Historical Firestore Gmail-link documents: **not deleted**.
 
 ## Open issues / verification needed
+- **ClickUp schedule:** Previously all observed sync runs were push/manual; none had event `schedule` despite an enabled workflow and valid cron. The new dedicated scheduler must actually create `schedule` runs before we can call the automation repaired. A pushed workflow file cannot guarantee that GitHub's scheduler fires. If there are still no scheduled runs, check GitHub Actions account/environment policy and use an explicitly authorized external scheduler if 30-minute reliability is business-critical.
 - **Priority:** Verify the live site at `/custom-orders-health-board/` and `/custom-orders-health-board/public/` after the newest Pages deploy. The repository currently has two different Pages publishing mechanisms; the custom workflow layout was normalized but Pages source settings still need owner-level review to select a single publisher. If pure white remains, collect browser Console + Network errors before further changes.
 0. Verify Vicky selection tests, clipboard text and live deployment; do not mark tested/deployed without CI or browser evidence.
 1. Verify the deployed Custom Orders navigation shows only **Today | History | On-track** and current Copy prompt contains the chat-based Gmail investigation directions (clear old PWA cache only when needed).

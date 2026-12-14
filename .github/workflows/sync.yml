@@ -7,12 +7,10 @@ on:
       - 'src/**'
       - 'scripts/**'
       - '.github/workflows/sync.yml'
-  # GitHub schedules are best-effort. Off-peak minutes reduce congestion.
-  # Schedule in UTC; 13 and 43 are also the Manila clock minute.
-  # GitHub schedule is best effort. If no event is created, an account owner
-  # must re-save the cron from their GitHub session or contact GitHub Support.
-  schedule:
-    - cron: "17,47 * * * *"
+      - '.github/workflows/sync-scheduler.yml'
+  # Shared implementation, callable by the dedicated scheduled workflow.
+  # A separate scheduler registers a new GitHub Actions cron event.
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

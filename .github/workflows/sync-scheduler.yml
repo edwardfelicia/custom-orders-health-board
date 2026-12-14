@@ -1,0 +1,14 @@
+# GitHub scheduler registration is isolated from the ClickUp read-only job.
+# This new workflow replaces the non-firing schedule formerly inside sync.yml.
+# At :17 and :47 UTC (also :17/:47 in Manila) every hour. Best effort only.
+name: Scheduled ClickUp snapshot
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sync:
+    uses: ./.github/workflows/sync.yml
+    secrets: inherit
