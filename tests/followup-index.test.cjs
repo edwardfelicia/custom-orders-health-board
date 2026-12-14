@@ -1,0 +1,80 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const index=require('../src/followup-index.cjs'),metadata=require('../src/action-metadata.cjs');
+const people=['Nobody','Drew','Vicky','Emily','Arra','Tim','Customer'];
+function definitions(){
+ return {'waiting-id':{id:'waiting-id',name:'Waiting On',type:'drop_down',
+   type_config:{options:people.map((name,i)=>({id:'option-'+i,name,orderindex:i}))}}};
+}
+function raw(id,person,status='in progress',extra={}){
+ return {id,name:'Task '+id,url:'https://app.clickup.com/t/'+id,status:{status},
+   custom_fields:[{id:'waiting-id',name:'Waiting On',
+     value:person===null?null:'option-'+people.indexOf(person)}],...extra};
+}
+function allFeeds(){
+ const defs=definitions();
+ return {guild:{definitions:defs,tasks:[raw('guild','Vicky')]},
+  custom:{definitions:defs,tasks:[raw('custom','Vicky')]},
+  roadmap:{definitions:defs,tasks:[raw('roadmap','Vicky','blocked')]},
+  improvements:{definitions:defs,tasks:[raw('improvements','Vicky')]},
+  adhoc:{definitions:defs,tasks:[raw('adhoc','Vicky','to do')]}};
+}
+test('Waiting On resolves dropdown by option UUID or index, never assignee',()=>{
+ const defs=definitions();
+ assert.equal(metadata.waitingOn_(raw('a','Emily'),defs),'Emily');
+ const x=raw('b','Drew');x.custom_fields[0].value=1;
+ assert.equal(metadata.waitingOn_(x,defs),'Drew');
+ const y=raw('c','Arra');y.custom_fields[0].value={id:'option-4'};
+ assert.equal(metadata.waitingOn_(y,defs),'Arra');
+ const z=raw('d','Vicky');z.custom_fields[0].value='made-up-id';
+ z.assignees=[{username:'Vicky'}];
+ assert.equal(metadata.waitingOn_(z,defs),'');
+ assert.equal(metadata.waitingOn_(raw('e',null),defs),'');
+});
+test('Collect all five sources including green and blocked roadmap leaves',()=>{
+ const feeds=allFeeds();
+ const scored={guild:[{task_id:'guild',health:'green'}],
+   custom:[{task_id:'custom',health:'amber'}],
+   roadmap:[],improvements:[{task_id:'improvements',health:'red'}],
+   adhoc:[{task_id:'adhoc',health:'green'}]};
+ const result=index.collect(feeds,scored,'2026-12-14T12:30:00Z');
+ assert.equal(result.source,'explicit-waiting-on');
+ assert.equal(result.scanned_sources,5);
+ assert.deepEqual(result.items.map(x=>x.key),
+   ['guild','custom','roadmap','improvements','adhoc']);
+ assert.deepEqual(result.items.map(x=>x.health),
+   ['green','amber','unscored','red','green']);
+ assert(result.items.every(x=>x.waiting_on==='Vicky'));
+});
+test('Exclude completed but keep explicitly Waiting On task without health score',()=>{
+ const feeds=allFeeds();
+ feeds.adhoc.tasks.push(raw('completed','Vicky','complete'));
+ feeds.adhoc.tasks.push(raw('closed','Emily','closed'));
+ feeds.adhoc.tasks.push(raw('unset',null));
+ feeds.adhoc.tasks.push(raw('other','Customer'));
+ feeds.adhoc.tasks.push(raw('unavailable','Arra','in progress',{custom_fields:[]}));
+ feeds.adhoc.tasks.push(raw('pending','Drew','in progress',{assignees:[]}));
+ feeds.adhoc.tasks.push({...raw('guild','Vicky')});
+ const result=index.collect(feeds,{},'2026-12-14T12:30:00Z');
+ assert(!result.items.some(x=>['completed','closed','unset','other','unavailable'].includes(x.task_id)));
+ assert(result.items.some(x=>x.task_id==='pending'&&x.waiting_on==='Drew'));
+ assert.equal(result.items.filter(x=>x.task_id==='guild').length,1);
+});
+test('No waiting field on a feed yields nothing, does not guess from assignee',()=>{
+ const feeds=allFeeds();
+ for(const entry of Object.values(feeds)){
+   entry.tasks=[{id:'shared',name:'Maybe',status:{status:'to do'},
+     assignees:[{username:'Drew'}],custom_fields:[]}];
+ }
+ const result=index.collect(feeds,{},'2026-12-14T12:30:00Z');
+ assert.equal(result.items.length,0);
+ assert.equal(result.scanned_sources,5);
+});
+test('Sync builds cross-workstream feed without more ClickUp API calls',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const src=fs.readFileSync(path.join(__dirname,'../scripts/sync.mjs'),'utf8');
+ assert.match(src,/const followupIndex=require\('\.\.\/src\/followup-index\.cjs'\)/);
+ assert.match(src,/board\.followup_index=followupIndex\.collect\(/);
+ assert.match(src,/guild:moldFeed,custom:\{tasks,definitions\},roadmap:roadmapSource/);
+ const roadmap=fs.readFileSync(path.join(__dirname,'../src/product-roadmap.cjs'),'utf8');
+ assert.match(roadmap,/waiting_on:actions\.waitingOn_\(task,definitions\)/);
+});
