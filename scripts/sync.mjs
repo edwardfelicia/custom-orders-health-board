@@ -8,6 +8,7 @@ const work=require('../src/workstream-tracker.cjs');
 const roadmap=require('../src/product-roadmap.cjs');
 const trends=require('../src/trend-health.cjs');
 const guildTimeline=require('../src/guild-timeline.cjs');
+const firestoreStorage=require('../src/firestore-storage.cjs');
 
 const project=process.env.FIREBASE_PROJECT_ID;
 const secret=process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -44,6 +45,22 @@ try {
       guildSchedule=guildTimeline.unavailable(old.guild_timeline,
         'The latest read of the configured Sheet failed; check Viewer sharing and Sheets API.');
       console.warn('Guild production timeline not refreshed:',String(error.message||'Read failed').slice(0,140));
+    }
+  }
+  // Optional read-only Cloud Monitoring gauge for the exact Firebase project's
+  // default Firestore database. Never scan documents or interrupt ClickUp sync
+  // if Monitoring API is disabled or IAM has not been granted yet.
+  let storageUsage=old.firestore_storage||null;
+  if(firestoreStorage.shouldPoll(storageUsage,started)){
+    try{
+      storageUsage=await firestoreStorage.requestStorage(project,credentials,stamp);
+      console.log('Firestore storage gauge read:',storageUsage.bytes,
+        'bytes, sample:',storageUsage.sampled_at);
+    }catch(error){
+      storageUsage=firestoreStorage.failed(storageUsage,stamp,
+        'Enable Cloud Monitoring API and grant Monitoring Viewer to the Firebase sync account.');
+      console.warn('Firestore storage gauge unavailable:',
+        String(error.message||'Read failed').slice(0,150));
     }
   }
   const today=core.manilaToday_(stamp);
@@ -110,6 +127,7 @@ try {
   board.meta.setup_pending=pending;
   board.workstreams={...workstreams,roadmap:roadmapBoard};
   board.guild_timeline=guildSchedule;
+  board.storage_usage=storageUsage||firestoreStorage.failed(null,stamp);
   board.trends=trends.publish(currentTrends);
   board.meta.source_sync=sourceSync;
   // The dashboard is a rolling 12-week window; weekly summaries are also
@@ -117,7 +135,8 @@ try {
   // On first archive-aware sync, seed the existing available weeks once.
   const archiveWeeks=trends.archiveRecords(currentTrends,old.trend_archive_version!==1);
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
-    trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,version:4};
+    trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,
+    firestore_storage:storageUsage,version:4};
   const publishedData={payload:board,synced_at:stamp};
   for(const data of [privateData,publishedData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');

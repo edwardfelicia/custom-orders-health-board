@@ -7,6 +7,7 @@
   const focusQueue=window.NFFocusQueue;
   const actionCore=window.NFActionCore;
   const trendView=window.NFTrendView;
+  const storageMeter=window.NFStorageUsage;
   const actionStore=window.NFActionState;
   let actionStorage=null;
   try{actionStorage=window.localStorage;}catch(e){}
@@ -1371,6 +1372,7 @@
     ensureActionViewer();
     const board=state.board;
     updateHeader(board.meta);
+    if(storageMeter)storageMeter.render(board.storage_usage,document);
     const setup=byId('custom-setup-notice');
     if (setup) {
       const pending=board.meta && board.meta.setup_pending || [];

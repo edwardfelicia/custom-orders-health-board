@@ -5,6 +5,9 @@ on:
       - main
     paths:
       - 'src/guild-timeline.cjs'
+      - 'src/firestore-storage.cjs'
+      - 'public/storage-usage.js'
+      - 'public/styles.css'
       - 'scripts/sync.mjs'
       - 'public/guild-timeline-view.js'
       - 'public/guild-timeline.css'
@@ -43,6 +46,8 @@ jobs:
         run: |
           node --check scripts/sync.mjs
           node --check src/guild-timeline.cjs
+          node --check src/firestore-storage.cjs
+          node --check public/storage-usage.js
           node --check public/guild-timeline-view.js
           node --check public/board-app.js
           test -f public/guild-timeline.css

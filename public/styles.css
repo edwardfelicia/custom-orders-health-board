@@ -672,3 +672,40 @@ html[data-theme="dark"] .vicky-digest{background:var(--white);border-color:var(-
 @media(max-width:740px){.focus-followup-fields{grid-template-columns:1fr}
   .focus-followup-fields>[data-focus-followup-custom]{grid-column:1}
   .focus-followup-confirm{width:100%}}
+
+/* Compact Firestore usage meter: a real Cloud Monitoring data/index gauge,
+ * not an invented percentage derived from the board's JSON size. */
+.db-storage-strip{display:flex;align-items:center;gap:11px;flex-wrap:wrap;
+  padding:9px 14px;margin:-13px 0 19px;background:var(--white);
+  color:var(--ink);border:1px solid var(--line);border-radius:10px;
+  min-height:45px;box-shadow:0 1px 4px rgba(21,40,65,.03)}
+.db-storage-title{font-size:11px;font-weight:770;white-space:nowrap}
+.db-storage-track{height:7px;flex:1 1 110px;max-width:275px;min-width:75px;
+  border-radius:10px;background:#e6edf4;overflow:hidden}
+.db-storage-fill{height:100%;width:0;background:#4eaa87;border-radius:10px;
+  min-width:0;transition:width .35s ease,background .2s}
+.db-storage-label{font-size:11px;font-weight:760;white-space:nowrap}
+.db-storage-note{font-size:10px;color:var(--muted);margin-left:auto}
+.db-storage-link{font-size:10px;font-weight:760;color:#316b9c;text-decoration:underline;
+  text-underline-offset:2px;white-space:nowrap}
+.db-storage-strip[data-level="warning"] .db-storage-fill{background:#e7ab4e}
+.db-storage-strip[data-level="critical"] .db-storage-fill{background:#dc6067}
+.db-storage-strip[data-level="stale"] .db-storage-fill{background:#8693a5}
+.db-storage-strip[data-level="unknown"] .db-storage-track{background:#dbe2eb}
+.db-storage-strip[data-level="warning"] .db-storage-note{color:#a96f18}
+.db-storage-strip[data-level="critical"] .db-storage-note{color:#c0444b;font-weight:760}
+.db-storage-strip[data-level="stale"] .db-storage-note{color:#8a6e3e}
+.db-storage-strip a:focus-visible{outline:2px solid #316b9c;outline-offset:3px}
+html[data-theme="dark"] .db-storage-strip{background:var(--white);border-color:var(--line)}
+html[data-theme="dark"] .db-storage-track{background:#33445a}
+html[data-theme="dark"] .db-storage-link{color:#b7d9ff}
+html[data-theme="dark"] .db-storage-strip[data-level="warning"] .db-storage-note{color:#ffcf8a}
+html[data-theme="dark"] .db-storage-strip[data-level="critical"] .db-storage-note{color:#ffa7b1}
+@media(max-width:650px){
+  .db-storage-strip{gap:7px 9px;padding:10px;margin:-7px 0 18px}
+  .db-storage-title{font-size:10px}
+  .db-storage-track{order:4;flex:1 1 100%;max-width:none}
+  .db-storage-note{margin-left:0}
+  .db-storage-link{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){.db-storage-fill{transition:none}}

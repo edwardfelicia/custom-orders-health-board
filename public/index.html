@@ -40,6 +40,21 @@
       </div>
     </header>
     <main class="page">
+      <section id="db-storage-strip" class="db-storage-strip" data-level="unknown"
+        aria-label="Firestore database storage monitoring">
+        <strong class="db-storage-title">▤ Firestore storage</strong>
+        <div id="db-storage-track" class="db-storage-track" role="progressbar"
+          aria-label="Firestore storage used out of the 1 GiB free allowance"
+          aria-valuemin="0" aria-valuemax="100" aria-valuetext="Loading storage usage">
+          <div id="db-storage-fill" class="db-storage-fill" style="width:0%"></div>
+        </div>
+        <span id="db-storage-label" class="db-storage-label">Checking usage…</span>
+        <small id="db-storage-note" class="db-storage-note" role="status" aria-live="polite"></small>
+        <a class="db-storage-link"
+           href="https://console.firebase.google.com/project/custom-orders-mgmt-dashboard/firestore/usage"
+           target="_blank" rel="noopener noreferrer" aria-label="Open Firestore usage dashboard">
+           Usage ↗</a>
+      </section>
       <section class="intro">
         <div><div class="eyebrow overline">YOUR DAILY CONTROL CENTER</div><h1>Know what needs <em>your attention.</em></h1><p>Exceptions first, next moves second. Green work stays in the On-track tab.</p></div>
         <div class="date-tile"><span>TODAY IN MANILA</span><strong id="today-date">...</strong></div>
@@ -619,6 +634,7 @@
   <script src="./focus-queue.js"></script>
   <script src="./claude-prompts.js"></script>
   <script src="./trend-view.js"></script>
+  <script src="./storage-usage.js"></script>
   <script type="module" src="./board-app.js"></script>
   <script src="./pomodoro-app.js"></script>
 </body>

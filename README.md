@@ -16,6 +16,14 @@ Read-only dashboard for Norse Foundry custom orders and The Guild Mold & Sample 
 - ClickUp sync is enabled only when the GitHub repository variable `LIVE_SYNC_ENABLED` is `true`; it stays protected by GitHub Secrets.
 - All the app's ClickUp API calls are read-only GET requests; no email or task modifications.
 
+## Top-of-board Firestore storage meter
+
+A single slim bar appears immediately below the board header across all workspaces. It displays **data and index storage** for this project's `(default)` Cloud Firestore database, measured via the read-only **Google Cloud Monitoring API** metric `firestore.googleapis.com/storage/data_and_index_storage_bytes`. The ratio is to Firestore Standard's **1 GiB free storage allowance** (not a hard cap or a bill). It warns at 70% and 90%, and links directly to Firebase **Firestore > Usage**. It never invents a percentage when real monitoring is unavailable.
+
+The existing GitHub Actions service account reads Cloud Monitoring **server-side**, not from the browser. The sync checks about **every 6 hours** when healthy and retries **hourly** while unavailable. The tiny result is published with the protected board snapshot during the ordinary 30-minute ClickUp synchronization; no document scans, extra browser API keys, or additional public credentials are used. Usage metrics can lag and exclude separately billed backups, PITR, bandwidth, operations, and other Firebase services. The Firebase console/billing report remains the reference for detailed consumption and charges. An unavailable or stale data feed is labeled explicitly, never displayed as zero usage.
+
+**One-time administrator setup to activate live measurements:** See [Firestore storage monitor setup](docs/FIRESTORE_STORAGE_MONITOR_SETUP.md). Enable **Cloud Monitoring API** and give the *same Firebase service-account identity used by GitHub Actions* the narrow **Monitoring Viewer** role (`roles/monitoring.viewer`) on this project. Do not create a new secret or enable public Firestore reads. If not configured, the new bar reads **Not connected** and offers a Firebase usage link. Once configured, run the existing `Sync ClickUp read-only` action to refresh it.
+
 ## 1. Turn on GitHub Pages
 
 Open **Settings > Pages** in the repository. Under **Build and deployment**, choose **Source: GitHub Actions**. The provided `Deploy dashboard to GitHub Pages` workflow automatically publishes the contents of `public/`. It also supports a manual run from the **Actions** tab.

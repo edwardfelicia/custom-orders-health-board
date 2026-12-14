@@ -1,0 +1,26 @@
+# Firestore storage meter | One-time setup
+
+**Purpose:** Activate the slim storage bar at the top of the private NF Operations Health Board. The bar is already designed to show **Not connected** until it can read a real storage sample. This prevents a misleading "0%" figure when permissions are missing.
+
+## What the bar measures
+
+The existing read-only GitHub Actions sync queries Cloud Monitoring's gauge:
+
+\`firestore.googleapis.com/storage/data_and_index_storage_bytes\`
+
+The filter applies specifically to the \`(default)\` Firestore database within project \`custom-orders-mgmt-dashboard\`; it includes **data plus index storage**. The bar compares this sample with the Firestore Standard **1 GiB free stored-data allowance**, which is not a cap on billed projects. It changes to amber at **70%** and red at **90%**. Data may lag and is an estimate; it does **not** measure document reads/writes, backups, PITR, egress, total Firebase expenses, or billing statements.
+
+## Enable the source, without granting unnecessary permissions
+
+1. Open [Google Cloud Monitoring API](https://console.cloud.google.com/apis/library/monitoring.googleapis.com?project=custom-orders-mgmt-dashboard). Confirm the selected project is \`custom-orders-mgmt-dashboard\`. Click **Enable**, or confirm the button says **Manage** if already enabled.
+2. Open the [Google Cloud IAM page for the same project](https://console.cloud.google.com/iam-admin/iam?project=custom-orders-mgmt-dashboard). Find the **same service-account email** used as \`client_email\` by the repository's existing \`FIREBASE_SERVICE_ACCOUNT\` secret. The expected Firebase Admin SDK identity shown during initial integration was \`firebase-adminsdk-fbsvc@custom-orders-mgmt-dashboard.iam.gserviceaccount.com\`; match the actual key identity rather than assuming. **Do not paste the JSON private key into chat.**
+3. Grant the service account **Monitoring Viewer** (\`roles/monitoring.viewer\`) on this one Firebase project. This role provides read access to Cloud Monitoring metrics, including \`monitoring.timeSeries.list\`. Do not give it Owner or Editor just for the meter. Do not loosen Firestore Security Rules.
+4. Open [Sync ClickUp read-only workflow](https://github.com/edwardfelicia/custom-orders-health-board/actions/workflows/sync.yml), choose **Run workflow**, select \`main\`, and confirm the completed job. In the \`npm run sync\` logs, look for **\`Firestore storage gauge read: <bytes> bytes\`**. Only then is the data source verified. The monitoring check is optional; ClickUp sync should remain successful even if Monitoring is not ready.
+5. Refresh the [private dashboard](https://edwardfelicia.github.io/custom-orders-health-board/public/). The slim strip under the top navigation should show a real number such as \`12 MiB / 1 GiB\`, a progress bar and its Firebase usage link. **Do not treat the example as the measured value.** If it still says **Not connected**, inspect the Monitoring API and role above.
+
+## Refresh behavior and safeguards
+
+- The GitHub worker checks approximately **every 6 hours** on success; when unavailable it retries after **1 hour**. The existing dashboard refresh button only reloads the latest protected Firestore snapshot, not Google Cloud Monitoring directly.
+- The bar **never** guesses the database size from document counts, app asset sizes, board JSON or ClickUp data. When disconnected, it labels **Not connected** without showing a percentage; when monitoring fails after a prior reading it shows **stale** rather than healthy.
+- The reading is included in the protected Firestore \`board/current\` snapshot. No additional browser credentials are used. Source access is limited to the existing project's service account, with \`monitoring.read\` scope and read-only IAM role.
+- The bar warns visually but does **not** send email, trigger automatic deletions, change billing, or stop the application. Monitor reads/writes/billing separately in the official [Firestore Usage page](https://console.firebase.google.com/project/custom-orders-mgmt-dashboard/firestore/usage).
