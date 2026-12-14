@@ -1,5 +1,7 @@
 # Firestore storage meter | One-time setup
 
+**Update (December 14, 2026):** User reports completing Cloud Monitoring API enablement and Monitoring Viewer grant. Manual sync `49268255541` skipped the gauge due to cached failure backoff, so commit `ac7157e9` now bypasses that cooldown for manual syncs and main-branch source pushes. Live push sync [49268654800](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49268654800) **retried the Monitoring API and still returned HTTP 403**. The project is not yet confirmed connected. Verify Monitoring Viewer belongs to the exact GitHub Actions service account on the exact `custom-orders-mgmt-dashboard` project, and allow for normal IAM propagation before retrying a manual workflow.
+
 **Observed initial state (December 14, 2026):** GitHub Actions sync [49266740114](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49266740114) logged `Firestore storage gauge unavailable: Monitoring access denied (403)` while the rest of the ClickUp sync succeeded. The strip therefore correctly reads **Not connected**. Do not treat it as 0%. Owner must enable API and/or grant the IAM role below, then test again.
 
 **Purpose:** Activate the slim storage bar at the top of the private NF Operations Health Board. The bar is already designed to show **Not connected** until it can read a real storage sample. This prevents a misleading "0%" figure when permissions are missing.

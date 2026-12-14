@@ -2,6 +2,12 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Manual storage monitor verification and persistent 403
+- **User actions:** User reported Cloud Monitoring API enabled and Monitoring Viewer added. Manual `workflow_dispatch` run `49268255541` succeeded for operational sync but skipped rechecking storage under the existing one-hour retry cooldown.
+- **Fix:** Commit `ac7157e9` passes `TRIGGER_ORIGIN` to the worker and bypasses cache backoff for deliberate manual workflow dispatches and main-branch source pushes. The external cron remains rate-limited. Node regression run `49268654801` passed **248/248**.
+- **Live evidence:** Automatic push run `49268654800` completed ClickUp sync, attempted the storage-monitor query, and **still received HTTP 403**. A green sync workflow does not mean storage monitoring is connected; the top bar correctly remains **Not connected** until a successful metric sample is observed.
+- **Next setup check:** Confirm that the Monitoring Viewer role is assigned to the actual `FIREBASE_SERVICE_ACCOUNT` principal in the same Firebase/Cloud project and that the Cloud Monitoring API is enabled. IAM changes may take time to propagate. Never log or disclose the JSON key.
+
 ## 2026-12-14: Small top-of-dashboard Firestore storage bar
 - **User request:** Show a minimal progress bar near the top of the operations dashboard indicating saved database storage so the user can notice growth early, without adding another busy statistics panel.
 - **Architecture:** The GitHub read-only sync optionally queries Cloud Monitoring `firestore.googleapis.com/storage/data_and_index_storage_bytes` for this project's default Firestore database using the existing Firebase Admin SDK service account with `monitoring.read` OAuth. A bounded value and timestamp are stored privately in the synced board snapshot. Poll every six hours on success, retry hourly on failure; monitoring failures do not block five-list ClickUp sync. Never scan all documents for a fake storage estimate.
