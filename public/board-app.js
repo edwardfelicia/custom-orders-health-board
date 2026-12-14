@@ -245,6 +245,53 @@
       showFocusFeedback(reviewResetCaption()+'. The underlying warning remains red/amber.');
     }
   }
+  async function markReviewedProduct(box){
+    if(!box.checked)return;
+    const selected=activeFocusItem;
+    if(!selected?.isProductGroup||
+       String(box.dataset.reviewProduct||'')!==selected.productId||
+       String(box.dataset.reviewGroup||'')!==selected.actionId){
+      box.checked=false;
+      showFocusFeedback('The selected product changed. Reopen its review.',true);
+      return;
+    }
+    const refs=selected.alertItems.filter(x=>x?.order?.task_id&&
+      ['red','amber'].includes(x.health)&&
+      !reviews.isHidden(reviewed,'roadmap',x.order.task_id,syncId()));
+    if(!refs.length||refs.length>400||!syncId()){
+      box.checked=false;
+      showFocusFeedback('No eligible child alerts, or too many to review together. Adjust the filter.',true);
+      return;
+    }
+    if(!personalReady||!window.boardBridge?.saveReviewsBatch){
+      box.checked=false;
+      showFocusFeedback('Cloud is not connected. Product alerts were not marked Reviewed.',true);
+      return;
+    }
+    const next=refs.map(item=>{
+      const task=String(item.order.task_id);
+      return{kind:'roadmap',task,
+        entry:reviews.mark(reviewed,'roadmap',task,syncId())[reviews.key('roadmap',task)]};
+    });
+    box.disabled=true;
+    cloudStatus('☁ Saving selected product alerts…','pending');
+    try{
+      await window.boardBridge.saveReviewsBatch(next);
+      reviewed={...reviewed,...Object.fromEntries(next.map(x=>[
+        reviews.key(x.kind,x.task),x.entry
+      ]))};
+      reviews.save(reviewStorage,reviewed);
+      cloudStatus('☁ Saved to cloud','ok');
+      render();
+      showFocusFeedback(next.length+' individual task alerts marked Reviewed until '+
+        reviews.resetLabel()+'. No task status, health, or new sibling was changed.');
+    }catch(error){
+      box.checked=false;box.disabled=false;
+      cloudStatus('☁ Not saved to cloud','error');
+      showFocusFeedback('Product Reviewed could not be saved. All alerts remain actionable: '+
+        (error.code||error.message||'Check cloud access'),true);
+    }
+  }
   function undoReviews(kind) {
     reviewed=reviews.restore(reviewed,kind,syncId());
     reviews.save(reviewStorage,reviewed);
@@ -443,6 +490,33 @@
       setTimeout(function(){if(button.isConnected)button.textContent=label;},2500);
     }).catch(function(){
       setNotice('Clipboard access failed. Use HTTPS, allow clipboard permission and try again.','error');
+    });
+  }
+  function copyProductReviewPrompt(button){
+    const item=activeFocusItem,id=String(button.dataset.claudeProductId||'');
+    if(!item?.isProductGroup||item.productId!==id||
+       typeof window.claudePrompts?.roadmapProduct!=='function'){
+      setNotice('The selected product changed. Reopen it and copy again.','error');
+      return;
+    }
+    const groupPlan=actionStore.get(actionPlan,'roadmap',item.actionId);
+    let prompt;
+    try{
+      prompt=window.claudePrompts.roadmapProduct(
+        item.product,item.siblings,item.alertItems,{
+          coverageComplete:item.coverageComplete,nextReview:groupPlan.review||''
+        });
+    }catch(e){
+      setNotice('Unable to prepare this product review prompt.','error');return;
+    }
+    const label=button.textContent;
+    copyText(prompt).then(function(){
+      button.textContent='Copied!';
+      setNotice('Product review prompt copied for "'+item.product.name+
+        '". Paste into an appropriately authorized EJ ChatGPT or Claude session. Nothing was sent or edited.');
+      window.setTimeout(function(){if(button.isConnected)button.textContent=label;},2500);
+    }).catch(function(){
+      setNotice('Clipboard access failed. Allow clipboard permission and retry.','error');
     });
   }
   function followupSelection(person){
@@ -1905,10 +1979,16 @@
       byId(id).addEventListener('click',function(event){
         const button=event.target.closest('[data-claude-id]');
         if(button&&byId(id).contains(button))copyClaudePrompt(button);
+        const productButton=event.target.closest('[data-claude-product-id]');
+        if(productButton&&byId(id).contains(productButton))
+          copyProductReviewPrompt(productButton);
       });
       byId(id).addEventListener('change',function(event){
         const checkbox=event.target.closest('[data-review-id]');
         if(checkbox&&byId(id).contains(checkbox))markReviewed(checkbox);
+        const productReview=event.target.closest('[data-review-product]');
+        if(productReview&&byId(id).contains(productReview))
+          markReviewedProduct(productReview);
       });
     });
     byId('clear-stage').addEventListener('click',function(){state.stage='';renderToday();});
