@@ -70,5 +70,5 @@ test('Compact layout works on small screens and supports dark mode and PWA updat
  assert.match(css,/html\[data-theme="dark"\] \.pomo-spotify-wrap/);
  assert.match(css,/@media\(max-width:365px\)/);
  assert.match(css,/\.pomo-install\[hidden\]\{display:none\}/);
- assert.match(sw,/nf-focus-shell-20261214-pomodoro-preload-resume/);
+ assert.match(sw,/const VERSION='nf-focus-shell-[0-9a-zA-Z-]+'/);
 });
