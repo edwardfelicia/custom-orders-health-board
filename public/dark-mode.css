@@ -227,3 +227,9 @@ html[data-theme="dark"] .trends-table tr.is-selected{
 html[data-theme="dark"] .trends-table tr.is-selected td{
   color:#edf4ff;
 }
+
+/* Focus follow-up confirmation surfaces in dark mode. */
+html[data-theme="dark"] .focus-followup-confirmation{background:#223a53;border-color:#466680}
+html[data-theme="dark"] .focus-followup-preview{color:#d7e9ff}
+html[data-theme="dark"] .focus-followup-confirm{background:#347cba;border-color:#7ba7d7;color:#fff}
+html[data-theme="dark"] .focus-followup-confirm:not(:disabled):hover{background:#286da6}

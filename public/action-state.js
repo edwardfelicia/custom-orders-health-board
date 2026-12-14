@@ -41,5 +41,35 @@
  }
  function withPerson(plan,id){return{...plan,personId:/^\d{1,30}$/.test(String(id||''))?String(id):''};}
  function get(plan,kind,id){return(plan&&plan.entries&&plan.entries[key(kind,id)])||{review:'',owner:''};}
- return{PREFIX,KINDS,validDay,key,load,save,change,withPerson,get,initial};
+ // Operational review dates use the Manila workday, which rolls at 06:00,
+ // not midnight. This aligns follow-ups with Reviewed's daily reset.
+ function manilaWorkdayDate(ms=Date.now()){
+   if(!Number.isFinite(ms))throw Error('Invalid current timestamp');
+   const m=new Date(ms+8*3600000);
+   if(m.getUTCHours()<6)m.setUTCDate(m.getUTCDate()-1);
+   return m.toISOString().slice(0,10);
+ }
+ function dayAfter(day,days){
+   if(!validDay(day)||!Number.isInteger(days))return'';
+   const d=new Date(day+'T00:00:00Z');
+   d.setUTCDate(d.getUTCDate()+days);
+   return d.toISOString().slice(0,10);
+ }
+ function monthAfter(day){
+   if(!validDay(day))return'';
+   const [y,m,d]=day.split('-').map(Number);
+   const last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+   return new Date(Date.UTC(y,m,Math.min(d,last))).toISOString().slice(0,10);
+ }
+ // "Tomorrow" at 01:00 PHT means the next workday at 06:00 PHT.
+ // One month advances a calendar month (clamping end-of-month dates).
+ function reviewChoiceDate(choice,ms=Date.now()){
+   const base=manilaWorkdayDate(ms);
+   if(choice==='month1')return monthAfter(base);
+   const offsets={tomorrow:1,days2:2,days3:3,week1:7,week2:14};
+   return Object.prototype.hasOwnProperty.call(offsets,choice)?
+     dayAfter(base,offsets[choice]):'';
+ }
+ return{PREFIX,KINDS,validDay,key,load,save,change,withPerson,get,initial,
+   manilaWorkdayDate,reviewChoiceDate,dayAfter,monthAfter};
 }));

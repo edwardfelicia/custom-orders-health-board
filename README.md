@@ -133,6 +133,12 @@ Workstream handling priority (highest first):
 
 The top navigation, Overview priority signals, one-at-a-time Focus queue, and the cross-workstream action queues follow this order. **Within each workstream**, red is shown before amber and earlier ClickUp due/review dates are displayed first. This means a Guild amber warning can appear before a Custom Orders red warning in the combined queue; use the **Red only** filter to inspect red items across all workstreams. Health scoring itself remains unchanged.
 
+## One-click check-back presets with explicit Confirm (Focus > Waiting / follow up)
+
+**Who needs to act?** and **When should I check back?** now form a draft in the one-task Focus workflow. The date menu offers **Tomorrow (next workday)**, **In 2 days**, **In 3 days**, **In 1 week**, **In 2 weeks**, **In 1 month** and **Custom date**. A calendar-month option clamps safely at month-end (for example, January 31 to February 28 in a non-leap year). Presets calculate from the **6 AM Asia/Manila workday** so a shift continuing past midnight still treats the next 6 AM as the next workday, consistent with Reviewed.
+
+Selecting a preset, date or owner **does not save anything or remove the task**. The user sees an exact date preview. Only an enabled **Confirm follow-up & schedule** button saves the two selected values together to the signed-in user's private Firestore action document. After the cloud write succeeds, the task leaves the default **Needs my review** queue and is classified under **Scheduled reviews** until that future workday; the underlying ClickUp red/amber warning and all health counts remain. If cloud storage is offline or rejects the write, the task stays actionable and a visible error explains why. No email is sent and ClickUp remains read-only. The action queues elsewhere retain their existing controls.
+
 ## Daily workflow: one alert at a time
 
 1. Open Overview. The red/amber numbers show **actual health flags** across four synchronized sources, not your personal to-do count.

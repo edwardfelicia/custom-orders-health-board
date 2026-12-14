@@ -655,3 +655,20 @@ button.overview-color-pill:hover{filter:brightness(.975);text-decoration:underli
 .vicky-digest .button{white-space:normal}
 @media(max-width:600px){.vicky-digest{padding:15px}.vicky-digest .button{width:100%}}
 html[data-theme="dark"] .vicky-digest{background:var(--white);border-color:var(--line);color:var(--ink)}
+
+/* Deliberate Focus follow-up scheduling: presets are draft-only until Confirm. */
+.focus-followup-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.focus-followup-fields>[data-focus-followup-custom]{grid-column:1/-1}
+.focus-followup-fields>[data-focus-followup-custom][hidden]{display:none!important}
+.focus-followup-fields select,.focus-followup-fields input{min-height:44px;font-size:13px}
+.focus-followup-confirmation{display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+  margin:13px 0;padding:13px 14px;border:1px solid #cadeed;background:#eaf3ff;border-radius:10px}
+.focus-followup-preview{font-size:12px;line-height:1.6;font-weight:650;color:#264f74;margin:0!important}
+.focus-followup-confirm{min-height:44px;padding:10px 17px;border-radius:8px;border:1px solid #245c94;
+  background:#25669d;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.focus-followup-confirm:disabled{cursor:not-allowed;opacity:.5}
+.focus-followup-confirm:not(:disabled):hover{background:#154f80}
+.focus-followup-confirm:focus-visible{outline:3px solid #80b0ed;outline-offset:3px}
+@media(max-width:740px){.focus-followup-fields{grid-template-columns:1fr}
+  .focus-followup-fields>[data-focus-followup-custom]{grid-column:1}
+  .focus-followup-confirm{width:100%}}

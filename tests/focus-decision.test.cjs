@@ -51,15 +51,22 @@ test('Fix guide requires a real ClickUp correction, never marks an alert done',(
  assert.doesNotMatch(s,/data-action-edit="review"/);
  assert.doesNotMatch(s,/data-action-edit="owner"/);
 });
-test('Waiting guide only then reveals owner and next review inputs',()=>{
+test('Waiting offers date presets and requires confirmation before scheduling',()=>{
  const f=build();f.state.focusChoice='waiting';
  const s=f.api.focusTaskCard(f.task);
  assert.match(s,/Who needs to act\?/);
  assert.match(s,/When should I check back\?/);
- assert.match(s,/data-action-edit="review"/);
- assert.match(s,/data-action-edit="owner"/);
- assert.match(s,/browser/);
+ assert.match(s,/data-focus-followup-owner/);
+ assert.match(s,/data-focus-followup-choice/);
+ assert.match(s,/data-focus-followup-date/);
+ for(const preset of ['tomorrow','days2','days3','week1','week2','month1','custom'])
+   assert(s.includes('value="'+preset+'"'),preset);
+ assert.match(s,/data-focus-followup-confirm/);
+ assert.match(s,/disabled>Confirm follow-up/);
+ assert.match(s,/Nothing will be saved or removed until you confirm/);
+ assert.match(s,/not auto-saved to your browser or cloud/);
  assert.match(s,/does not send an email/);
+ assert.match(fn('boot'),/if\(edit&&!byId\('focus-card'\)\.contains\(edit\)\)/);
 });
 test('Need help guide asks for evidence without inventing resolution',()=>{
  const f=build();f.state.focusChoice='verify';

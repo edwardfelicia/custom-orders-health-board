@@ -2,6 +2,12 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Deliberate follow-up scheduling with date shortcuts and Confirm
+- **User request:** In the one-task Focus Waiting / follow up panel, speed up check-back dates with Tomorrow, 2/3 days, 1/2 weeks, one month and Custom. The user wants to avoid accidental task removal from the attention queue merely by clicking a preset.
+- **Implementation:** The date and owner fields become draft-only within Focus. The selected calendar day is previewed, and an enabled **Confirm follow-up & schedule** button is the only commit path. It saves both fields to the existing private Firebase action record, then moves a future review out of Needs my review into Scheduled reviews. Cloud errors do not remove the task. Other existing action list editing remains unchanged. Follow-up workday dates reset at 06:00 Asia/Manila, not midnight; a month means a calendar month with end-of-month clamping.
+- **Safety:** No new ClickUp write, messaging, token or repository service, no change in red/amber counts. Current source can be reviewed and cloud write confirmed before removing it from actionable work.
+- **Verification:** New unit and functional regression coverage added for calendar/month boundaries, deliberate confirmation, offline/failed saves and no implicit draft writes. Check GitHub CI and Pages deploy status after commit; the signed-in app has not yet been independently tested.
+
 ## 2026-12-14: 06:00 Manila Reviewed reset and durable weekly health archive
 - **Decision:** The user sometimes works past midnight. A Reviewed task must stay out of actionable lists across successive 30-minute syncs and re-enter only at the next **06:00 Asia/Manila workday boundary** when still unresolved. Real red/amber health counts remain intact, and no ClickUp writes are made.
 - **Implementation:** Store per-user `hiddenUntil` with existing private Firestore review flags and legacy compatibility. Workstream action lists, Overview priorities, Focus including All red/amber, and Vicky copy exclude currently reviewed tasks; the Reviewed group remains accessible and Undo still works. The PWA refreshes at 6 AM and when reactivated after sleep.

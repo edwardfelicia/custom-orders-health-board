@@ -143,10 +143,8 @@
     return saved;
   }
   function manilaISO(){
-    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',
-      year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-    const part=type=>parts.find(p=>p.type===type).value;
-    return part('year')+'-'+part('month')+'-'+part('day');
+    // Future follow-ups and Reviewed both switch workdays at 06:00 PHT.
+    return actionStore.manilaWorkdayDate();
   }
   const reviews = window.NFReviewState;
   let reviewStorage = null;
@@ -860,20 +858,38 @@
       '<p class="focus-decision-caution"><strong>Not a Done button:</strong> selecting this option never marks the task fixed or complete.</p>'+
       '</div>'+info;
     if(choice==='waiting')return '<div class="focus-decision-body">'+
-      '<h4>Confirm the owner, then plan your next check</h4>'+
-      '<p><strong>1.</strong> Verify that the request or follow-up was actually sent. Update the real Waiting On / assignee information in ClickUp if needed.</p>'+
-      '<p><strong>2.</strong> Record who should act next and when you want to check again:</p>'+
-      '<div class="focus-fields">'+
-        '<label>Who needs to act?<select data-action-edit="owner" data-action-kind="'+esc(item.key)+
-          '" data-action-id="'+esc(o.task_id)+'" aria-label="Next action owner for '+esc(o.name)+'">'+
-          focusOwnerOptions(local.owner||'')+'</select></label>'+
-        '<label>When should I check back?<input type="date" data-action-edit="review"'+
-          ' data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+'"'+
-          ' aria-label="Next review date for '+esc(o.name)+'" value="'+esc(local.review||'')+'"></label>'+
-      '</div>'+
-      '<p class="focus-decision-save"><strong>Auto-saved in this browser</strong> when you change a field (if signed in and storage is available). A future date moves this task to Scheduled Reviews until due, but the red/amber alert remains.</p>'+
-      '<p class="focus-decision-caution">A review date does not send an email, change ClickUp, or prove that the person has replied.</p>'+
-      '</div>'+info;
+       '<h4>Confirm the owner, then plan your next check</h4>'+
+       '<p><strong>1.</strong> Verify that the request or follow-up was actually sent. Update the real Waiting On / assignee information in ClickUp if needed.</p>'+
+       '<p><strong>2.</strong> Choose who should act next and when you want to check again:</p>'+
+       '<div class="focus-fields focus-followup-fields">'+
+         '<label>Who needs to act?<select data-action-edit="owner" data-focus-followup-owner '+
+           'data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+
+           '" aria-label="Next action owner for '+esc(o.name)+'">'+
+           focusOwnerOptions(local.owner||'')+'</select></label>'+
+         '<label>When should I check back?<select data-focus-followup-choice '+
+           'aria-label="Choose when to check back for '+esc(o.name)+'">'+
+           '<option value=""'+(local.review?'':' selected')+'>Choose a follow-up time…</option>'+
+           '<option value="tomorrow">Tomorrow (next workday)</option>'+
+           '<option value="days2">In 2 days</option><option value="days3">In 3 days</option>'+
+           '<option value="week1">In 1 week</option><option value="week2">In 2 weeks</option>'+
+           '<option value="month1">In 1 month</option>'+
+           '<option value="custom"'+(local.review?' selected':'')+'>Custom date…</option>'+
+           '</select></label>'+
+         '<label data-focus-followup-custom'+(local.review?'':' hidden')+'>'+
+           'Custom check-back date<input type="date" data-action-edit="review" '+
+           'data-focus-followup-date data-action-kind="'+esc(item.key)+
+           '" data-action-id="'+esc(o.task_id)+'" aria-label="Custom check-back date for '+
+           esc(o.name)+'" value="'+esc(local.review||'')+'"></label>'+
+       '</div>'+
+       '<div class="focus-followup-confirmation">'+
+         '<p class="focus-followup-preview" data-focus-followup-preview role="status" aria-live="polite">'+
+           'Choose a date above. Nothing will be saved or removed until you confirm.</p>'+
+         '<button type="button" class="focus-followup-confirm" data-focus-followup-confirm '+
+           'data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+
+           '" disabled>Confirm follow-up &amp; schedule</button>'+
+       '</div>'+
+       '<p class="focus-decision-caution"><strong>Only Confirm saves.</strong> The date and owner are not auto-saved to your browser or cloud. Confirming moves a future follow-up out of Needs my review into Scheduled reviews. Health remains red/amber. This does not send an email, edit ClickUp or prove someone has replied.</p>'+
+       '</div>'+info;
     if(choice==='verify')return '<div class="focus-decision-body">'+
       '<h4>Gather evidence before taking action</h4>'+
       '<p><strong>1.</strong> Open the actual ClickUp task and review its fields, comments, owners and relevant communications.</p>'+
@@ -882,6 +898,91 @@
       '<p class="focus-decision-caution">Keep the task visible while evidence is missing. Do not change fields just to make a warning green.</p>'+
       '</div>'+info;
     return '<div class="focus-decision-empty">Open the task, check what is actually happening, then choose the situation below. No task is changed simply by choosing an option.</div>';
+  }
+  // Changing a preset or owner is draft-only: no stored plan or cloud write.
+  function followupInput(){
+    const panel=byId('focus-card');
+    if(!panel)return null;
+    const choice=panel.querySelector('[data-focus-followup-choice]'),
+      owner=panel.querySelector('[data-focus-followup-owner]'),
+      custom=panel.querySelector('[data-focus-followup-date]'),
+      customLabel=panel.querySelector('[data-focus-followup-custom]');
+    if(!choice||!owner||!custom||!customLabel)return null;
+    return {panel,choice,owner,custom,customLabel};
+  }
+  function updateFollowupPreview(){
+    const input=followupInput();if(!input)return;
+    const {panel,choice,custom,customLabel}=input,
+      preview=panel.querySelector('[data-focus-followup-preview]'),
+      button=panel.querySelector('[data-focus-followup-confirm]');
+    if(!preview||!button)return;
+    const isCustom=choice.value==='custom';
+    customLabel.hidden=!isCustom;
+    if(isCustom)custom.min=actionStore.reviewChoiceDate('tomorrow');
+    const today=actionStore.manilaWorkdayDate();
+    const day=isCustom?custom.value:actionStore.reviewChoiceDate(choice.value);
+    const valid=Boolean(day&&actionStore.validDay(day)&&day>today);
+    button.disabled=!valid;
+    button.dataset.confirmDate=valid?day:'';
+    if(!choice.value)preview.textContent='Choose a follow-up time. No change is saved until you confirm.';
+    else if(!valid)preview.textContent='Choose a valid future workday date before confirming. Nothing has been saved.';
+    else{
+      const readable=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{
+        weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'
+      });
+      preview.textContent='Next check: '+readable+' (6:00 AM Manila workday). '+
+        'Confirm to save the owner and date, then move this task into Scheduled reviews.';
+    }
+  }
+  async function confirmFocusFollowup(button){
+    if(!state.board||state.focusChoice!=='waiting'||button.disabled)return;
+    const input=followupInput();if(!input||!input.panel.contains(button))return;
+    const kind=button.dataset.actionKind,id=button.dataset.actionId;
+    if(actionStore.key(kind,id)!==state.focusKey){
+      showFocusFeedback('The selected task changed. Reopen Waiting / follow up and choose again.',true);
+      return;
+    }
+    // If 06:00 passed with the form open, force a fresh explicit confirmation
+    // rather than silently saving a different date than the user previewed.
+    const previewDate=button.dataset.confirmDate;
+    const date=input.choice.value==='custom'?input.custom.value:
+      actionStore.reviewChoiceDate(input.choice.value);
+    if(previewDate!==date){
+      updateFollowupPreview();
+      showFocusFeedback('The workday changed. Review the updated date and confirm again.',true);
+      return;
+    }
+    if(!date||!actionStore.validDay(date)||date<=actionStore.manilaWorkdayDate()){
+      updateFollowupPreview();
+      showFocusFeedback('Choose a valid future check-back date before confirming.',true);
+      return;
+    }
+    const owner=input.owner.value;
+    if(!['','me','other','verify'].includes(owner))return;
+    if(!personalReady||!window.boardBridge?.saveAction){
+      showFocusFeedback('Cloud is not connected. Nothing has been scheduled or removed. Sign in and retry.',true);
+      return;
+    }
+    const original=button.textContent;
+    button.disabled=true;button.textContent='Saving…';
+    try{
+      // Both fields are committed after one explicit confirmation.
+      await window.boardBridge.saveAction(kind,id,{owner,review:date});
+      actionPlan=actionStore.change(actionPlan,kind,id,{owner,review:date});
+      persistActionPlan();
+      cloudStatus('☁ Saved to cloud','ok');
+      render();
+      const readable=new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{
+        month:'short',day:'numeric',year:'numeric',timeZone:'UTC'
+      });
+      showFocusFeedback('✓ Confirmed: follow-up saved for '+readable+
+        '. Moved out of Needs my review into Scheduled reviews. Health remains red/amber.');
+    }catch(error){
+      button.disabled=false;button.textContent=original;
+      cloudStatus('☁ Not saved to cloud','error');
+      showFocusFeedback('The follow-up was not saved. The task is still in your queue: '+
+        (error.code||error.message||'Check your connection'),true);
+    }
   }
   function showFocusFeedback(message,isError) {
     const el=byId('focus-feedback');
@@ -1451,6 +1552,11 @@
       });
     });
     byId('overview-workspace').addEventListener('click',function(event){
+      const confirm=event.target.closest('[data-focus-followup-confirm]');
+      if(confirm&&byId('focus-card').contains(confirm)){
+        confirmFocusFollowup(confirm);
+        return;
+      }
       const button=event.target.closest('[data-focus-choice]');
       if(button&&byId('focus-card').contains(button)&&['fix','waiting','verify'].includes(button.dataset.focusChoice)){
         state.focusChoice=button.dataset.focusChoice;
@@ -1458,6 +1564,15 @@
         drawFocus();
       }
     });
+    // Presets and owners in Focus are drafts, not auto-saved changes.
+    for(const eventType of ['change','input']){
+      byId('overview-workspace').addEventListener(eventType,function(event){
+        if(!byId('focus-card').contains(event.target))return;
+        if(event.target.closest('[data-focus-followup-choice],'+
+           '[data-focus-followup-owner],[data-focus-followup-date]'))
+          updateFollowupPreview();
+      });
+    }
     byId('focus-prev').addEventListener('click',()=>moveFocus(-1));
     byId('focus-next').addEventListener('click',()=>moveFocus(1));
     byId('action-person').addEventListener('change',function(){
@@ -1481,7 +1596,8 @@
     });
     byId('overview-workspace').addEventListener('change',function(event){
       const edit=event.target.closest('[data-action-edit]');
-      if(edit)editActionPlan(edit);
+      // Focus follow-up inputs are drafts until Confirm, unlike action-list edits.
+      if(edit&&!byId('focus-card').contains(edit))editActionPlan(edit);
     });
     // Portfolio controls reuse the same per-task read-only copy/review actions.
     ['overview-search','overview-workspace-filter','overview-health-filter'].forEach(function(id){
