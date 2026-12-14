@@ -28,9 +28,10 @@
       label:!valid?'Not connected':formatted+' / 1 GiB',
       details:!valid?'No verified Cloud Monitoring storage sample is available. Open Firebase usage for official operation metrics.':
         'Cloud Monitoring storage, including data and indexes; '+
-        'sampled '+new Date(stamp).toLocaleString('en-US',{timeZone:'Asia/Manila',
-          month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+
-        ' PHT. '+(status==='stale'?'Last-known value; monitoring needs attention.':
+        'sampled '+new Date(stamp).toLocaleString('en-US',{timeZone:'America/New_York',
+          month:'short',day:'numeric',hour:'numeric',minute:'2-digit',
+          timeZoneName:'short'})+
+        '. '+(status==='stale'?'Last-known value; monitoring needs attention.':
         '1 GiB is the free storage allowance, not a hard cap.'),
       hasValue:valid};
   }
