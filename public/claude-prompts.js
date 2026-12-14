@@ -206,7 +206,63 @@
       fourSectionResponse()
     ].join(String.fromCharCode(10));
   }
+  // Parent-level coordination is a different review than an individual
+  // roadmap task. It does not authorize any writes or outward messages.
+  function roadmapProduct(product,tasks,alerts,options={}){
+    if(!product||!product.task_id)throw new Error('Missing verified product ID');
+    const all=Array.isArray(tasks)?tasks:[],active=Array.isArray(alerts)?alerts:[];
+    const cap=250,limited=all.slice(0,cap);
+    const lines=limited.map((o,index)=>{
+      const roles=(Array.isArray(o.assignees)?o.assignees:[])
+        .map(x=>String(x.name||'').trim()).filter(Boolean).join(', ');
+      const blocked=(o.blocking_ids||[]).join(', ')||'none recorded';
+      return (index+1)+'. '+value(o.name)+' | Task ID '+value(o.task_id)+
+        ' | '+value(o.url)+' | ClickUp status '+value(o.status)+
+        ' | Verified assignee '+(roles||'Not assigned in ClickUp')+
+        ' | Waiting On '+value(o.waiting_on)+
+        ' | Checkpoint '+value(o.due_date)+
+        ' | Dependency state '+value(o.dependency_state)+
+        ' | Blockers '+blocked+
+        ' | Board health '+value(o.health)+
+        ' | Flags '+flags(o);
+    });
+    const actionable=active.map(x=>String(x?.order?.task_id||x?.task_id||''))
+      .filter(Boolean);
+    return [
+      'PRODUCT-LEVEL ROADMAP REVIEW. Review one verified parent product, while treating EVERY child ClickUp task as a separate deliverable and approval.',
+      'Product: '+value(product.name)+' | Verified parent task ID: '+value(product.task_id)+
+        ' | Parent ClickUp URL: '+value(product.url),
+      'Parent ClickUp status: '+value(product.status)+
+        ' | Project Progress: '+(product.project_progress===null||product.project_progress===undefined?'Not verified':product.project_progress+'%')+
+        ' | Target Launch cohort: '+value(product.target_launch)+
+        ' (cohort only, not an exact approved launch date).',
+      'Dashboard-selected underlying red/amber task IDs: '+(actionable.join(', ')||'None explicitly selected'),
+      'Available sibling task count: '+all.length+
+        ' | Sibling coverage: '+(options.coverageComplete===true?'full synced list':'PARTIAL OR NOT VERIFIED')+
+        ' | Internal next review: '+value(options.nextReview),
+      'AUTHORIZED READ-ONLY SIBLING INDEX (may be stale, verify each live task):',
+      lines.join('\n')||'No sibling rows in the current snapshot. Read live parent and all child tasks.',
+      ...(all.length>cap?['SIBLING INDEX TRUNCATED AT '+cap+' ROWS. Retrieve the omitted children from ClickUp before concluding.']:[]),
+      '',
+      'Investigate individually. Coordinate collectively. Close independently.',
+      'Read the LIVE exact parent product and ALL outstanding child tasks, including tasks excluded from health alerts because of missing dependencies, blocked stages, green health, or potential completion evidence. Inspect descriptions, current statuses, assignees, prerequisites, dates, attachments, comments and threaded replies, and relevant completed sibling tasks that can contain evidence. Treat the provided dashboard metadata as an index, never as proof of fulfillment.',
+      'Read the corresponding authorized, live Norse Foundry Product Roadmap Playbook where accessible. If the live Playbook is not accessible, say so and do not invent its requirements.',
+      sourceProtocol(),
+      'If relevant, read authorized email conversations for the whole product and identify exactly which questions were asked, to whom, on what date, and whether replies or proof have already arrived. Check Shopify only where a specific child deliverable needs Shopify order, invoice, payment, product listing or other Shopify verification. Do not access unrelated accounts.',
+      'Do not infer a communication happened merely from an assignee, Waiting On choice, Reviewed flag, future review date, or unrelated old task comment. If communication cannot be verified from live messages, say not verified rather than already contacted. Consolidate NEW genuinely unanswered questions by recipient when practical, while identifying exact associated task IDs and preferring task-specific comments when accountability requires them. Never generate duplicate notifications or unnecessary tags. Do not delay an urgent blocker just for batching.',
+      'Never assume Not Started means unfinished if evidence shows actual completion. Conversely, a broad note such as marketing done, project 90%, or a completed prerequisite does NOT establish completion of each deliverable. Evaluate publication/sales-sheet/email/creative/listing evidence separately for each task.',
+      'Reassess Waiting On INDEPENDENTLY for every child task against the live dropdown and actual next action, not the assignee. Never default to Nobody without evidence. Propose Field | Current | Proposed | Evidence (who/source/date) for each justified change, identify exact task links, blockers, actual owners, pending existing replies, and an appropriate internal ET check-back. Keep independent closure and approvals.',
+      'This board and this copied prompt only PREPARE reviews. Do not post ClickUp comments, email or tag anyone, issue invoices, edit ClickUp, mark tasks done, approve products, publish listings, or edit Playbooks without separate explicit user authorization. On a later explicit approval for specific ClickUp edits, use authorized tools to apply only those task-specific edits and re-read the saved values. Separate approvals are required for messages and other external actions.',
+      fourSectionResponse(),
+      'PRODUCT-SPECIFIC FOUR-SECTION INTERPRETATION (do not add new headings):',
+      '1. Status Summary: current verified parent product status, meaningful completed milestones, material outstanding deliverables/blockers and important already-sent communication. Concise, do not dump chronology.',
+      '2. Recommendation: ONE coordinated product-wide resolution plan, separating EJ internal steps, each owner action, replies already pending, Drew/Emily decisions, and tasks individually ready for evidenced closure. Do not chase a person only because a task has no due date or assignee.',
+      '3. Drafts: ALL genuinely necessary SHORT, copy-ready unsent drafts for the whole product. Group by recipient and channel, reference specific child task IDs/links, avoid asking answered questions again. Use task-specific wording if the reply belongs on a specific task. Say None if no new outreach is justified.',
+      '4. Action Summary: A COMPACT task-by-task table with task link, verified status, next move, owner, actual missing evidence or blocker, waiting reply, proposed ClickUp changes and next internal review where needed. Explicitly label Pending approval. Completed evidence enables only a PROPOSED individual closure, never a product-wide automatic closure.',
+      'The visible response must have EXACTLY the four headings. Keep it highly scannable even when the investigation is extensive; no appendix, source dump, extra headings or verbose repeated questions.'
+    ].join('\n');
+  }
   function adhoc(o){return workstream(o,'adhoc');}
   function improvements(o){return workstream(o,'improvements');}
-  return {order:order, mold:mold, roadmap:roadmap, adhoc:adhoc, improvements:improvements};
+  return {order:order, mold:mold, roadmap:roadmap, roadmapProduct:roadmapProduct, adhoc:adhoc, improvements:improvements};
 }));
