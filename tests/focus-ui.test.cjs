@@ -31,7 +31,7 @@ function board(){
 function fixture(){
   const nodes={};
   for(const id of ['focus-queue-filter','focus-health-filter','focus-workspace-filter',
-   'focus-card','focus-prev','focus-next','focus-position','focus-queue-status'])
+   'focus-card','focus-first','focus-prev','focus-next','focus-position','focus-queue-status'])
     nodes[id]={value:'all',textContent:'',innerHTML:'',disabled:false,focus(){this.focused=true;}};
   nodes['focus-queue-filter'].value='ready';
   const state={board:board(),focusKey:'',focusIndex:0},reviewed=new Set();
@@ -57,6 +57,26 @@ test('Focus shows Guild work first, then Custom Orders, with Next only navigatin
  assert.equal(f.nodes['focus-position'].textContent,'2 of 4');
  assert.notEqual(f.nodes['focus-card'].innerHTML,first);
  assert.equal(portfolio.build(f.state.board).totals.red,3);
+});
+test('First jumps from any page directly to item 1 and disables on first item',()=>{
+ const f=fixture();
+ f.methods.drawFocus();
+ assert.equal(f.nodes['focus-first'].disabled,true);
+ assert.equal(f.nodes['focus-prev'].disabled,true);
+ const first=f.nodes['focus-card'].innerHTML;
+ f.methods.moveFocus(2);
+ assert.equal(f.nodes['focus-position'].textContent,'3 of 4');
+ assert.equal(f.nodes['focus-first'].disabled,false);
+ assert.equal(f.nodes['focus-prev'].disabled,false);
+ assert.notEqual(f.nodes['focus-card'].innerHTML,first);
+ f.methods.moveFocus(-f.state.focusIndex);
+ assert.equal(f.nodes['focus-card'].innerHTML,first);
+ assert.equal(f.nodes['focus-position'].textContent,'1 of 4');
+ assert.equal(f.nodes['focus-first'].disabled,true);
+ assert.equal(f.nodes['focus-prev'].disabled,true);
+ assert.equal(portfolio.build(f.state.board).totals.red,3);
+ assert.match(html,/id="focus-first"[^>]*aria-label="Go to first alert"[^>]*disabled/);
+ assert.match(fn('boot'),/byId\('focus-first'\)\.addEventListener\('click',\(\)=>moveFocus\(-state\.focusIndex\)\)/);
 });
 test('Scheduling future date removes only immediate focus, not health score',()=>{
  const f=fixture();
