@@ -866,3 +866,18 @@ html[data-theme="dark"] .sync-json-growth[data-level="critical"] .sync-json-tren
   .followup-copy{width:100%;min-height:43px}
 }
 @media(prefers-reduced-motion:reduce){.followup-fab{transition:none}}
+
+/* Familiar layout, quieter copy: keep all controls and important states. */
+.tab-caption,.section-heading .eyebrow{display:none}
+#overview-workspace .overview-stat>span:last-child{display:none}
+.stats .stat-card.stat-action .stat-note{display:none}
+.stats .stat-card{min-height:110px}
+.focus-choice{min-height:54px;padding:10px 11px}
+.focus-choice.selected{padding:9px 10px}
+.focus-decision-panel:empty{display:none}
+.action-group .section-heading>span{display:none}
+@media(max-width:650px){
+  .stats .stat-card{min-height:101px}
+  .focus-choice{min-height:48px}
+  .focus-choice.selected{padding:9px 10px}
+}
