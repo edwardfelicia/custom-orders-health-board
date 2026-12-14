@@ -13,6 +13,23 @@
         '[' + value(f.id) + '] ' + value(f.reason);
     }).join('; ');
   }
+  function waitingOnReview(o) {
+    return [
+      'MANDATORY WAITING ON CHECK (all five ClickUp sources): Current Waiting On = '+
+        value(o.waiting_on)+'. At each task review, creation, status change, '+
+        'handoff or meaningful reply, reassess whose action or response is needed next. '+
+        'Waiting On is NOT the same as ClickUp assignee or internal review date.',
+      'Verify the live Waiting On dropdown and authorized task evidence. '+
+        'For any proposed change report Field | Current | Proposed | Evidence '+
+        '(who, where, date). Use Nobody only when verified nobody else needs '+
+        'to act. If ownership cannot be verified, leave the existing field '+
+        'unchanged and flag Needs Waiting On verification. Never guess from '+
+        'the task assignee, status, title, or dashboard flag.',
+      'Hold messages and ClickUp edits for explicit approval. After approval, '+
+        'update only verified fields and re-read ClickUp to confirm. '+
+        'Never change health or ownership merely to clear an alert.'
+    ].join('\\n');
+  }
   function order(o) {
     if (!o || !o.task_id) throw new Error('Missing order ID');
     const status=String(o.status||'').toLowerCase();
@@ -41,6 +58,7 @@
         'Read the live Playbook when authorized and state which sources could not be checked.',
       '2. Resolve every warning. Classify each flag as a genuine issue, stale or incorrect ClickUp data, or a possible dashboard-rule mismatch. ' +
         'Cite the source (who, where, date). Do not silently clear a flag to manufacture green.',
+      waitingOnReview(o),
       '3. Check whether Status, Waiting On, Payment Status and due date are accurate. ' +
         'Also check Production ETA, Delivered On, Issue Type, and the consolidated task description where applicable. ' +
         'Use Field | Current | Proposed | Evidence / reason. Clearly label inferences. ' +
@@ -78,16 +96,18 @@
       'ClickUp task: ' + value(o.url),
       'Now: status ' + value(o.status) + ', target date ' + value(o.due_date) +
         ', priority ' + value(o.priority) +
-        ', days since last update ' + value(o.days_since_update),
+        ', days since last update ' + value(o.days_since_update)+
+        ', Waiting On ' + value(o.waiting_on),
       'Board flags: ' + flags(o),
       '',
       'Use an authorized ChatGPT or Claude project or conversation with access to The Guild manufacturing Playbook, if applicable. ' +
         'If that source is unavailable, disclose the limitation and do not invent Playbook rules. ' +
-        'This is NOT a New Custom Orders task: do not assume its payment or Waiting On fields exist. ' +
+        'This is NOT a New Custom Orders task: Waiting On exists here, but Custom Orders payment and stage rules do not apply. ' +
         'The dashboard has only task metadata, not production evidence.',
       '',
       '1. Read this exact ClickUp task, its comments and threaded replies, file references and ' +
         'any authorized supplier updates you can actually access. State missing evidence explicitly.',
+      waitingOnReview(o),
       '2. Identify the verified mold/sample stage, pending approvals or files, owner and the next milestone. ' +
         'For every recommended update, show current value, proposed value and evidence source (who, where, date). ' +
         'Label unsupported conclusions as inferences.',
@@ -107,6 +127,7 @@
       'ClickUp task: '+value(o.url),
       'Current status: '+value(o.status)+
         '; assignee: '+value(o.owner)+
+        '; Waiting On: '+value(o.waiting_on)+
         '; priority: '+value(o.priority)+
         '; ClickUp due/review date: '+value(o.due_date)+
         '; days since last ClickUp update: '+value(o.days_since_update),
@@ -116,6 +137,7 @@
       'The board reads ClickUp task metadata only. A due-date alert reflects a ClickUp checkpoint, not proof of missed delivery or savings.',
       '1. Read the exact ClickUp task description, comments and threaded replies before drawing conclusions. If source access is missing, state it.',
       '2. Classify each warning: genuine overdue next action, stale/missing ClickUp data, or dashboard-rule mismatch. State evidence (who, where, date).',
+      waitingOnReview(o),
       '3. '+aim,
       '4. Present Field | Current | Proposed | Evidence / reason for any necessary ClickUp corrections. Do not create fake future deadlines just to make an alert green.',
       '5. Draft any necessary internal follow-up for approval, with specific owner and requested decision. Do not claim unverified factory or project facts.',
@@ -134,6 +156,7 @@
       'Target Launch: '+value(o.target_launch)+' (period, not approved exact date)',
       'ClickUp Project Progress: '+(o.project_progress===null?'Not set':value(o.project_progress)+'%'),
       'Task status: '+value(o.status)+'; assignee: '+value(o.owner)+
+        '; Waiting On: '+value(o.waiting_on)+
         '; due/review checkpoint: '+value(o.due_date),
       'Board flags: '+flags(o),
       'This read-only board filtered the task as having satisfied dependencies in the last successful sync.',
@@ -141,6 +164,7 @@
       'Work only in an explicitly authorized Product Roadmap project with the live Norse Foundry Product Roadmap Playbook.',
       'Read the parent product, exact task, relevant subtasks, real dependencies, descriptions, comments, attachments and applicable live Playbook sections.',
       'Confirm prerequisites and actual owner. Distinguish coordination, Drew commercial decisions, Emily launch/content approvals and Vicky factory facts.',
+      waitingOnReview(o),
       'Treat the Target Launch and progress as ClickUp metadata, not proof of production feasibility or an approved date.',
       'State the next legitimate action, responsible owner, prerequisites and expected output. Distinguish evidence from inferences.',
       'Draft any necessary internal questions, including Drew questions when required, but hold all posting and ClickUp changes until explicitly approved.',
