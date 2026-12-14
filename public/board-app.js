@@ -1097,10 +1097,18 @@
       action.ownerType==='other'?'ClickUp suggests someone else owns the next action; confirm that before choosing Waiting.':
       action.ownerType==='me'?'ClickUp suggests your action is next. If you cannot act yet, investigate or set a follow-up.':
       'ClickUp does not clearly establish the next action owner. Verify before assigning work.';
+    // A generic roadmap subtask such as "Email Blast" needs its parent
+    // product in the Focus card. The product name comes from the verified
+    // ClickUp Product Roadmap parent, not a guessed SKU or title.
+    const productContext=item.key==='roadmap'?
+      '<div class="focus-product-context" title="Parent product in ClickUp">'+
+        '<span class="focus-product-label">PRODUCT</span>'+
+        '<strong>'+esc(o.product_name||'Product not identified')+'</strong></div>':'';
     return '<article class="focus-task">'+
       '<div class="focus-task-meta"><span class="overview-severity '+esc(o.health)+'">'+esc(o.health)+'</span>'+
         '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
         '<span class="focus-action-kind">'+esc(names[action.group]||'Check ownership')+'</span></div>'+
+      productContext+
       '<h3 class="focus-task-title">'+link(o)+'</h3>'+
       '<div class="focus-issue"><div class="focus-field-title">Why flagged</div>'+
         '<div class="focus-flag-list">'+(flags.length?flags.map(function(flag){
