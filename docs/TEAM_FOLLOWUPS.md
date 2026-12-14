@@ -18,6 +18,16 @@ The panel covers all five connected lists, not only Custom Orders and not only r
 
 All five were re-read live and contain exactly one `Waiting On` dropdown each, with the options Drew, Vicky, Emily, Arra, Tim, Customer and Nobody. **Emily** was added to the pre-existing Custom Orders field without replacing its options. The four new list-level fields were created with no default and are **not required**. Existing task values have deliberately **not** been backfilled from assignees or other guesses. Users must select the actual next action owner in each task's `Waiting On` dropdown before it appears as a follow-up.
 
+## Required review practice and missing-field candidates
+
+The owner approved a mandatory **Waiting On reassessment** at task creation, relevant reply, stage or status change, handoff and each substantive AI task review. It requires checking the exact dropdown and live evidence, proposing a sourced correction, waiting for explicit authorization before editing, and re-reading ClickUp afterward. A task can be reviewed while ownership is still uncertain. **Nobody** must be an informed choice, not an automatic default. See [WAITING_ON_REVIEW_STANDARD.md](WAITING_ON_REVIEW_STANDARD.md) for Playbook-ready wording. The actual external Playbook has not been edited, because it was not accessible within EJ.
+
+All five **Copy prompt** variants now include the same review step, identify the latest saved Waiting On value, distinguish it from assignee and health, and require `Current | Proposed | Evidence (who, where, date)`.
+
+The floating Follow up panel now has a **collapsed Waiting On to verify** section, displayed only when candidates exist. A candidate is an active task with a blank or unrecognized Waiting On choice and a ClickUp status suggesting a handoff or approval, such as `waiting`, `awaiting`, `blocked`, `pending approval`, `for approval` or `client approval`. It does not flag generic `to do`, `in progress`, `inquiry` or `paused` tasks, deliberate `Nobody`, verified other dropdown choices, or closed tasks. It is **not** a ClickUp health flag or accusation that the field is wrong. Reviewed candidates remain temporarily hidden until the same 6 AM Manila reset.
+
+No new external integrations, ClickUp API calls or Firestore documents are used. The data is drawn from the existing five sync feeds and published only inside the approved authenticated snapshot. Dashboard and prompts still never change ClickUp or send messages automatically.
+
 ## Data collection and guarantees
 
 The existing five read-only ClickUp feeds already retrieve field definitions and all tasks, including subtasks and closed task metadata. The worker now resolves explicit dropdown options server-side and publishes a compact `board.followup_index` under the existing authenticated Firestore snapshot. No additional ClickUp GET requests, Cloud Monitoring activity, new Firestore documents, new permissions, or external services were required. No email addresses, customer details, descriptions or comments are copied into this index.
