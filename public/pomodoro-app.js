@@ -10,6 +10,7 @@
   const $=id=>doc.getElementById(id);
   const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
   let prefs=core.settings(),focus=core.idle(),sessions=[],connected=false,
+    historyLoaded=false,historyCached=false,lastStatsDay='',
     connecting=false,viewer='',unsubs=[],running=false,open=false,statsOpen=false,
     currentStatus='Sign in to sync your timer',audio=null,wakeLock=null,
     spotifyController=null,spotifyLoaded=false,spotifyStarted=false,
@@ -114,6 +115,9 @@
     $('pomo-enable-alarms').textContent=audio&&audio.state==='running'?
       '🔔 Sound ready':'🔔 Enable sound';
     drawSettingsCorner();
+    // Keep the ET day boundary current even while the stats dialog is closed.
+    // This is display-only and adds no Firestore reads or writes.
+    if(core.easternDay(Date.now())!==lastStatsDay)drawStats();
   }
   function drawSettingsCorner(){
     for(const id of ['pomo-widget','pomo-launcher'])$(id).dataset.corner=prefs.corner;
@@ -322,7 +326,9 @@
         if(!fromCache)status('✓ Timer synced across devices');
       },e=>status('Cloud timer unavailable: '+(e.code||e.message),true)));
       unsubs.push(bridge().subscribeSessions((records,fromCache)=>{
-        sessions=records;drawStats();
+        sessions=Array.isArray(records)?records:[];
+        historyLoaded=true;historyCached=Boolean(fromCache);
+        drawStats();
       },e=>status('Focus history unavailable: '+(e.code||e.message),true)));
       connected=true;status('✓ Connected to private cloud');
       // Spotify is preloaded for opted-in users. Actual sound on refresh
@@ -337,30 +343,40 @@
       await command('advance',false);
   }
   function drawStats(){
-    const today=core.manilaDay(Date.now()),mine=sessions.filter(x=>x.dateManila===today);
-    const focused=mine.filter(x=>x.kind==='focus');
-    $('pomo-stat-count').textContent=focused.length;
-    $('pomo-stat-minutes').textContent=Math.round(focused.reduce((a,x)=>a+(x.durationSec||0),0)/60)+'m';
-    $('pomo-stat-short').textContent=mine.filter(x=>x.kind==='shortBreak').length;
-    $('pomo-stat-long').textContent=mine.filter(x=>x.kind==='longBreak').length;
-    const data=[];
-    for(let offset=6;offset>=0;offset--){
-      const day=core.manilaDay(Date.now()-offset*86400000),
-        count=sessions.filter(x=>x.kind==='focus'&&x.dateManila===day).length;
-      data.push({day,count});
-    }
-    const max=Math.max(1,...data.map(x=>x.count));
+    // Completion timestamps are the source of truth. Legacy dateManila tags
+    // remain in Firestore but are NOT used to group ET reporting days.
+    const result=core.dailyStatistics(sessions,Date.now());
+    lastStatsDay=result.day;
+    const count=historyLoaded?String(result.focusCount):'—';
+    const counter=$('pomo-today');
+    counter.textContent=count+' today · ET';
+    counter.title=historyLoaded?
+      'Completed focus sessions on '+result.day+
+        ' in US Eastern Time (America/New_York)'+
+        (historyCached?' · cached, awaiting cloud sync':''):
+      'Waiting for cloud focus history · Eastern Time (ET)';
+    counter.setAttribute('aria-label',historyLoaded?
+      count+' completed focus sessions today in Eastern Time':
+      'Loading completed focus sessions for today in Eastern Time');
+    $('pomo-stat-count').textContent=count;
+    $('pomo-stat-minutes').textContent=historyLoaded?result.focusMinutes+'m':'—';
+    $('pomo-stat-short').textContent=historyLoaded?String(result.shortBreaks):'—';
+    $('pomo-stat-long').textContent=historyLoaded?String(result.longBreaks):'—';
+    const max=Math.max(1,...result.days.map(x=>x.count));
     $('pomo-stat-bars').replaceChildren();
-    for(const d of data){
+    for(const d of result.days){
       const item=doc.createElement('div'),bar=doc.createElement('div'),
-        count=doc.createElement('strong'),label=doc.createElement('span');
+        number=doc.createElement('strong'),label=doc.createElement('span');
       item.className='pomo-stat-day';bar.className='bar';
       bar.style.height=Math.max(3,Math.round((d.count/max)*95))+'px';
-      count.textContent=String(d.count);label.textContent=d.day.slice(5);
-      item.append(count,bar,label);$('pomo-stat-bars').append(item);
+      number.textContent=String(historyLoaded?d.count:'–');
+      label.textContent=d.day.slice(5);
+      item.append(number,bar,label);$('pomo-stat-bars').append(item);
     }
-    $('pomo-stat-detail').textContent='Showing your most recent '+sessions.length+
-      ' completed cloud sessions. All daily counts use Manila time.';
+    $('pomo-stat-detail').textContent=historyLoaded?
+      'Last '+sessions.length+' completed cloud sessions · ET'+
+        (historyCached?' · Cached, syncing…':''):
+      'Waiting for cloud session history · ET';
   }
   function stats(showStats){
     statsOpen=!!showStats;$('pomo-stats-panel').hidden=!statsOpen;
