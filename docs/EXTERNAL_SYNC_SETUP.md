@@ -1,6 +1,6 @@
 # External ClickUp sync: 30-minute setup and verification
 
-**Status (2026-12-14): PREPARED, NOT ACTIVE.** An external scheduler must still be configured by the owner through the provider console. Do not describe this as automatic until two consecutive unattended executions have been verified. This document is for the **EJ** project and its specific authorized GitHub repository only.
+**Status (2026-12-14): ACTIVE, VERIFIED ON OBSERVED RUNS.** The owner configured cron-job.org, and multiple unattended `workflow_dispatch` runs logged `Origin=external-cron` and completed successfully. In particular [run 49260270579](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49260270579) confirmed a successful ClickUp sync, Guild Sheet read and weekly archive update. Future uptime depends on the external scheduler and GitHub token; verify current runs before claiming it is still healthy. This document is for the **EJ** project and its specific authorized GitHub repository only.
 
 ## Why this is needed
 
