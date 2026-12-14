@@ -440,6 +440,26 @@
       const count=document.querySelector('[data-followup-count="'+person+'"]');
       if(count)count.textContent=String(result?.eligible||0);
     }
+    const reviewedHere=function(kind,id){
+      return reviews.isHidden(reviewed,kind,id,syncId());
+    };
+    const candidates=teamFollowups.verifyCandidates(state.board,reviewedHere);
+    const reviewBox=byId('waiting-on-review'),
+      indicator=byId('followup-review-indicator'),
+      reviewList=byId('waiting-on-review-list');
+    const needsReview=candidates.ready?candidates.items.length:0;
+    reviewBox.hidden=!needsReview;
+    indicator.hidden=!needsReview;
+    indicator.title=needsReview+' possible Waiting On gaps to verify';
+    txt('waiting-on-review-count',needsReview);
+    reviewList.innerHTML=needsReview?candidates.items.map(function(item){
+      const task=item.order||{};
+      return '<li><a href="'+esc(task.url)+
+        '" target="_blank" rel="noopener noreferrer">'+
+        esc(task.name||'Untitled task')+' ↗</a>'+
+        '<span>'+esc(item.label)+' · '+esc(task.status||'Waiting or blocked')+
+        '</span></li>';
+    }).join(''):'';
     const selected=followupSelection(state.followupPerson);
     document.querySelectorAll('[data-followup-person]').forEach(function(button){
       button.setAttribute('aria-pressed',
