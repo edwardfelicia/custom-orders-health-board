@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./focus-companion.css">
   <link rel="stylesheet" href="./roadmap.css">
   <link rel="stylesheet" href="./trends.css">
+  <link rel="stylesheet" href="./guild-timeline.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -262,7 +263,8 @@
       <nav class="tabs" aria-label="The Guild views">
         <button type="button" class="tab active" data-guild-tab="today" aria-current="page">Today</button>
         <button type="button" class="tab" data-guild-tab="ontrack">On-track</button>
-        <span class="tab-caption">THE GUILD · MOLD &amp; SAMPLE TRACKER</span>
+        <button type="button" class="tab" data-guild-tab="timeline">Production Timeline</button>
+        <span class="tab-caption">CLICKUP TASKS + SEPARATE SHEET PLAN</span>
       </nav>
       <div id="guild-today-panel" tabindex="-1">
         <p class="copy-claude-note">Use <strong>Copy prompt</strong> for an evidence-based manufacturing follow-up. Check <strong>Reviewed</strong> to temporarily clear an alert; unresolved issues return after the next successful sync. No ClickUp changes are sent.</p>
@@ -297,6 +299,23 @@
             <label><span>Sort</span><select id="guild-ontrack-sort"><option value="due">Next due</option><option value="name">Name</option></select></label>
           </div>
           <div id="guild-ontrack-orders"></div>
+        </section>
+      </div>
+      <div id="guild-timeline-panel" tabindex="-1" hidden>
+        <section class="section guild-production-section" aria-labelledby="guild-production-title">
+          <div class="section-heading">
+            <div><div class="eyebrow">THE GUILD / INDEPENDENT PRODUCTION PLAN</div>
+              <h2 id="guild-production-title">Ren Faire'd Production Timeline</h2></div>
+            <span class="section-subtle">Google Sheet model, not ClickUp task status</span>
+          </div>
+          <p class="hint">View spreadsheet-based planned stages, boat departure, estimated arrival and manufacturing risks. These are planning estimates, not verified factory commitments, shipping confirmations or changes to the ClickUp Mold &amp; Sample Tracker.</p>
+          <div id="guild-timeline-status" aria-live="polite"></div>
+          <div id="guild-timeline-summary"></div>
+          <h3 class="guild-timeline-subtitle">Production stages and deadlines</h3>
+          <div id="guild-timeline-gantt"></div>
+          <h3 class="guild-timeline-subtitle">Product detail and outstanding notes</h3>
+          <div id="guild-timeline-table"></div>
+          <p class="hint guild-timeline-caution">Source health labels, dates, quantities and notes come from the production planning sheet. A mismatch with ClickUp should be investigated, not silently reconciled or treated as resolved.</p>
         </section>
       </div>
       </section>
@@ -576,6 +595,7 @@
   <script type="module" src="./auth.js"></script>
   <script src="./overview-core.js"></script>
   <script src="./vicky-followups.js"></script>
+  <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
   <script src="./cloud-model.js"></script>
   <script src="./pomodoro-core.js"></script>

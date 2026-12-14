@@ -1,0 +1,35 @@
+name: Guild production timeline regression tests
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/guild-timeline.cjs'
+      - 'scripts/sync.mjs'
+      - 'public/guild-timeline-view.js'
+      - 'public/guild-timeline.css'
+      - 'public/board-app.js'
+      - 'public/index.html'
+      - 'tests/guild-timeline.test.cjs'
+      - '.github/workflows/guild-timeline-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run pure Node regression suite
+        run: node --test tests/*.test.cjs
+      - name: Check JS parsing and shell assets
+        run: |
+          node --check scripts/sync.mjs
+          node --check src/guild-timeline.cjs
+          node --check public/guild-timeline-view.js
+          node --check public/board-app.js
+          test -f public/guild-timeline.css

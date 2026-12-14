@@ -38,3 +38,6 @@ Keep work strictly scoped to this EJ project and the explicitly linked repositor
 - [NEXT_PHASES.md](NEXT_PHASES.md): detailed implemented features, future plans and known verification gaps. Some historical sections retain obsolete phase wording; prefer the explicitly current notes and inspected code.
 - [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md): chronological decision/implementation history.
 - [../README.md](../README.md): setup, deployment and usage details. Cross-check older descriptions against current code.
+
+## Guild production planning sheet
+The Guild has two independent, source-labeled views: (1) the existing ClickUp Mold & Sample Tracker (task health) and (2) a read-only Google Sheet production planning timeline. The second requires a GitHub Actions `GUILD_TIMELINE_SHEET_ID` repository variable and Viewer sharing with the existing Firebase service account; it is never fetched directly from the browser or made public. This is a planning model: boat/arrival dates, CNY pause, sheet risk and notes are not verified factory promises and never alter the five-list ClickUp health totals. See `src/guild-timeline.cjs`, `public/guild-timeline-view.js` and `docs/GUILD_TIMELINE_SETUP.md`.

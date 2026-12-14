@@ -3,6 +3,7 @@
   const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, focusKey:'',focusIndex:0,focusChoice:''};
   const portfolio=window.NFOverview;
   const vickyFollowups=window.NFVickyFollowups;
+  const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
   const actionCore=window.NFActionCore;
   const trendView=window.NFTrendView;
@@ -577,6 +578,15 @@
     byId('parked-list').hidden=!state.parkedOpen;
     byId('parked-toggle').setAttribute('aria-expanded',String(state.parkedOpen));
     txt('parked-caret',state.parkedOpen?'Hide −':'Show +');
+  }
+  function drawGuildTimeline(){
+    // This does not contribute to ClickUp health totals or action queues.
+    const ids=['guild-timeline-status','guild-timeline-summary',
+      'guild-timeline-gantt','guild-timeline-table'];
+    if(!guildTimelineView||!guildTimelineView.render||!byId(ids[0]))return;
+    const result=guildTimelineView.render(state.board.guild_timeline);
+    for(const [i,key] of ['status','summary','chart','table'].entries())
+      byId(ids[i]).innerHTML=result[key]||'';
   }
   function drawGuildOntrack() {
     const tracker=state.board.mold_tracker||{};
@@ -1261,7 +1271,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawVicky();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawCustomOntrack();drawRoadmap();
+    drawOverview();drawVicky();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -1366,10 +1376,11 @@
     updateCounterShortcuts();
   }
   function selectGuildTab(tab) {
-    if(!['today','ontrack'].includes(tab))tab='today';
+    if(!['today','ontrack','timeline'].includes(tab))tab='today';
     state.guildTab=tab;
     byId('guild-today-panel').hidden=tab!=='today';
     byId('guild-ontrack-panel').hidden=tab!=='ontrack';
+    byId('guild-timeline-panel').hidden=tab!=='timeline';
     document.querySelectorAll('[data-guild-tab]').forEach(function(button){
       const active=button.dataset.guildTab===tab;
       button.classList.toggle('active',active);

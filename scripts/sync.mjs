@@ -7,6 +7,7 @@ const mold=require('../src/mold-tracker.cjs');
 const work=require('../src/workstream-tracker.cjs');
 const roadmap=require('../src/product-roadmap.cjs');
 const trends=require('../src/trend-health.cjs');
+const guildTimeline=require('../src/guild-timeline.cjs');
 
 const project=process.env.FIREBASE_PROJECT_ID;
 const secret=process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -29,6 +30,22 @@ try {
   const adhocFeed=await fetchClickUp(work.TRACKERS.adhoc.list_id,token);
   const improvementFeed=await fetchClickUp(work.TRACKERS.improvements.list_id,token);
   const roadmapSource=await fetchClickUp(roadmap.LIST_ID,token);
+  // Production planning is a distinct, optional, read-only Google Sheet feed.
+  // It never changes ClickUp task health or makes the five-list sync fail.
+  const timelineSheetId=String(process.env.GUILD_TIMELINE_SHEET_ID||'').trim();
+  let guildSchedule=guildTimeline.unavailable(null,'Not connected');
+  if(timelineSheetId){
+    try{
+      guildSchedule=await guildTimeline.requestTimeline(timelineSheetId,credentials,stamp);
+      console.log('Guild production timeline read:',guildSchedule.items.length,'products,',
+        guildSchedule.counts.at_risk,'sheet-labeled risks.');
+    }catch(error){
+      // Keep the last successful timeline visibly stale, never falsely green.
+      guildSchedule=guildTimeline.unavailable(old.guild_timeline,
+        'The latest read of the configured Sheet failed; check Viewer sharing and Sheets API.');
+      console.warn('Guild production timeline not refreshed:',String(error.message||'Read failed').slice(0,140));
+    }
+  }
   const today=core.manilaToday_(stamp);
   const orders=tasks.map(task=>core.scoreOrder_(core.normalizeTask_(task,definitions,previousMap[String(task.id)],stamp),core.CONFIG,today));
   orders.sort(core.prioritySort_);
@@ -92,10 +109,11 @@ try {
   }
   board.meta.setup_pending=pending;
   board.workstreams={...workstreams,roadmap:roadmapBoard};
+  board.guild_timeline=guildSchedule;
   board.trends=trends.publish(currentTrends);
   board.meta.source_sync=sourceSync;
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
-    trend_state:currentTrends,version:4};
+    trend_state:currentTrends,guild_timeline:guildSchedule,version:4};
   const publishedData={payload:board,synced_at:stamp};
   for(const data of [privateData,publishedData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
