@@ -546,7 +546,10 @@
   <button type="button" id="pomo-launcher" class="pomo-launcher" aria-controls="pomo-widget" aria-expanded="false">🍅 <span id="pomo-launcher-label">Focus</span></button>
   <aside id="pomo-widget" class="pomo-widget" aria-label="Pomodoro Focus Companion" hidden>
     <div class="pomo-widget-head">
-      <div><strong id="pomo-phase">Ready to focus</strong></div>
+      <div class="pomo-heading"><strong id="pomo-phase">Ready to focus</strong>
+        <span id="pomo-today" class="pomo-today"
+          title="Completed focus sessions today in US Eastern Time (America/New_York)">— today · ET</span>
+      </div>
       <button type="button" id="pomo-minimize" aria-label="Minimize focus companion">−</button>
     </div>
     <div class="pomo-timer" id="pomo-timer" aria-live="off">25:00</div>
@@ -611,7 +614,7 @@
   </aside>
   <section id="pomo-stats-panel" class="pomo-stats-panel" role="dialog" aria-modal="true" aria-labelledby="pomo-stats-title" hidden>
     <div class="pomo-stats-card">
-      <div class="pomo-stats-header"><div class="pomo-eyebrow">CLOUD PRODUCTIVITY HISTORY</div>
+      <div class="pomo-stats-header"><div class="pomo-eyebrow" title="America/New_York, adjusts automatically for daylight saving time">EASTERN TIME (ET)</div>
         <button type="button" id="pomo-close-stats" aria-label="Close Focus Statistics">✕</button></div>
       <h2 id="pomo-stats-title">Focus Statistics</h2>
       
@@ -621,7 +624,7 @@
         <div><small>Short breaks</small><strong id="pomo-stat-short">0</strong></div>
         <div><small>Long breaks</small><strong id="pomo-stat-long">0</strong></div>
       </div>
-      <h3>Last 7 days</h3><div id="pomo-stat-bars" class="pomo-stat-bars" aria-label="Pomodoros completed each day"></div>
+      <h3>Last 7 days · ET</h3><div id="pomo-stat-bars" class="pomo-stat-bars" aria-label="Focus sessions completed per Eastern Time calendar day"></div>
       <div id="pomo-stat-detail" class="pomo-note">Waiting for cloud session history…</div>
     </div>
   </section>
