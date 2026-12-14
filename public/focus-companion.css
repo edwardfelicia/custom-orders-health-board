@@ -27,6 +27,13 @@
 .pomo-widget-head{display:flex;justify-content:space-between;gap:14px;align-items:center}
 .pomo-eyebrow{font-size:9px;font-weight:850;letter-spacing:1.2px;color:#7f8da2}
 .pomo-widget-head strong{font-size:16px}
+.pomo-heading{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 9px}
+.pomo-today{display:inline-block;flex:0 0 auto;max-width:100%;
+  font-size:10px;font-weight:780;line-height:1.35;white-space:nowrap;
+  color:#2c5e8c;background:#ecf4fe;border:1px solid #d8e7f8;
+  border-radius:999px;padding:3px 8px}
+html[data-theme="dark"] .pomo-today{color:#c4e2ff;
+  background:#263f5b;border-color:#486b92}
 .pomo-widget-head button{border:1px solid #d5dfeb;border-radius:8px;padding:3px 9px;
   background:#f4f7fb;color:#3c5878;font-size:20px}
 .pomo-timer{text-align:center;font-variant-numeric:tabular-nums;font-size:clamp(48px,9vw,64px);
