@@ -68,6 +68,22 @@ try {
         'Enable Cloud Monitoring API and grant Monitoring Viewer to the Firebase sync account.');
       console.warn('Firestore storage gauge unavailable:',
         String(error.message||'Read failed').slice(0,150));
+      // For intentional verification runs only, test the sync identity's own
+      // effective permissions with a narrow read-only IAM scope. Avoid doing
+      // this on every unattended 30-minute cron, and log only fixed enums
+      // and booleans. No IAM, Firebase, or ClickUp writes are performed.
+      if(forceStorageCheck &&
+          /^Monitoring denied \\(403;/.test(String(error.message||''))){
+        const check=await firestoreStorage.testMonitoringPermission(project,credentials);
+        console.log('Firestore Monitoring IAM self-check:',
+          'status='+check.status,
+          check.status==='OK'?
+            'timeSeries.list='+(check.timeSeriesGranted?'granted':'not-granted'):
+            'timeSeries.list=unknown',
+          check.status==='OK'?
+            'metricDescriptors.list='+(check.descriptorGranted?'granted':'not-granted'):
+            'metricDescriptors.list=unknown');
+      }
     }
   }
   const today=core.manilaToday_(stamp);
