@@ -10,7 +10,15 @@ on:
       - 'public/guild-timeline.css'
       - 'public/board-app.js'
       - 'public/index.html'
-      - 'tests/guild-timeline.test.cjs'
+      - 'tests/**'
+      - 'public/review-state.js'
+      - 'public/focus-queue.js'
+      - 'public/cloud-model.js'
+      - 'public/cloud-gateway.js'
+      - 'public/vicky-followups.js'
+      - 'public/trend-view.js'
+      - 'src/trend-health.cjs'
+      - 'firestore.rules'
       - '.github/workflows/guild-timeline-tests.yml'
   workflow_dispatch:
 permissions:

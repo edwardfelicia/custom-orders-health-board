@@ -5,7 +5,9 @@
 ## Latest work awaiting verification
 - **Reviewed action suppression:** New marks hide unresolved red/amber tasks until the next **6:00 AM Manila workday boundary**. Midnight and recurring ClickUp syncs do not release them. Scope includes Today/workstream lists, actionable Overview priorities, Focus (including All), and Vicky's top-ten copy. The separate Reviewed group remains; underlying health counts remain unchanged. Personal cloud records gain optional `hiddenUntil` alongside legacy `hiddenSync`/`returnedSync`. Firestore rule deployment is needed before new cloud writes can be confirmed.
 - **Weekly health history:** Overview charts only the newest **12** observed Monday-start weeks. The Admin sync preserves normalized aggregates for every observed week in server-maintained protected `weeklyHealthHistory/{weekStart}` documents, with an initial available-week seed. Existing prior baseline cannot be reconstructed. No archival deletion policy is configured. No task IDs, notes or private personal data are included in archive docs.
-- **Status of this change:** Code and tests staged for GitHub change; confirm actual commit, full CI, Firebase rules deployment and GitHub Pages release before claiming the feature works on the live PWA.
+- **Implementation commit:** `84dfba49` on main. Initial full test run `49254084092` passed **221 of 222**; its only failure was an old assertion expecting per-sync Reviewed wording, now corrected. Verify the follow-up CI run before declaring full tests green.
+- **Observed service runs:** Firebase rules deployment `49254084262` succeeded; custom Pages `49254084113` and GitHub Pages `49254080740` succeeded for `84dfba49`. The authenticated live PWA is not independently verified.
+- **Observed archive write:** GitHub sync `49254084260` succeeded and logged `Weekly health history archived: 1 week(s)`, plus the protected Guild Sheet read of 17 products and 2 source-labeled risks.
 
 ## Last verified previous functionality
 - On 2026-12-14, GitHub run `49248788371` completed the **Guild production timeline read: 17 products, 2 sheet-labeled risks**. Sheet API and Viewer access were working in that run.

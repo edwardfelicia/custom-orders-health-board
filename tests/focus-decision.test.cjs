@@ -82,6 +82,6 @@ test('Choice buttons are accessible and change only the displayed guidance',()=>
 test('Saving dates and Reviewed do not claim that health was resolved',()=>{
  assert.match(fn('editActionPlan'),/showFocusFeedback/);
  assert.match(fn('persistActionPlan'),/return saved/);
- assert.match(fn('markReviewed'),/Reviewed only until the next successful sync/);
+ assert.match(fn('markReviewed'),/Reviewed until the next 6:00 AM Manila workday reset/);
  assert.doesNotMatch(fn('editActionPlan'),/ClickUp.*update\(/);
 });
