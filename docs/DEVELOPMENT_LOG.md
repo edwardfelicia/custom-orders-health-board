@@ -2,6 +2,11 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Verify Monitoring IAM identity and safe HTTP 403 details
+- The user showed the **saved IAM project principal** `firebase-adminsdk-fbsvc@custom-orders-mgmt-dashboard.iam.gserviceaccount.com` with Monitoring Viewer; nevertheless manual workflow [49269676932](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49269676932) still returned Cloud Monitoring **403**.
+- Commit `ce3ed670` added safe diagnostics that log only whether the GitHub service-account email matches that exact Firebase Admin identity and a validated Cloud Monitoring error reason token, never JWTs, raw response messages or private keys. CI [49270142648](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49270142648) passed **249/249**.
+- GitHub push-triggered sync [49270142607](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49270142607) showed **identity match: true** but `Monitoring access denied (403; reason=UNSPECIFIED)`. ClickUp read-only sync succeeded. Thus do not adjust the already verified IAM identity blindly; next verify Cloud Monitoring API is enabled in this same project, allow for propagation if just enabled, and investigate safely if 403 persists.
+
 ## 2026-12-14: Manual storage monitor verification and persistent 403
 - **User actions:** User reported Cloud Monitoring API enabled and Monitoring Viewer added. Manual `workflow_dispatch` run `49268255541` succeeded for operational sync but skipped rechecking storage under the existing one-hour retry cooldown.
 - **Fix:** Commit `ac7157e9` passes `TRIGGER_ORIGIN` to the worker and bypasses cache backoff for deliberate manual workflow dispatches and main-branch source pushes. The external cron remains rate-limited. Node regression run `49268654801` passed **248/248**.
