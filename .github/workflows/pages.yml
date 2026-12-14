@@ -29,10 +29,22 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Prepare stable Pages site layout
+        run: |
+          # Keep the root redirect and the /public/ app together.
+          # This matches the repository-root Pages build, avoiding a broken
+          # /public/ link when branch and Actions deployments alternate.
+          mkdir -p site-build/public
+          cp index.html site-build/index.html
+          cp -R public/. site-build/public/
+          touch site-build/.nojekyll
+          test -f site-build/public/index.html
+          test -f site-build/public/board-app.js
+          test -f site-build/public/vicky-followups.js
       - name: Upload dashboard files only
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: ./site-build
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

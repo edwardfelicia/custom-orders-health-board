@@ -2,6 +2,11 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Stabilize Pages publishing layout after blank-screen report
+- **Observed:** GitHub Actions showed successful deployment for the app revision, but the user reported a completely white page. There are two publishing paths: a custom workflow deploying the contents of `public/` as site root and a separate Pages build publishing repository root. Those produce different URLs and may overwrite each other; the live response was not directly accessible from this session.
+- **Mitigation:** The custom workflow now publishes a minimal staging folder containing the repository-root redirect `index.html` and the full app at `public/`, matching the alternate Pages path. It tests the required assets before publishing. This does not alter Firebase or ClickUp.
+- **Verification needed:** Confirm a fresh deployed root redirects to `/public/`, the app loads there, and Chrome cache/PWA does not retain old assets. Verify Pages source setting and reduce to a single publisher once authenticated owner settings are available. Successful deployment alone does not prove browser load.
+
 ## 2026-12-14: Hide internal health colors in Vicky message
 - **Decision:** The recipient should receive only the polite follow-up and prioritized task links, not dashboard red/amber labels.
 - **Implementation:** Removed severity markers from copied message only. Health-based eligibility and prioritization are unchanged; regression test added, service worker version bumped.
