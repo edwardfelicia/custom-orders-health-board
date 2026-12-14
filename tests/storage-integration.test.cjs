@@ -13,7 +13,7 @@ test('Top header contains one compact storage bar before the main board',()=>{
 });
 test('Only server-side Cloud Monitoring result is published through protected board',()=>{
  const src=file('scripts/sync.mjs');
- assert.match(src,/firestoreStorage\.requestStorage\(project,credentials,stamp\)/);
+ assert.match(src,/firestoreStorage\.requestStorage\(project,credentials,stamp,\s*globalThis\.fetch,forceStorageCheck\)/);
  assert.match(src,/board\.storage_usage=storageUsage/);
  assert.match(src,/firestore_storage:storageUsage/);
  assert.match(src,/firestoreStorage\.failed\(storageUsage,stamp/);
