@@ -107,7 +107,13 @@ function clickUpDateISO_(value){
   if(date.getUTCHours()===0&&date.getUTCMinutes()===0&&
     date.getUTCSeconds()===0&&date.getUTCMilliseconds()===0)
     return date.toISOString().slice(0,10);
-  return dayISO_(date);
+  // Preserve the source's long-established ClickUp date-only convention.
+  // The health calculation clock is ET, but the calendar date selected in
+  // ClickUp is NOT a timestamp to shift backward by five hours.
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',
+    year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+  const get=k=>parts.find(p=>p.type===k)?.value||'';
+  return get('year')+'-'+get('month')+'-'+get('day');
 }
 function dateTimeISO_(value) {
   if (value === null || value === undefined || value === '') return '';
