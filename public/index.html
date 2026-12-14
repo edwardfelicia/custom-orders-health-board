@@ -194,7 +194,10 @@
           <div id="focus-feedback" class="focus-feedback" role="status" aria-live="polite" hidden></div>
           <div id="focus-card" class="focus-card" tabindex="-1" aria-label="Task currently selected for review"></div>
           <div class="focus-pagination">
-            <button type="button" id="focus-prev" class="overview-open" aria-label="Previous alert">← Previous</button>
+            <div class="focus-pagination-back">
+              <button type="button" id="focus-first" class="overview-open" aria-label="Go to first alert" disabled>« First</button>
+              <button type="button" id="focus-prev" class="overview-open" aria-label="Previous alert">← Previous</button>
+            </div>
             <span id="focus-position" role="status" aria-live="polite">0 of 0</span>
             <button type="button" id="focus-next" class="overview-open" aria-label="Next alert">Next →</button>
           </div>
