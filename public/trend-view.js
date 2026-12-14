@@ -42,6 +42,7 @@
     ...measure(w,normalizedScope)}));
   return{
    available:true,scope:normalizedScope,week_start:selected.week_start,
+   timezone:trends.timezone||'',
    first_observed:trends.first_observed||'',persistence_days:trends.persistence_days||7,
    retention_weeks:12,
    last_sync:trends.last_sync||'',
