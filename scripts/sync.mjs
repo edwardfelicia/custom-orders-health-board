@@ -7,6 +7,7 @@ const mold=require('../src/mold-tracker.cjs');
 const work=require('../src/workstream-tracker.cjs');
 const roadmap=require('../src/product-roadmap.cjs');
 const trends=require('../src/trend-health.cjs');
+const etMigration=require('../src/trend-et-migration.cjs');
 const guildTimeline=require('../src/guild-timeline.cjs');
 const firestoreStorage=require('../src/firestore-storage.cjs');
 const syncGrowth=require('../src/sync-growth.cjs');
@@ -26,8 +27,6 @@ try {
   const stateRef=db.doc('internal/syncState');
   const snapshot=await stateRef.get();
   const old=snapshot.exists ? snapshot.data() : {};
-  // TEMPORARY read-only audit of legacy weekly aggregates for approved ET migration.
-  if(process.env.GITHUB_EVENT_NAME==='push')await import('./audit-et-history.mjs');
   const previous=Array.isArray(old.orders)?old.orders:[];
   const previousMap=Object.fromEntries(previous.map(o=>[o.task_id,o]));
   const {definitions,tasks,calls}=await fetchClickUp(core.BOARD_LIST_ID,token);
@@ -113,10 +112,29 @@ try {
   // waiting for a ClickUp dependency, without ever storing task descriptions.
   const trace=roadmapBoard.trend_items;
   delete roadmapBoard.trend_items;
-  const currentTrends=trends.evolve(old.trend_state,{
+  let currentTrends=trends.evolve(old.trend_state,{
     custom:orders,guild:moldOrders,roadmap:trace,
     adhoc:adhocTasks,improvements:improvementTasks
   },stamp,today);
+  // One-time, audited migration of the sole legacy Manila weekly archive.
+  // Only observed event counters are added; stocks remain from latest ET
+  // sync. Preserve original archive and atomically create a rollback record.
+  let historyMigration=null;
+  if(!old.legacy_et_migration){
+    const legacyRef=db.doc('weeklyHealthHistory/'+etMigration.SOURCE_WEEK);
+    const legacySnap=await legacyRef.get();
+    historyMigration=etMigration.convert(currentTrends,
+      legacySnap.exists?legacySnap.data():null,old,stamp);
+    if(historyMigration.changed){
+      currentTrends=historyMigration.state;
+      console.log('Legacy weekly trend migrated to ET:',
+        etMigration.SOURCE_WEEK,'historical weekly event counters merged once;',
+        'individual event times not invented; source archive retained.');
+    }else{
+      console.log('Legacy weekly trend migration not applied:',
+        historyMigration.reason);
+    }
+  }
   const sourceSync=[
     {key:'guild',label:'The Guild',tasks_read:moldFeed.tasks.length,
       api_calls:moldFeed.calls,last_success:stamp,notes:[]},
@@ -190,7 +208,9 @@ try {
   const archiveWeeks=trends.archiveRecords(currentTrends,old.trend_archive_version!==1);
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
     trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,
-    firestore_storage:storageUsage,date_calendar_version:'ET-v3',version:4};
+    firestore_storage:storageUsage,date_calendar_version:'ET-v3',
+    legacy_et_migration:historyMigration?.changed?historyMigration.marker:
+      (old.legacy_et_migration||null),version:4};
   const publishedData={payload:board,synced_at:stamp};
   // Size ONLY the two UTF-8 JSON document payloads already being written by
   // this sync, before inserting the measurement and daily history themselves.
@@ -207,6 +227,10 @@ try {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
   }
   const batch=db.batch();
+  if(historyMigration?.changed){
+    batch.create(db.doc('internal/etTrendMigrationBackup_20261214'),
+      historyMigration.backup);
+  }
   batch.set(stateRef,privateData);
   batch.set(db.doc('board/current'),publishedData);
   for(const week of archiveWeeks){
