@@ -50,6 +50,13 @@
         </div>
         <span id="db-storage-label" class="db-storage-label">Checking usage…</span>
         <small id="db-storage-note" class="db-storage-note" role="status" aria-live="polite"></small>
+        <div id="sync-json-growth" class="sync-json-growth" data-level="unknown"
+          aria-label="Partial JSON size for the two synced Firestore documents, excluding all other data and indexes"
+          title="Tracks only the JSON payloads of two synced documents. Not total Firestore storage.">
+          <span class="sync-json-title">Sync JSON <span class="sync-json-partial">(partial)</span></span>
+          <strong id="sync-json-value" class="sync-json-value">Checking…</strong>
+          <small id="sync-json-trend" class="sync-json-trend">No baseline yet</small>
+        </div>
         <a class="db-storage-link"
            href="https://console.firebase.google.com/project/custom-orders-mgmt-dashboard/firestore/usage"
            target="_blank" rel="noopener noreferrer" aria-label="Open Firestore usage dashboard">
