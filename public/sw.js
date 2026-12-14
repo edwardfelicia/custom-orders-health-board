@@ -1,7 +1,7 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261214-waiting-on-review';
+const VERSION='nf-focus-shell-20261214-dynamic-team-selects';
 const FILES=['./','./index.html','./styles.css','./dark-mode.css',
-  './focus-companion.css','./roadmap.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
+  './focus-companion.css','./select-controls.css','./roadmap.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
   './focus-queue.js','./overview-core.js','./team-followups.js','./storage-usage.js','./board-app.js','./auth.js',
   './cloud-gateway.js','./pomodoro-app.js','./manifest.webmanifest',
