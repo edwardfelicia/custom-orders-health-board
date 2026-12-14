@@ -209,7 +209,9 @@ function assemble(tasks,stamp,today,definitions){
   // This is a bounded projection from the SAME authorized full ClickUp feed;
   // never fetch Gmail, infer hierarchy or expose private messages.
   const scoredById=new Map(orders.map(o=>[String(o.task_id),o]));
-  const review_tasks=[],reviewMax=1500;
+  // Keep the protected board/current Firestore document safely below 1 MiB.
+  // Incomplete coverage is explicit in both the card and copied prompt.
+  const review_tasks=[],reviewMax=425;
   let reviewTotal=0;
   for(const task of tasks){
     if(!task||!task.id||String(task.id)===TEMPLATE_ID||
