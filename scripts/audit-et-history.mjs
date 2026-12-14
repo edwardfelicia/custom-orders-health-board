@@ -24,10 +24,11 @@ function totals(streams){
  return ret;
 }
 function iso(s){return /^\d{4}-\d\d-\d\dT/.test(String(s||''))?String(s).slice(0,25):''}
-const [privateDoc,publishedDoc,archive]=await Promise.all([
+const [privateDoc,publishedDoc,archive,migrationBackup]=await Promise.all([
  db.doc('internal/syncState').get(),
  db.doc('board/current').get(),
- db.collection('weeklyHealthHistory').limit(80).get()
+ db.collection('weeklyHealthHistory').limit(80).get(),
+ db.doc('internal/etTrendMigrationBackup_20261214').get()
 ]);
 if(!privateDoc.exists)throw Error('No private sync history');
 const state=privateDoc.data();
@@ -78,6 +79,11 @@ for(const row of syncList){
 }
 const metadata={
   private:{
+    legacy_et_migration_id:state.legacy_et_migration?.id||'',
+    legacy_et_migration_precision:state.legacy_et_migration?.precision||'',
+    backup_exists:migrationBackup.exists,
+    backup_source_timezone:migrationBackup.exists?migrationBackup.data()?.legacy_week?.timezone:'',
+    backup_target_timezone:migrationBackup.exists?migrationBackup.data()?.migration?.target_timezone:'',
     trend_time_zone:state.trend_state?.timezone||'missing',
     trend_first_observed:state.trend_state?.first_observed||'missing',
     trend_weeks:(state.trend_state?.weeks||[]).map(x=>({
