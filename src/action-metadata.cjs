@@ -24,7 +24,7 @@ function reviewField_(task,definitions) {
     .find(f=>String(f.id)===String(def.id));
   if(!field||field.value===null||field.value===undefined||field.value==='')return '';
   const raw=(field.value&&typeof field.value==='object')?field.value.value:field.value;
-  return core.dayISO_(raw);
+  return core.clickUpDateISO_(raw);
 }
 // Resolve the explicit per-list Waiting On dropdown. It is a different
 // signal from ClickUp assignees and must never be inferred from assignment.
