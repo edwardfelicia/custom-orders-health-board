@@ -75,7 +75,7 @@ test('New or changed siblings are never silently hidden behind an old group appo
  const newAll=[...all,item('next','product-a')];
  const newId=focus.groupActionId('product-a',newAll);
  assert.notEqual(oldId,newId);
- const oldPlan={'roadmap:'+oldId:{review:'2027-01-05',owner:''}};
+ const oldPlan={['roadmap:'+oldId]:{review:'2027-01-05',owner:''}};
  assert.equal(oldPlan['roadmap:'+newId],undefined);
 });
 test('Older snapshots without sibling coverage are explicitly marked incomplete',()=>{
