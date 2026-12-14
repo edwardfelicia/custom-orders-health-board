@@ -885,20 +885,16 @@
     }).join('');
   }
   function focusChoicePanel(item,choice) {
-    const o=item.order,action=item.action;
+    const o=item.order;
     const local=actionStore.get(actionPlan,item.key,o.task_id);
-    const info='<p class="focus-decision-notice">Choosing an option only shows guidance. It never changes ClickUp or clears a warning.</p>';
     if(choice==='fix')return '<div class="focus-decision-body">'+
-      '<h4>Resolve the actual cause in ClickUp</h4>'+
-      '<p><strong>1.</strong> Check the flagged evidence. Correct an outdated field or complete the real next action, without inventing a status or deadline.</p>'+
-      '<p><strong>2.</strong> Save the verified update in ClickUp. This dashboard is read-only.</p>'+
-      '<p><strong>3.</strong> After the next successful ClickUp sync, check whether the alert actually turned green. If it remains red or amber, investigate the remaining flags.</p>'+
-      '<p class="focus-decision-caution"><strong>Not a Done button:</strong> selecting this option never marks the task fixed or complete.</p>'+
-      '</div>'+info;
+      '<h4>Update ClickUp</h4>'+
+      '<p>Verify the flagged issue, update the real task, then check again after sync.</p>'+
+      '<p class="focus-decision-caution">This does not mark anything done.</p>'+
+      '</div>';
     if(choice==='waiting')return '<div class="focus-decision-body">'+
-       '<h4>Confirm the owner, then plan your next check</h4>'+
-       '<p><strong>1.</strong> Verify that the request or follow-up was actually sent. Update the real Waiting On / assignee information in ClickUp if needed.</p>'+
-       '<p><strong>2.</strong> Choose who should act next and when you want to check again:</p>'+
+       '<h4>Schedule a check-back</h4>'+
+       '<p>Confirm the next owner and that your request was sent. This form does not send messages.</p>'+
        '<div class="focus-fields focus-followup-fields">'+
          '<label>Who needs to act?<select data-action-edit="owner" data-focus-followup-owner '+
            'data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+
@@ -921,21 +917,19 @@
        '</div>'+
        '<div class="focus-followup-confirmation">'+
          '<p class="focus-followup-preview" data-focus-followup-preview role="status" aria-live="polite">'+
-           'Choose a date above. Nothing will be saved or removed until you confirm.</p>'+
+           'Choose a date. Nothing is saved until Confirm.</p>'+
          '<button type="button" class="focus-followup-confirm" data-focus-followup-confirm '+
            'data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+
            '" disabled>Confirm follow-up &amp; schedule</button>'+
        '</div>'+
-       '<p class="focus-decision-caution"><strong>Only Confirm saves.</strong> The date and owner are not auto-saved to your browser or cloud. Confirming moves a future follow-up out of Needs my review into Scheduled reviews. Health remains red/amber. This does not send an email, edit ClickUp or prove someone has replied.</p>'+
-       '</div>'+info;
+       '<p class="focus-decision-caution">Only Confirm saves. ClickUp health and status stay unchanged.</p>'+
+       '</div>';
     if(choice==='verify')return '<div class="focus-decision-body">'+
-      '<h4>Gather evidence before taking action</h4>'+
-      '<p><strong>1.</strong> Open the actual ClickUp task and review its fields, comments, owners and relevant communications.</p>'+
-      '<p><strong>2.</strong> Use <strong>Copy prompt</strong> above if you want help investigating this warning in ChatGPT or Claude.</p>'+
-      '<p><strong>3.</strong> Once the next action is clear, choose <strong>Fix / update</strong> or <strong>Waiting / follow up</strong> above.</p>'+
-      '<p class="focus-decision-caution">Keep the task visible while evidence is missing. Do not change fields just to make a warning green.</p>'+
-      '</div>'+info;
-    return '<div class="focus-decision-empty">Open the task, check what is actually happening, then choose the situation below. No task is changed simply by choosing an option.</div>';
+      '<h4>Verify ownership</h4>'+
+      '<p>Check the task, comments and relevant messages. Use Copy prompt if you need help.</p>'+
+      '<p class="focus-decision-caution">Keep the warning visible until the facts are clear.</p>'+
+      '</div>';
+    return '<div class="focus-decision-empty">Choose how to proceed.</div>';
   }
   // Changing a preset or owner is draft-only: no stored plan or cloud write.
   function followupInput(){
