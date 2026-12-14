@@ -940,21 +940,26 @@
     }).join('');
   }
   function focusChoicePanel(item,choice) {
-    const o=item.order;
+    const o=item.order,isGroup=Boolean(item.isProductGroup);
     const local=actionStore.get(actionPlan,item.key,o.task_id);
     if(choice==='fix')return '<div class="focus-decision-body">'+
       '<h4>Update ClickUp</h4>'+
-      '<p>Verify the flagged issue, update the real task, then check again after sync.</p>'+
+      (isGroup?'<p>Check each linked task and deliverable evidence. '+
+        'Request approval for individual task changes or closure.</p>':
+        '<p>Verify the flagged issue, update the real task, then check again after sync.</p>')+
       '<p class="focus-decision-caution">This does not mark anything done.</p>'+
       '</div>';
     if(choice==='waiting')return '<div class="focus-decision-body">'+
-       '<h4>Schedule a check-back</h4>'+
-       '<p>Confirm the next owner and that your request was sent. This form does not send messages.</p>'+
-       '<div class="focus-fields focus-followup-fields">'+
-         '<label>Who needs to act?<select data-action-edit="owner" data-focus-followup-owner '+
-           'data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+
-           '" aria-label="Next action owner for '+esc(o.name)+'">'+
-           focusOwnerOptions(local.owner||'')+'</select></label>'+
+       '<h4>'+(isGroup?'Schedule an internal product check-back':'Schedule a check-back')+'</h4>'+
+       (isGroup?'<p>One EJ product review checkpoint. Each child task keeps '+
+         'its own assignee and Waiting On. This form sends no messages.</p>':
+         '<p>Confirm the next owner and that your request was sent. This form does not send messages.</p>')+
+       '<div class="focus-fields focus-followup-fields'+(isGroup?' product-group-followup':'')+'">'+
+         (isGroup?'<input type="hidden" data-focus-followup-owner value="">':
+           '<label>Who needs to act?<select data-action-edit="owner" data-focus-followup-owner '+
+             'data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+
+             '" aria-label="Next action owner for '+esc(o.name)+'">'+
+             focusOwnerOptions(local.owner||'')+'</select></label>')+
          '<div class="followup-preset-field"><span class="followup-preset-label">'+
            'When should I check back? · ET</span>'+
            '<div class="followup-presets" role="group" aria-label="Check-back date shortcuts">'+
@@ -981,8 +986,10 @@
        '<p class="focus-decision-caution">Only Confirm saves. ClickUp health and status stay unchanged.</p>'+
        '</div>';
     if(choice==='verify')return '<div class="focus-decision-body">'+
-      '<h4>Verify ownership</h4>'+
-      '<p>Check the task, comments and relevant messages. Use Copy prompt if you need help.</p>'+
+      '<h4>'+(isGroup?'Verify product deliverables':'Verify ownership')+'</h4>'+
+      (isGroup?'<p>Inspect each task, actual owner, sibling evidence, dependencies and '+
+        'previous product-wide communication with the product prompt.</p>':
+        '<p>Check the task, comments and relevant messages. Use Copy prompt if you need help.</p>')+
       '<p class="focus-decision-caution">Keep the warning visible until the facts are clear.</p>'+
       '</div>';
     return '';
