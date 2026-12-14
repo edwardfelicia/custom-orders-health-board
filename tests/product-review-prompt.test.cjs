@@ -46,7 +46,7 @@ test('Research covers full product, historical outreach, dependencies and eviden
    'Consolidate NEW genuinely unanswered questions by recipient',
    'Do not infer a communication happened merely from an assignee',
    'Waiting On INDEPENDENTLY for every child task',
-   'person/source/date','separate explicit user authorization',
+   'who/source/date','separate explicit user authorization',
    'task-specific edits','one coordinated product-wide resolution plan'
  ]) assert(text.includes(fragment),fragment);
 });
