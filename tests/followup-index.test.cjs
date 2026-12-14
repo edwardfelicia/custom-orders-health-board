@@ -159,3 +159,12 @@ test('Unknown option IDs never become names, and generic options are not teammat
  assert.equal(metadata.waitingOnOptions_(defs).includes('Tim'),true);
  assert.equal(metadata.isFollowupPerson_('Jordan Lee'),true);
 });
+
+test('Options without IDs cannot match an undefined ClickUp value',()=>{
+ const definitions={f:{id:'f',name:'Waiting On',type:'drop_down',
+   type_config:{options:[{name:'Jordan Lee'},{name:'Sam Taylor'}]}}};
+ const unknown={custom_fields:[{id:'f',name:'Waiting On',value:{note:'no option'}}]};
+ assert.equal(metadata.waitingOn_(unknown,definitions),'');
+ const named={custom_fields:[{id:'f',name:'Waiting On',value:{name:'Sam Taylor'}}]};
+ assert.equal(metadata.waitingOn_(named,definitions),'Sam Taylor');
+});
