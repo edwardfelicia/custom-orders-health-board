@@ -44,6 +44,22 @@
     return{person:who,items,eligible:items.length,ready:true,
       unavailable:Math.max(0,5-(source.scanned_sources||0))};
   }
+  function verifyCandidates(board,isReviewed){
+    const data=board?.followup_index;
+    if(data?.source!=='explicit-waiting-on'||!Array.isArray(data.review_candidates))
+      return {ready:false,items:[]};
+    const reviewed=typeof isReviewed==='function'?isReviewed:()=>false;
+    const seen=new Set(),items=[];
+    for(const row of data.review_candidates){
+      const src=SOURCES.find(x=>x.key===row?.key);
+      const id=String(row?.task_id||'');
+      if(!src||!id||seen.has(id)||reviewed(src.reviewKind,id,row))continue;
+      if(!/^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(row?.url||'')))continue;
+      seen.add(id);
+      items.push({key:src.key,label:src.label,order:row});
+    }
+    return{ready:true,items};
+  }
   function message(result){
     const who=personName(result?.person);
     const chosen=Array.isArray(result?.items)?result.items:[];
@@ -62,5 +78,5 @@
     lines.push('','Thank you, '+who+'!');
     return lines.join('\n');
   }
-  return{PEOPLE,personName,verified,select,message};
+  return{PEOPLE,personName,verified,select,verifyCandidates,message};
 }));
