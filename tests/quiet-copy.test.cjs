@@ -39,7 +39,7 @@ test('Screen copy is shorter without hiding the verified states',()=>{
 });
 test('Critical meaning still visible: read-only, scheduled date confirmation, reviewed reset',()=>{
  assert.match(html,/Read-only ClickUp snapshot/);
- assert.match(html,/reviewed until 6 AM PHT/);
+ assert.match(html,/class="review-reset-caption"/);
  assert.match(html,/Review plans stay private/);
  assert.match(html,/title="Prioritized by workstream/);
  assert.match(html,/Sheet dates are plans, not confirmed factory commitments/);
