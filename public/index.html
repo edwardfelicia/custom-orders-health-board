@@ -638,12 +638,8 @@
       <button type="button" class="followup-close" popovertarget="followup-panel"
         popovertargetaction="hide" aria-label="Close follow-up panel">×</button>
     </header>
-    <div class="followup-people" role="group" aria-label="Select a teammate">
-      <button type="button" data-followup-person="Drew" aria-pressed="false">Drew <span data-followup-count="Drew">0</span></button>
-      <button type="button" data-followup-person="Vicky" aria-pressed="true">Vicky <span data-followup-count="Vicky">0</span></button>
-      <button type="button" data-followup-person="Emily" aria-pressed="false">Emily <span data-followup-count="Emily">0</span></button>
-      <button type="button" data-followup-person="Arra" aria-pressed="false">Arra <span data-followup-count="Arra">0</span></button>
-    </div>
+    <div id="followup-people" class="followup-people" role="group"
+      aria-label="Select a teammate"></div>
     <p class="followup-status" id="followup-status" role="status" aria-live="polite">Waiting for the latest ClickUp snapshot.</p>
     <ol id="followup-items" class="followup-items" aria-label="All explicitly Waiting On tasks"></ol>
     <details id="waiting-on-review" class="followup-review" hidden>
