@@ -51,6 +51,15 @@ test('Poll at most four times daily when fresh, retry hourly on a failure',()=>{
  assert.equal(stale.checked_at,now);
  assert.equal(usage.shouldPoll(stale,Date.parse(stale.attempted_at)+1800000),false);
 });
+test('Manual workflow and release pushes bypass retry delay; cron does not',()=>{
+ const failure=usage.failed(null,now,'403');
+ assert.equal(usage.shouldPoll(failure,Date.parse(now)+9*60000),false);
+ assert.equal(usage.forceCheck('workflow_dispatch','manual'),true);
+ assert.equal(usage.forceCheck('push','native'),true);
+ assert.equal(usage.forceCheck('workflow_dispatch','external-cron'),false);
+ assert.equal(usage.forceCheck('schedule','native'),false);
+ assert.equal(usage.forceCheck('workflow_call','native'),false);
+});
 test('Bar shows real data vs one GiB free allowance, no fake numbers while disconnected',()=>{
  const timestamp=Date.parse(now),sample=usage.checkedSample({bytes:512*1048576,sampled_at:now},now);
  let m=widget.model(sample,timestamp);

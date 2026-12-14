@@ -51,3 +51,4 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           CLICKUP_TOKEN: ${{ secrets.CLICKUP_TOKEN }}
           GUILD_TIMELINE_SHEET_ID: ${{ vars.GUILD_TIMELINE_SHEET_ID }}
+          TRIGGER_ORIGIN: ${{ inputs.trigger_origin || 'native' }}

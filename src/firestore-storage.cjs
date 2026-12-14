@@ -20,6 +20,12 @@ function shouldPoll(previous,nowMs=Date.now()){
   return nowMs-previousAttempt>=
     (validSample(previous)?POLL_OK_MS:POLL_RETRY_MS);
 }
+// A deliberate manual verification or a fresh code deployment should not
+// remain blocked by a cached hourly retry delay after permissions were fixed.
+// External cron dispatches retain the normal bounded sampling cadence.
+function forceCheck(event,origin){
+  return event==='push'||(event==='workflow_dispatch'&&origin==='manual');
+}
 function latestSample(body,project){
   const series=Array.isArray(body?.timeSeries)?body.timeSeries:[];
   let latest=null;
@@ -93,4 +99,4 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
   return checkedSample(latestSample(body,project),stamp);
 }
 module.exports={BYTES_PER_GIB,METRIC,RESOURCE,POLL_OK_MS,POLL_RETRY_MS,
-  validSample,shouldPoll,latestSample,checkedSample,failed,requestStorage};
+  validSample,shouldPoll,forceCheck,latestSample,checkedSample,failed,requestStorage};

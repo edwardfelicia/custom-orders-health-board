@@ -51,7 +51,12 @@ try {
   // default Firestore database. Never scan documents or interrupt ClickUp sync
   // if Monitoring API is disabled or IAM has not been granted yet.
   let storageUsage=old.firestore_storage||null;
-  if(firestoreStorage.shouldPoll(storageUsage,started)){
+  // Explicit "Run workflow" and code pushes verify changed IAM/API settings
+  // immediately; the unattended half-hourly cron still respects its six-hour
+  // success / one-hour failure throttle.
+  const forceStorageCheck=firestoreStorage.forceCheck(
+    process.env.GITHUB_EVENT_NAME,String(process.env.TRIGGER_ORIGIN||''));
+  if(forceStorageCheck||firestoreStorage.shouldPoll(storageUsage,started)){
     try{
       storageUsage=await firestoreStorage.requestStorage(project,credentials,stamp);
       console.log('Firestore storage gauge read:',storageUsage.bytes,
