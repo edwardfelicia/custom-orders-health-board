@@ -73,7 +73,7 @@ try {
       // this on every unattended 30-minute cron, and log only fixed enums
       // and booleans. No IAM, Firebase, or ClickUp writes are performed.
       if(forceStorageCheck &&
-          /^Monitoring denied \\(403;/.test(String(error.message||''))){
+          String(error.message||'').startsWith('Monitoring denied (403;')){
         const check=await firestoreStorage.testMonitoringPermission(project,credentials);
         console.log('Firestore Monitoring IAM self-check:',
           'status='+check.status,
