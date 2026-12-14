@@ -446,12 +446,19 @@
       state.followupPerson=top?.person||'';
     }
     const people=byId('followup-people');
+    const focusedPerson=people.contains(document.activeElement)?
+      document.activeElement?.dataset?.followupPerson:'';
     people.innerHTML=byPerson.map(function(entry){
       const person=entry.person;
       return '<button type="button" data-followup-person="'+esc(person)+
         '" aria-pressed="'+String(person===state.followupPerson)+'">'+
         esc(person)+' <span>'+String(entry.result?.eligible||0)+'</span></button>';
     }).join('');
+    if(focusedPerson){
+      const button=[...people.querySelectorAll('[data-followup-person]')].find(el=>
+        el.dataset.followupPerson===focusedPerson);
+      if(button)button.focus({preventScroll:true});
+    }
     const reviewedHere=function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
     };
