@@ -120,6 +120,56 @@ async function diagnosticProbe(project,accessToken,fetcher){
   }catch(e){return 'ERROR';}
 }
 function b64(obj){return Buffer.from(JSON.stringify(obj)).toString('base64url');}
+/**
+ * One-shot, read-only effective-IAM check as the SAME sync service account.
+ * The Resource Manager testIamPermissions API requires no extra IAM role,
+ * but its OAuth token needs the narrow iam.test scope. Never print a token
+ * or an unfiltered Google error response. Not a policy explanation.
+ */
+async function testMonitoringPermission(project,credentials,fetcher=globalThis.fetch){
+  if(!/^[a-z][a-z0-9-]{4,70}$/.test(project||'')||
+      !credentials?.client_email||!credentials?.private_key||
+      typeof fetcher!=='function')return {status:'INVALID_CONFIG'};
+  try{
+    const current=Math.floor(Date.now()/1000);
+    const header=b64({alg:'RS256',typ:'JWT'});
+    const claims=b64({iss:credentials.client_email,
+      scope:'https://www.googleapis.com/auth/iam.test',
+      aud:'https://oauth2.googleapis.com/token',iat:current,exp:current+300});
+    const payload=header+'.'+claims;
+    const sign=crypto.sign('RSA-SHA256',Buffer.from(payload),
+      credentials.private_key).toString('base64url');
+    const auth=await fetcher('https://oauth2.googleapis.com/token',{
+      method:'POST',signal:AbortSignal.timeout(12000),
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion:payload+'.'+sign}).toString()});
+    if(!auth.ok)return {status:'OAUTH_ERROR'};
+    const token=await auth.json();
+    if(typeof token?.access_token!=='string'||!token.access_token)
+      return {status:'OAUTH_ERROR'};
+    const response=await fetcher('https://cloudresourcemanager.googleapis.com/v1/projects/'+
+      encodeURIComponent(project)+':testIamPermissions',{
+      method:'POST',signal:AbortSignal.timeout(12000),
+      headers:{Authorization:'Bearer '+token.access_token,
+        'Content-Type':'application/json'},
+      body:JSON.stringify({permissions:[
+        'monitoring.timeSeries.list','monitoring.metricDescriptors.list']})});
+    if(!response.ok){
+      return {status:[400,401,403,404,429,500,503].includes(response.status)?
+        'HTTP_'+response.status:'HTTP_OTHER'};
+    }
+    const body=await response.json();
+    // A valid empty permissions list means no requested permissions.
+    // A malformed response must never be reported as an actual denial.
+    if(!Array.isArray(body?.permissions))return {status:'BAD_RESPONSE'};
+    const allowed=new Set(body.permissions);
+    return {status:'OK',
+      timeSeriesGranted:allowed.has('monitoring.timeSeries.list'),
+      descriptorGranted:allowed.has('monitoring.metricDescriptors.list')};
+  }catch(e){return {status:'ERROR'};}
+}
+
 async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch){
   if(!/^[a-z][a-z0-9-]{4,70}$/.test(project||''))throw Error('Invalid Firebase project');
   if(!credentials?.client_email||!credentials?.private_key)throw Error('Service account missing');
@@ -170,5 +220,5 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
 }
 module.exports={BYTES_PER_GIB,METRIC,RESOURCE,POLL_OK_MS,POLL_RETRY_MS,
   validSample,shouldPoll,forceCheck,matchesExpectedFirebaseIdentity,
-  monitoringDiagnosis,monitoringReason,diagnosticProbe,
+  monitoringDiagnosis,monitoringReason,diagnosticProbe,testMonitoringPermission,
   latestSample,checkedSample,failed,requestStorage};
