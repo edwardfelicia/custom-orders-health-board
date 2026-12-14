@@ -16,7 +16,7 @@ test('Header shows both date zones; operations and sync times prefer ET',()=>{
  assert.match(app,/calendarDate\('Asia\/Manila'\)/);
  assert.match(app,/function syncTime\(iso\)/);
  assert.match(app,/timeZone:'America\/New_York'/);
- assert.equal(core.BOARD_TZ,'America/New_York');
+ assert.equal(core.CONFIG.timezone,'America/New_York');
 });
 test('Every reviewed display uses the ET reset label and its PH equivalent',()=>{
  assert.match(html,/class="review-reset-caption"/);
