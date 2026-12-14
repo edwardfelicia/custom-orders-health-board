@@ -60,6 +60,18 @@ function failed(previous,stamp,cause='Monitoring data unavailable'){
     attempted_at:stamp,free_allowance_bytes:BYTES_PER_GIB,
     reason};
 }
+// Only expose a boolean in GitHub logs; never log the service-account key,
+// access token, sensitive Cloud Monitoring response body, or unrelated IAM users.
+function matchesExpectedFirebaseIdentity(credentials,project){
+  return String(credentials?.client_email||'')===
+    'firebase-adminsdk-fbsvc@'+project+'.iam.gserviceaccount.com';
+}
+function monitoringReason(body){
+  const details=Array.isArray(body?.error?.details)?body.error.details:[];
+  const info=details.find(d=>d&&typeof d.reason==='string');
+  const reason=String(info?.reason||'').trim();
+  return /^[A-Z][A-Z0-9_]{2,63}$/.test(reason)?reason:'UNSPECIFIED';
+}
 function b64(obj){return Buffer.from(JSON.stringify(obj)).toString('base64url');}
 async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch){
   if(!/^[a-z][a-z0-9-]{4,70}$/.test(project||''))throw Error('Invalid Firebase project');
@@ -91,7 +103,14 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
     encodeURIComponent(project)+'/timeSeries?'+params,{
     headers:{Authorization:'Bearer '+token.access_token},signal:AbortSignal.timeout(12000)});
   if(!response.ok){
-    if(response.status===403)throw Error('Monitoring access denied (403): enable API and Monitoring Viewer role');
+    if(response.status===403){
+      // Cloud Monitoring distinguishes SERVICE_DISABLED from IAM_DENIED in
+      // google.rpc.ErrorInfo, which is more actionable than HTTP 403 alone.
+      // Log ONLY the enum-style reason, not the provider's error message.
+      let reason='UNSPECIFIED';
+      try{reason=monitoringReason(await response.json())}catch(e){}
+      throw Error('Monitoring access denied (403; reason='+reason+')');
+    }
     if(response.status===404)throw Error('Monitoring metric or API unavailable (404)');
     throw Error('Monitoring storage read failed ('+response.status+')');
   }
@@ -99,4 +118,5 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
   return checkedSample(latestSample(body,project),stamp);
 }
 module.exports={BYTES_PER_GIB,METRIC,RESOURCE,POLL_OK_MS,POLL_RETRY_MS,
-  validSample,shouldPoll,forceCheck,latestSample,checkedSample,failed,requestStorage};
+  validSample,shouldPoll,forceCheck,matchesExpectedFirebaseIdentity,monitoringReason,
+  latestSample,checkedSample,failed,requestStorage};

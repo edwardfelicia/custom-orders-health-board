@@ -51,6 +51,25 @@ test('Poll at most four times daily when fresh, retry hourly on a failure',()=>{
  assert.equal(stale.checked_at,now);
  assert.equal(usage.shouldPoll(stale,Date.parse(stale.attempted_at)+1800000),false);
 });
+test('403 monitoring API diagnostics distinguish disabled API from IAM problems safely',async()=>{
+ assert.equal(usage.monitoringReason({error:{details:[{reason:'SERVICE_DISABLED'}]}}),'SERVICE_DISABLED');
+ assert.equal(usage.monitoringReason({error:{details:[{reason:'IAM_PERMISSION_DENIED'}]}}),'IAM_PERMISSION_DENIED');
+ assert.equal(usage.monitoringReason({error:{message:'secret account info should not appear'}}),'UNSPECIFIED');
+ assert.equal(usage.monitoringReason({error:{details:[{reason:'unsafe text with spaces'}]}}),'UNSPECIFIED');
+ assert.equal(usage.matchesExpectedFirebaseIdentity({client_email:'firebase-adminsdk-fbsvc@'+project+'.iam.gserviceaccount.com'},project),true);
+ assert.equal(usage.matchesExpectedFirebaseIdentity({client_email:'different@'+project+'.iam.gserviceaccount.com'},project),false);
+ const {privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048});
+ const credentials={client_email:'testing@example.iam.gserviceaccount.com',
+  private_key:privateKey.export({type:'pkcs8',format:'pem'})};
+ let attempt=0;
+ const fetcher=async()=>++attempt===1?
+  {ok:true,json:async()=>({access_token:'secret-access-token'})}:
+  {ok:false,status:403,json:async()=>({error:{details:[{reason:'SERVICE_DISABLED'}],
+    message:'do not expose this project secret'}})};
+ await assert.rejects(usage.requestStorage(project,credentials,now,fetcher),
+   e=>e.message==='Monitoring access denied (403; reason=SERVICE_DISABLED)'&&
+       !e.message.includes('secret'));
+});
 test('Manual workflow and release pushes bypass retry delay; cron does not',()=>{
  const failure=usage.failed(null,now,'403');
  assert.equal(usage.shouldPoll(failure,Date.parse(now)+9*60000),false);

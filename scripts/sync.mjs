@@ -57,6 +57,8 @@ try {
   const forceStorageCheck=firestoreStorage.forceCheck(
     process.env.GITHUB_EVENT_NAME,String(process.env.TRIGGER_ORIGIN||''));
   if(forceStorageCheck||firestoreStorage.shouldPoll(storageUsage,started)){
+    console.log('Firestore Monitoring IAM principal matches displayed Firebase account:',
+      firestoreStorage.matchesExpectedFirebaseIdentity(credentials,project));
     try{
       storageUsage=await firestoreStorage.requestStorage(project,credentials,stamp);
       console.log('Firestore storage gauge read:',storageUsage.bytes,
