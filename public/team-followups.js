@@ -1,6 +1,6 @@
-/* Read-only, evidence-based coordination across ClickUp workstreams.
- * The dashboard NEVER sends a message, edits ClickUp or invents task ownership.
- * Custom Orders: exact Waiting On person. Other workstreams: sole named assignee.
+/* Explicit Waiting On only, across all five read-only ClickUp source feeds.
+ * Includes active green/unscored/blocked tasks, not only health alerts.
+ * No assignee guesswork, no sending, no ClickUp modifications.
  */
 (function(root,factory){
   const api=factory();
@@ -9,45 +9,49 @@
 }(typeof window!=='undefined'?window:globalThis,function(){
   'use strict';
   const PEOPLE=Object.freeze(['Drew','Vicky','Emily','Arra']);
+  const SOURCES=Object.freeze([
+    {key:'guild',label:'The Guild',reviewKind:'mold'},
+    {key:'custom',label:'Custom Orders',reviewKind:'custom'},
+    {key:'roadmap',label:'Product Roadmap',reviewKind:'roadmap'},
+    {key:'improvements',label:'Improvement Initiatives',reviewKind:'improvements'},
+    {key:'adhoc',label:'Ad Hoc Tasks',reviewKind:'adhoc'}
+  ]);
   function personName(name){
     return PEOPLE.find(person=>person.toLowerCase()===String(name||'').trim().toLowerCase())||null;
   }
   function verified(item,person){
-    const o=item.order||{};
-    if(item.key==='custom')
-      return String(o.waiting_on||'').trim().toLowerCase()===person.toLowerCase();
-    const assignees=Array.isArray(o.assignees)?o.assignees:[];
-    if(assignees.length!==1)return false;
-    const first=String(assignees[0]?.name||'').trim().split(/\s+/)[0];
-    return first.toLowerCase()===person.toLowerCase();
+    return Boolean(personName(person)&&String(item?.order?.waiting_on||
+      item?.waiting_on||'').trim().toLowerCase()===person.toLowerCase());
   }
   function select(board,portfolio,isReviewed,person='Vicky'){
     const who=personName(person);
-    if(!who)return{person:'',items:[],eligible:0,unavailable:5};
-    if(!board||!portfolio||typeof portfolio.build!=='function')
-      return{person:who,items:[],eligible:0,unavailable:5};
-    const model=portfolio.build(board,isReviewed);
-    const seen=new Set(),all=[];
-    // Portfolio sorts Guild > Custom > Roadmap > Improvements > Ad Hoc.
-    for(const item of model.priorities){
-      const o=item.order||{},id=String(o.task_id||'');
-      if(!id||item.reviewed||!verified(item,who)||seen.has(id))continue;
-      if(!/^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(o.url||'')))continue;
+    if(!who)return{person:'',items:[],eligible:0,unavailable:5,ready:false};
+    const source=board?.followup_index;
+    if(!source||source.source!=='explicit-waiting-on'||!Array.isArray(source.items))
+      return{person:who,items:[],eligible:0,unavailable:5,ready:false};
+    const reviewed=typeof isReviewed==='function'?isReviewed:()=>false;
+    const seen=new Set(),items=[];
+    for(const row of source.items){
+      const src=SOURCES.find(x=>x.key===row.key);
+      const id=String(row.task_id||'');
+      if(!src||!id||!verified(row,who)||seen.has(id))continue;
+      if(reviewed(src.reviewKind,id,row))continue;
+      if(!/^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(row.url||'')))continue;
       seen.add(id);
-      all.push(item);
+      items.push({key:src.key,label:src.label,reviewKind:src.reviewKind,
+        health:row.health||'unscored',order:row});
     }
-    return{person:who,items:all.slice(0,10),eligible:all.length,
-      unavailable:model.totals.unavailable};
+    return{person:who,items,eligible:items.length,ready:true,
+      unavailable:Math.max(0,5-(source.scanned_sources||0))};
   }
   function message(result){
-    const who=personName(result?.person)||'Vicky';
-    const chosen=(Array.isArray(result?.items)?result.items:[]).slice(0,10);
-    if(!chosen.length)return'';
+    const who=personName(result?.person);
+    const chosen=Array.isArray(result?.items)?result.items:[];
+    if(!who||!chosen.length)return'';
     const lines=[
-      'Hi '+who+'! Hope you are doing well.',
-      '',
-      'I am clearing a few priority ClickUp follow-ups that are marked as waiting on you or assigned to you. When you have a chance, could you please share the latest status? If anything is already resolved or needs clarification, just let me know.',
-      ''
+      'Hi '+who+'! Hope you are doing well.','',
+      'I am clearing the ClickUp items currently marked as Waiting On: '+who+
+        '. Could you share the latest status or let me know which ones need clarification?',''
     ];
     chosen.forEach((item,i)=>{
       const name=String(item.order?.name||'Untitled task').replace(/[\r\n]+/g,' ').trim();
