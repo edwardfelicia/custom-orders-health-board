@@ -49,6 +49,33 @@ const history=archive.docs.map(doc=>{
 }).sort((a,b)=>a.id.localeCompare(b.id));
 const changeList=Array.isArray(state.changes)?state.changes:[];
 const syncList=Array.isArray(state.sync_log)?state.sync_log:[];
+const nyDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',
+ year:'numeric',month:'2-digit',day:'2-digit'});
+function localDay(t){
+ const ms=Date.parse(t);if(!Number.isFinite(ms))return '';
+ const p=nyDate.formatToParts(new Date(ms));
+ const v=k=>p.find(x=>x.type===k)?.value||'';
+ return v('year')+'-'+v('month')+'-'+v('day');
+}
+const changesByEtDay={};
+const meaningfulStatus={};
+for(const c of changeList){
+ const timestamp=String(c.detected_at||''),day=localDay(timestamp);
+ if(!day)continue;
+ const field=String(c.field||''),key=day+'|'+field;
+ changesByEtDay[key]=(changesByEtDay[key]||0)+1;
+ if(field==='status'&&String(c.old_value||'')!=='(baseline)'){
+   const from=String(c.old_value||'').toLowerCase(),
+     to=String(c.new_value||'').toLowerCase();
+   if(to==='complete'&&from!=='complete')
+     meaningfulStatus[day]=(meaningfulStatus[day]||0)+1;
+ }
+}
+const syncByEtDay={};
+for(const row of syncList){
+ const day=localDay(String(row.started_at||''));
+ if(day)syncByEtDay[day]=(syncByEtDay[day]||0)+1;
+}
 const metadata={
   private:{
     trend_time_zone:state.trend_state?.timezone||'missing',
@@ -68,8 +95,10 @@ const metadata={
   archive:history,
   changes:{
     count:changeList.length,
-    oldest:iso(changeList[0]?.at||changeList[0]?.timestamp||changeList[0]?.changed_at),
-    newest:iso(changeList.at(-1)?.at||changeList.at(-1)?.timestamp||changeList.at(-1)?.changed_at),
+    oldest:iso(changeList[0]?.detected_at),
+    newest:iso(changeList.at(-1)?.detected_at),
+    field_counts_by_et_day:changesByEtDay,
+    explicit_custom_completions_by_et_day:meaningfulStatus,
     fields:Object.fromEntries([...new Set(changeList.map(x=>String(x.field||'')).filter(Boolean))].sort().map(field=>[
       field,changeList.filter(x=>x.field===field).length
     ]))
@@ -78,7 +107,8 @@ const metadata={
     count:syncList.length,
     oldest:iso(syncList[0]?.started_at),
     newest:iso(syncList.at(-1)?.started_at),
-    early:syncList.slice(0,6).map(x=>iso(x.started_at))
+    early:syncList.slice(0,6).map(x=>iso(x.started_at)),
+    count_by_et_day:syncByEtDay
   }
 };
 console.log('ET_HISTORY_AUDIT_START');
