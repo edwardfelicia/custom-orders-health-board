@@ -143,24 +143,26 @@
     }
     return saved;
   }
-  function manilaISO(){
-    // Future follow-ups and Reviewed both switch workdays at 06:00 PHT.
-    return actionStore.manilaWorkdayDate();
+  function easternISO(){
+    // Follow-up dates and Reviewed roll on the Eastern calendar at midnight.
+    return actionStore.easternWorkdayDate();
   }
   const reviews = window.NFReviewState;
   let reviewStorage = null;
   try { reviewStorage = window.localStorage; } catch (_) { /* In-memory reviews still work. */ }
   let reviewed = reviews.load(reviewStorage);
   let activeReviewWorkday=reviews.workdayKey();
-  // 6 AM PHT is the beginning of the next review workday, not midnight.
+  // A new Eastern calendar day begins at 12 AM ET (DST-aware).
   function reviewDayRollover(){
+    updateDateTiles();
+    refreshReviewResetText();
     const next=reviews.workdayKey();
     if(next===activeReviewWorkday)return;
     activeReviewWorkday=next;
     if(state.board)render();
   }
   function scheduleReviewRollover(){
-    const ms=Date.parse(reviews.nextSixAM())-Date.now()+120;
+    const ms=Date.parse(reviews.nextMidnightET())-Date.now()+120;
     window.setTimeout(function(){
       reviewDayRollover();
       scheduleReviewRollover();
@@ -170,13 +172,21 @@
   function isVisible(o, kind) {
     return !reviews.isHidden(reviewed,kind||'custom',o.task_id,syncId());
   }
+  function reviewResetCaption(){
+    return 'Resets '+reviews.resetLabel();
+  }
+  function refreshReviewResetText(){
+    document.querySelectorAll('.review-reset-caption').forEach(node=>{
+      node.textContent=reviewResetCaption();
+    });
+  }
   function reviewControl(o, kind) {
     if (o.health!=='red' && o.health!=='amber') return '';
     const workspace=['custom','mold','roadmap','adhoc','improvements'].includes(kind)?kind:'custom';
     return '<label class="review-control"><input type="checkbox" data-review-id="'+esc(o.task_id)+
-      '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until next 6 AM Manila time"> Reviewed</label>'+
+      '" data-review-kind="'+workspace+'" aria-label="Mark '+esc(o.name)+' reviewed until '+esc(reviewResetCaption())+'"> Reviewed</label>'+
       (reviews.isReturned(reviewed,workspace,o.task_id,syncId())?
-        '<span class="review-returned" title="Reviewed until 6 AM Manila time; the ClickUp warning is not resolved.">↻ Still needs attention</span>':'');
+        '<span class="review-returned" title="Previously reviewed, the ClickUp warning remains unresolved.">↻ Still needs attention</span>':'');
   }
   function refreshReviewBars() {
     const barIds={custom:'custom-reviewed-bar',mold:'guild-reviewed-bar',
@@ -230,7 +240,7 @@
     else cloudStatus('☁ Reviewed not synced','error');
     render();
     if(state.workspace==='overview'){
-      showFocusFeedback('Reviewed until the next 6:00 AM Manila workday reset, even across ClickUp syncs. The underlying warning remains red/amber.');
+      showFocusFeedback(reviewResetCaption()+'. The underlying warning remains red/amber.');
     }
   }
   function undoReviews(kind) {
@@ -262,14 +272,21 @@
     const mon=months[Number(x[1])-1];
     return (mon || '')+' '+Number(x[2])+(x[0]!==String(new Date().getFullYear())?', '+x[0]:'');
   }
-  function manilaDayNow() {
-    return new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',weekday:'short',month:'long',day:'numeric',year:'numeric'}).format(new Date());
+  function calendarDate(zone){
+    return new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',
+      month:'short',day:'numeric',year:'numeric'}).format(new Date());
+  }
+  function updateDateTiles(){
+    txt('today-date',calendarDate('America/New_York'));
+    txt('manila-date',calendarDate('Asia/Manila'));
   }
   function syncTime(iso) {
     if (!iso) return 'Never synced';
     const date=new Date(iso);
     if (isNaN(date.getTime())) return 'Not available';
-    return new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(date)+' (Manila)';
+    return new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',
+      month:'short',day:'numeric',hour:'numeric',minute:'2-digit',
+      timeZoneName:'short',hour12:true}).format(date);
   }
   function flagHtml(o) {
     if (!o.flags || !o.flags.length) return '<span class="flag green">No flags</span>';
@@ -407,7 +424,7 @@
       if(actionCore && actionPlan && actionStore.key(workstream,item.task_id)){
         const taskContext={key:workstream,label:workstream,order:item};
         const manual=actionStore.get(actionPlan,workstream,item.task_id);
-        const action=actionCore.classify(taskContext,actionPlan.personId,manual,manilaISO(),false);
+        const action=actionCore.classify(taskContext,actionPlan.personId,manual,easternISO(),false);
         prompt+='\n\nDASHBOARD ACTION PLAN (read-only context; independently verify in ClickUp):'+
           '\nAction classification: '+action.group+
           '\nOwner basis: '+action.evidence+
@@ -852,7 +869,7 @@
   }
   function drawActionFocus(){
     if(!state.board||!actionCore)return;
-    const model=actionCore.build(state.board,actionPlan.personId,actionPlan,manilaISO(),
+    const model=actionCore.build(state.board,actionPlan.personId,actionPlan,easternISO(),
       (kind,id)=>reviews.isHidden(reviewed,kind==='guild'?'mold':kind,id,syncId()));
     const picker=byId('action-person');
     const selection=actionPlan.personId;
@@ -1120,7 +1137,7 @@
     const model=portfolio.build(state.board,function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
     });
-    const now=manilaISO();
+    const now=easternISO();
     const filtered=focusQueue.build(model.priorities,{
       queue:byId('focus-queue-filter').value,
       health:byId('focus-health-filter').value,
@@ -1465,7 +1482,7 @@
     txt('count-amber',customTasks.filter(function(o){return o.health==='amber';}).length);
     txt('count-green',customTasks.filter(function(o){return o.health==='green';}).length);
     txt('count-active',board.counts.active);
-    txt('count-parked',board.counts.parked);txt('count-closeout',board.counts.closeout||0);txt('today-date',manilaDayNow());
+    txt('count-parked',board.counts.parked);txt('count-closeout',board.counts.closeout||0);updateDateTiles();
     const guild=board.mold_tracker&&board.mold_tracker.counts||{};
     const guildOrders=(board.mold_tracker&&board.mold_tracker.orders)||[];
     txt('guild-count-red',guildOrders.filter(function(o){return o.health==='red';}).length);
@@ -1614,7 +1631,7 @@
     updateCounterShortcuts();
   }
   function boot() {
-    txt('today-date',manilaDayNow());
+    updateDateTiles();
     selectWorkspace(readStoredWorkspace(),false);
     selectTab('today');
     selectGuildTab('today');
@@ -1796,7 +1813,7 @@
     startPersonalCloud();
     loadBoard();
     window.setInterval(function(){if(!document.hidden)loadBoard();},300000);
-    // A live tab resets at 06:00; suspended tabs catch up when reopened.
+    // A live tab resets at next midnight ET; suspended tabs catch up on focus.
     scheduleReviewRollover();
     window.setInterval(reviewDayRollover,60000);
     window.addEventListener('focus',reviewDayRollover);
