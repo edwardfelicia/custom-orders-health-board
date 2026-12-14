@@ -446,21 +446,21 @@
         String(button.dataset.followupPerson===state.followupPerson));
     });
     const list=byId('followup-items'),copy=byId('followup-copy');
-    if(!selected){
-      txt('followup-status','Waiting for the latest ClickUp snapshot.');
+    if(!selected||!selected.ready){
+      txt('followup-status','Waiting for a new sync to read Waiting On from all five sources.');
       list.innerHTML='';copy.disabled=true;return;
     }
     const amount=selected.items.length;
-    txt('followup-status',selected.eligible?
-      'Top '+amount+' of '+selected.eligible+' verified red/amber tasks for '+selected.person+
+    txt('followup-status',amount?
+      amount+' active task(s) explicitly Waiting On: '+selected.person+
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''):
-      'No verified red/amber tasks for '+selected.person+
+      'No active tasks marked Waiting On: '+selected.person+
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':'')+'.');
     copy.disabled=amount===0;
     copy.textContent='Copy draft'+(amount?' ('+amount+')':'');
     list.innerHTML=amount?selected.items.map(function(item){
       const order=item.order||{};
-      const source=item.key==='custom'?'Waiting On':'Sole assignee';
+      const source=order.is_parked?'On hold · Waiting On':'Waiting On';
       return '<li class="followup-item">'+
         '<a href="'+esc(order.url)+'" target="_blank" rel="noopener noreferrer">'+
           esc(order.name||'Untitled task')+' ↗</a>'+
@@ -478,7 +478,7 @@
     const original=button.textContent;
     copyText(draft).then(function(){
       if(button.isConnected)button.textContent='Copied ✓';
-      const notice='Copied '+selected.items.length+' priority links for '+person+
+      const notice='Copied '+selected.items.length+' Waiting On links for '+person+
         '. Review and send the draft yourself. Nothing was sent automatically.';
       setNotice(notice);
       if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
