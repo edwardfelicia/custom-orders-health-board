@@ -233,3 +233,21 @@ html[data-theme="dark"] .focus-followup-confirmation{background:#223a53;border-c
 html[data-theme="dark"] .focus-followup-preview{color:#d7e9ff}
 html[data-theme="dark"] .focus-followup-confirm{background:#347cba;border-color:#7ba7d7;color:#fff}
 html[data-theme="dark"] .focus-followup-confirm:not(:disabled):hover{background:#286da6}
+
+/* Quiet follow-up dock and compact header in dark mode. */
+html[data-theme="dark"] .workspace-tabs{background:transparent;border:0;border-bottom:1px solid var(--line)}
+html[data-theme="dark"] .workspace-tab.active{background:var(--white);color:var(--ink);box-shadow:none}
+html[data-theme="dark"] .header-tools-panel{background:var(--white);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .header-tools-panel .theme-picker{color:var(--muted)}
+html[data-theme="dark"] .header-tools-panel .sync-action{color:#bddcff}
+html[data-theme="dark"] .followup-fab{background:#264260;color:#f7faff;border-color:#456687}
+html[data-theme="dark"] .followup-panel{background:var(--white);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .followup-people button{color:var(--muted);border-color:var(--line)}
+html[data-theme="dark"] .followup-people button:hover{background:#2a3f56;color:var(--ink)}
+html[data-theme="dark"] .followup-people button[aria-pressed="true"]{background:#294766;color:#f1f7ff;border-color:#84aeec}
+html[data-theme="dark"] .followup-people button span{background:#142235;color:#d4e0ee}
+html[data-theme="dark"] .followup-item a{color:var(--ink)}
+html[data-theme="dark"] .followup-item a:hover{color:#b9dcff}
+html[data-theme="dark"] .followup-footer{background:#142132;border-color:var(--line)}
+html[data-theme="dark"] .followup-copy{background:#315478;border-color:#476c94;color:#fff}
+html[data-theme="dark"] .followup-close:hover{background:#29435e}
