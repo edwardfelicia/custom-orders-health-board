@@ -1,5 +1,5 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261214-compact-followup-first';
+const VERSION='nf-focus-shell-20261214-et-history-product';
 const FILES=['./','./index.html','./styles.css','./dark-mode.css',
   './focus-companion.css','./select-controls.css','./roadmap.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
