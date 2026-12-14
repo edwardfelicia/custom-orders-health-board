@@ -629,7 +629,8 @@
     popovertarget="followup-panel" aria-controls="followup-panel"
     aria-label="Open team follow-up drafts">
     <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>
-    <span>Follow up</span>
+    <span>Follow up</span><span id="followup-review-indicator"
+      class="followup-review-indicator" title="Possible Waiting On gaps to verify" hidden>!</span>
   </button>
   <aside id="followup-panel" class="followup-panel" popover="auto" aria-labelledby="followup-heading">
     <header class="followup-head">
@@ -645,6 +646,11 @@
     </div>
     <p class="followup-status" id="followup-status" role="status" aria-live="polite">Waiting for the latest ClickUp snapshot.</p>
     <ol id="followup-items" class="followup-items" aria-label="All explicitly Waiting On tasks"></ol>
+    <details id="waiting-on-review" class="followup-review" hidden>
+      <summary>Waiting On to verify <span id="waiting-on-review-count">0</span></summary>
+      <p>These statuses suggest a pending handoff. Check ClickUp before choosing a person.</p>
+      <ul id="waiting-on-review-list" aria-label="Possible missing Waiting On choices"></ul>
+    </details>
     <footer class="followup-footer">
       <span>Waiting On in ClickUp · Copy only</span>
       <button type="button" id="followup-copy" class="followup-copy" disabled>Copy draft</button>
