@@ -158,3 +158,53 @@ test('ambiguous 403 probe failures are classified safely and remain optional',as
  assert.equal(result,'HTTP_403');
  assert.equal(await usage.diagnosticProbe(project,'secret-token',async()=>{throw Error('private token');}),'ERROR');
 });
+
+test('IAM self-check uses narrowly scoped OAuth and reads only two permissions',async()=>{
+ const {privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048});
+ const credentials={client_email:'testing@example.iam.gserviceaccount.com',
+   private_key:privateKey.export({type:'pkcs8',format:'pem'})};
+ let calls=0;
+ const fetcher=async(url,init)=>{
+   calls++;
+   if(calls===1){
+     assert.equal(url,'https://oauth2.googleapis.com/token');
+     const assertion=new URLSearchParams(init.body).get('assertion');
+     const scope=JSON.parse(Buffer.from(assertion.split('.')[1],'base64url').toString()).scope;
+     assert.equal(scope,'https://www.googleapis.com/auth/iam.test');
+     return {ok:true,json:async()=>({access_token:'private-token'})};
+   }
+   assert.equal(url,'https://cloudresourcemanager.googleapis.com/v1/projects/'+project+':testIamPermissions');
+   assert.equal(init.method,'POST');
+   assert.equal(init.headers.Authorization,'Bearer private-token');
+   assert.deepEqual(JSON.parse(init.body).permissions,[
+     'monitoring.timeSeries.list','monitoring.metricDescriptors.list']);
+   return {ok:true,json:async()=>({permissions:['monitoring.metricDescriptors.list']})};
+ };
+ const result=await usage.testMonitoringPermission(project,credentials,fetcher);
+ assert.deepEqual(result,{status:'OK',timeSeriesGranted:false,descriptorGranted:true});
+ assert.equal(calls,2);
+});
+test('IAM self-check treats empty protobuf response as denied, errors as unknown',async()=>{
+ const {privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048});
+ const credentials={client_email:'testing@example.iam.gserviceaccount.com',
+   private_key:privateKey.export({type:'pkcs8',format:'pem'})};
+ const fake=body=>async(url)=>{
+   if(url.includes('oauth2.googleapis.com'))
+     return {ok:true,json:async()=>({access_token:'secret-token'})};
+   return {ok:true,json:async()=>body};
+ };
+ assert.deepEqual(await usage.testMonitoringPermission(project,credentials,fake({})),
+   {status:'OK',timeSeriesGranted:false,descriptorGranted:false});
+ assert.deepEqual(await usage.testMonitoringPermission(project,credentials,
+   fake({permissions:['monitoring.timeSeries.list','monitoring.metricDescriptors.list']})),
+   {status:'OK',timeSeriesGranted:true,descriptorGranted:true});
+ assert.equal((await usage.testMonitoringPermission(project,credentials,
+   fake({permissions:'malformed sensitive data'}))).status,'BAD_RESPONSE');
+ const failure=async(url)=>url.includes('oauth2.googleapis.com')?
+   {ok:true,json:async()=>({access_token:'sensitive'})}:
+   {ok:false,status:403,json:async()=>({message:'Never log this token'})};
+ assert.deepEqual(await usage.testMonitoringPermission(project,credentials,failure),
+   {status:'HTTP_403'});
+ assert.deepEqual(await usage.testMonitoringPermission(project,credentials,
+   async()=>{throw Error('secret network error')}),{status:'ERROR'});
+});
