@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'../public',file),'utf8');
 const html=read('index.html'),css=read('select-controls.css'),
   sw=read('sw.js'),app=read('board-app.js');
-test('Every dashboard, header and Pomodoro select uses one consistent closed-control style',()=>{
+test('All dashboard dropdowns retain native arrows with adequate text inset',()=>{
  assert.match(css,/:is\(\.page,\.header-tools-panel,\.pomo-widget,\.pomo-stats-card\) select:not\(\[multiple\]\)/);
  assert.match(css,/min-height:40px/);
  assert.match(css,/padding:8px 12px/);
