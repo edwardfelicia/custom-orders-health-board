@@ -18,8 +18,8 @@
   const NOT_PEOPLE=new Set(['nobody','customer','none','n/a','unknown',
     'not set','unassigned','other','supplier','factory','vendor']);
   function personName(name){
-    const value=String(name||'').trim().replace(/\\s+/g,' ');
-    return value&&value.length<=80&&!/[<>@\\r\\n]/.test(value)&&
+    const value=String(name||'').trim().replace(/\s+/g,' ');
+    return value&&value.length<=80&&!/[<>@\r\n]/.test(value)&&
       !NOT_PEOPLE.has(value.toLowerCase())?value:null;
   }
   function people(board){
@@ -57,7 +57,7 @@
       const id=String(row.task_id||'');
       if(!src||!id||!verified(row,who)||seen.has(id))continue;
       if(reviewed(src.reviewKind,id,row))continue;
-      if(!/^https:\/\/app\.clickup\.com\/[^\\s<>"']+$/i.test(String(row.url||'')))continue;
+      if(!/^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(row.url||'')))continue;
       seen.add(id);
       items.push({key:src.key,label:src.label,reviewKind:src.reviewKind,
         health:row.health||'unscored',order:row});
