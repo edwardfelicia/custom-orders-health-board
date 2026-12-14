@@ -7,7 +7,7 @@ test('All dashboard dropdowns retain native arrows with adequate text inset',()=
  assert.match(css,/:is\(\.page,\.header-tools-panel,\.pomo-widget,\.pomo-stats-card\) select:not\(\[multiple\]\)/);
  assert.match(css,/min-height:40px/);
  assert.match(css,/padding:8px 12px/);
- assert.match(css,/native select arrow/);
+ assert.match(css,/native, accessible select arrow/);
  assert.doesNotMatch(css,/appearance:none|gradient\(|background-position:calc/);
  assert.match(css,/\.focus-toolbar label\{min-width:0\}/);
  assert.match(css,/\.action-identity\{padding:12px 16px/);
