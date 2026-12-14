@@ -17,7 +17,7 @@ function date(value){
   return /^\d{4}-\d\d-\d\d$/.test(s)&&!Number.isNaN(Date.parse(s+'T00:00:00Z'))?s:'';
 }
 function monday(day){
-  if(!date(day))throw new Error('A valid Manila observation day is required');
+  if(!date(day))throw new Error('A valid Eastern observation day is required');
   const d=new Date(day+'T00:00:00Z');
   d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
   return d.toISOString().slice(0,10);
@@ -64,7 +64,11 @@ function evolve(previous,feeds,stamp,day){
   const key=monday(day),today=date(day);
   if(!Number.isFinite(Date.parse(stamp)))throw new Error('Invalid sync time');
   const incoming=sourceState(feeds);
-  const trusted=previous&&previous.version===1&&previous.items&&
+  // Manila-aggregated weekly totals cannot be accurately reclassified into
+  // ET by relabeling their Monday dates. Keep the legacy archive untouched
+  // and start a new observed ET baseline on the first successful ET sync.
+  const trusted=previous&&previous.version===1&&
+    previous.timezone==='America/New_York'&&previous.items&&
     typeof previous.items==='object'&&Array.isArray(previous.weeks);
   if(trusted&&previous.last_sync===stamp)return previous;
   const old=trusted?previous.items:{},baseline=!trusted;
@@ -132,7 +136,7 @@ function evolve(previous,feeds,stamp,day){
   const limit=monday(new Date(Date.parse(key+'T00:00:00Z')-
     (RETENTION_WEEKS-1)*7*86400000).toISOString().slice(0,10));
   return{
-    version:1,timezone:'Asia/Manila',
+    version:1,timezone:'America/New_York',
     first_observed:trusted&&date(previous.first_observed)?previous.first_observed:today,
     last_sync:stamp,retention_weeks:RETENTION_WEEKS,persistence_days:PERSIST_DAYS,
     items:next,weeks:weeks.filter(w=>w.week_start>=limit).sort((a,b)=>a.week_start.localeCompare(b.week_start))
@@ -152,7 +156,7 @@ function publish(state){
 function archiveRecords(state,seed=false){
   const rows=publish(state).weeks;
   return (seed?rows:rows.slice(-1)).map(w=>({
-    schema_version:1,timezone:'Asia/Manila',...w
+    schema_version:1,timezone:state.timezone,...w
   }));
 }
 module.exports={WORKSTREAMS,RETENTION_WEEKS,PERSIST_DAYS,METRICS,
