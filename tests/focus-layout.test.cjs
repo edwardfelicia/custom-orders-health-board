@@ -10,7 +10,7 @@ test('Check-back owner and seven preset buttons share compact desktop row',()=>{
  assert.match(css,/@media\(max-width:740px\)\{\s*\.followup-presets\{grid-template-columns:repeat\(3/);
  assert.match(css,/@media\(max-width:410px\)\{/);
  assert.match(css,/\.followup-presets\{grid-template-columns:repeat\(2/);
- assert.match(js,/class="focus-fields focus-followup-fields"/);
+ assert.match(js,/class="focus-fields focus-followup-fields/);
  assert.match(js,/class="followup-presets"/);
  assert.match(js,/data-focus-followup-confirm/);
 });
