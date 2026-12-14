@@ -953,15 +953,16 @@
            'data-action-kind="'+esc(item.key)+'" data-action-id="'+esc(o.task_id)+
            '" aria-label="Next action owner for '+esc(o.name)+'">'+
            focusOwnerOptions(local.owner||'')+'</select></label>'+
-         '<label>When should I check back?<select data-focus-followup-choice '+
-           'aria-label="Choose when to check back for '+esc(o.name)+'">'+
-           '<option value=""'+(local.review?'':' selected')+'>Choose a follow-up time…</option>'+
-           '<option value="tomorrow">Tomorrow (next workday)</option>'+
-           '<option value="days2">In 2 days</option><option value="days3">In 3 days</option>'+
-           '<option value="week1">In 1 week</option><option value="week2">In 2 weeks</option>'+
-           '<option value="month1">In 1 month</option>'+
-           '<option value="custom"'+(local.review?' selected':'')+'>Custom date…</option>'+
-           '</select></label>'+
+         '<div class="followup-preset-field"><span class="followup-preset-label">'+
+           'When should I check back? · ET</span>'+
+           '<div class="followup-presets" role="group" aria-label="Check-back date shortcuts">'+
+           [['tomorrow','Tomorrow'],['days2','2 days'],['days3','3 days'],
+             ['week1','1 week'],['week2','2 weeks'],['month1','1 month'],
+             ['custom','Custom']].map(function(preset){
+             return '<button type="button" data-focus-followup-choice="'+preset[0]+
+               '" aria-pressed="'+(local.review&&preset[0]==='custom'?'true':'false')+
+               '">'+preset[1]+'</button>';
+           }).join('')+'</div></div>'+
          '<label data-focus-followup-custom'+(local.review?'':' hidden')+'>'+
            'Custom check-back date<input type="date" data-action-edit="review" '+
            'data-focus-followup-date data-action-kind="'+esc(item.key)+
@@ -988,12 +989,12 @@
   function followupInput(){
     const panel=byId('focus-card');
     if(!panel)return null;
-    const choice=panel.querySelector('[data-focus-followup-choice]'),
+    const selected=panel.querySelector('[data-focus-followup-choice][aria-pressed="true"]'),
       owner=panel.querySelector('[data-focus-followup-owner]'),
       custom=panel.querySelector('[data-focus-followup-date]'),
       customLabel=panel.querySelector('[data-focus-followup-custom]');
-    if(!choice||!owner||!custom||!customLabel)return null;
-    return {panel,choice,owner,custom,customLabel};
+    if(!owner||!custom||!customLabel)return null;
+    return {panel,choice:selected?.dataset.focusFollowupChoice||'',owner,custom,customLabel};
   }
   function updateFollowupPreview(){
     const input=followupInput();if(!input)return;
@@ -1001,15 +1002,15 @@
       preview=panel.querySelector('[data-focus-followup-preview]'),
       button=panel.querySelector('[data-focus-followup-confirm]');
     if(!preview||!button)return;
-    const isCustom=choice.value==='custom';
+    const isCustom=choice==='custom';
     customLabel.hidden=!isCustom;
     if(isCustom)custom.min=actionStore.reviewChoiceDate('tomorrow');
-    const today=actionStore.manilaWorkdayDate();
-    const day=isCustom?custom.value:actionStore.reviewChoiceDate(choice.value);
+    const today=actionStore.easternWorkdayDate();
+    const day=isCustom?custom.value:actionStore.reviewChoiceDate(choice);
     const valid=Boolean(day&&actionStore.validDay(day)&&day>today);
     button.disabled=!valid;
     button.dataset.confirmDate=valid?day:'';
-    if(!choice.value)preview.textContent='Choose a date. Nothing saved yet.';
+    if(!choice)preview.textContent='Choose a date. Nothing saved yet.';
     else if(!valid)preview.textContent='Select a future date.';
     else{
       const readable=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{
@@ -1026,17 +1027,17 @@
       showFocusFeedback('The selected task changed. Reopen Waiting / follow up and choose again.',true);
       return;
     }
-    // If 06:00 passed with the form open, force a fresh explicit confirmation
+    // If midnight ET passed with the form open, require fresh confirmation
     // rather than silently saving a different date than the user previewed.
     const previewDate=button.dataset.confirmDate;
-    const date=input.choice.value==='custom'?input.custom.value:
-      actionStore.reviewChoiceDate(input.choice.value);
+    const date=input.choice==='custom'?input.custom.value:
+      actionStore.reviewChoiceDate(input.choice);
     if(previewDate!==date){
       updateFollowupPreview();
       showFocusFeedback('The workday changed. Review the updated date and confirm again.',true);
       return;
     }
-    if(!date||!actionStore.validDay(date)||date<=actionStore.manilaWorkdayDate()){
+    if(!date||!actionStore.validDay(date)||date<=actionStore.easternWorkdayDate()){
       updateFollowupPreview();
       showFocusFeedback('Choose a valid future check-back date before confirming.',true);
       return;
@@ -1649,6 +1650,13 @@
       });
     });
     byId('overview-workspace').addEventListener('click',function(event){
+      const preset=event.target.closest('button[data-focus-followup-choice]');
+      if(preset&&byId('focus-card').contains(preset)){
+        const buttons=byId('focus-card').querySelectorAll('button[data-focus-followup-choice]');
+        buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===preset)));
+        updateFollowupPreview();
+        return;
+      }
       const confirm=event.target.closest('[data-focus-followup-confirm]');
       if(confirm&&byId('focus-card').contains(confirm)){
         confirmFocusFollowup(confirm);
@@ -1665,8 +1673,7 @@
     for(const eventType of ['change','input']){
       byId('overview-workspace').addEventListener(eventType,function(event){
         if(!byId('focus-card').contains(event.target))return;
-        if(event.target.closest('[data-focus-followup-choice],'+
-           '[data-focus-followup-owner],[data-focus-followup-date]'))
+        if(event.target.closest('[data-focus-followup-owner],[data-focus-followup-date]'))
           updateFollowupPreview();
       });
     }
