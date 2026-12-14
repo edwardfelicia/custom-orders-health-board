@@ -9,7 +9,7 @@ const raw=process.env.FIREBASE_SERVICE_ACCOUNT;
 if(!project||!raw)throw Error('Firebase credentials unavailable');
 const credentials=JSON.parse(raw);
 if(credentials.project_id!==project)throw Error('Project mismatch');
-admin.initializeApp({credential:admin.credential.cert(credentials),projectId:project});
+if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(credentials),projectId:project});
 const db=admin.firestore();
 
 const metricKeys=['new_alerts','cleared_warnings','cleared_same_status',
