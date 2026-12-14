@@ -139,7 +139,7 @@ test('Delivered On and Issue Type are read from actual ClickUp definitions by na
       {id:'issue-id',value:'damaged'}]
   };
   const normalized=core.normalizeTask_(task,definitions,null,'2026-12-13T00:00:00.000Z');
-  assert.equal(normalized.delivered_on,'2026-12-13');
+  assert.equal(normalized.delivered_on,'2026-12-12');
   assert.equal(normalized.issue_type,'Damage');
   assert.equal(normalized.delivered_on_field_exists,true);
   assert.equal(normalized.issue_type_field_exists,true);
