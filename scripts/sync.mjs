@@ -136,7 +136,7 @@ try {
   // date-only field change during this one-time ET cutover is not evidence
   // that ClickUp was edited. Keep all non-date changes and resume normal
   // date change detection from the next ET-normalized snapshot.
-  const calendarCutover=old.date_calendar_version!=='ET-v2';
+  const calendarCutover=old.date_calendar_version!=='ET-v3';
   const observedChanges=core.makeChanges_(previous,orders,stamp);
   const changes=calendarCutover?observedChanges.filter(x=>
     !['due_date','delivered_on'].includes(x.field)):observedChanges;
@@ -188,7 +188,7 @@ try {
   const archiveWeeks=trends.archiveRecords(currentTrends,old.trend_archive_version!==1);
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
     trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,
-    firestore_storage:storageUsage,date_calendar_version:'ET-v2',version:4};
+    firestore_storage:storageUsage,date_calendar_version:'ET-v3',version:4};
   const publishedData={payload:board,synced_at:stamp};
   // Size ONLY the two UTF-8 JSON document payloads already being written by
   // this sync, before inserting the measurement and daily history themselves.
