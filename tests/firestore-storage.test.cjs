@@ -152,7 +152,7 @@ test('ambiguous 403 probes only read-only metric descriptors, never logs respons
    assert.equal(query.searchParams.get('pageSize'),'1');
    return {ok:true,json:async()=>{throw Error('Do not read probe response data');}};
  };
- await assert.rejects(usage.requestStorage(project,credentials,now,fetcher),error=>
+ await assert.rejects(usage.requestStorage(project,credentials,now,fetcher,true),error=>
    error.message.includes('rpc=PERMISSION_DENIED')&&
    error.message.includes('reason=UNSPECIFIED')&&
    error.message.includes('descriptor=OK')&&
@@ -272,6 +272,9 @@ test('control probe is opt-in, only after an ambiguous Monitoring 403',async()=>
  assert(calls.at(-1).includes('compute.googleapis.com'));
  calls.length=0;
  await assert.rejects(usage.requestStorage(project,credentials,now,fake),
-  e=>e.message.includes('control=SKIPPED'));
- assert.equal(calls.filter(u=>u.includes('/timeSeries?')).length,2);
+  e=>e.message.includes('control=SKIPPED')&&
+     e.message.includes('minimal=SKIPPED')&&
+     e.message.includes('descriptor=SKIPPED'));
+ assert.equal(calls.filter(u=>u.includes('/timeSeries?')).length,1);
+ assert.equal(calls.filter(u=>u.includes('/metricDescriptors?')).length,0);
 });
