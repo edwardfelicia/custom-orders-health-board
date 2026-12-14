@@ -70,11 +70,17 @@ function waitingOn_(task,definitions){
   const raw=field.value;
   const key=raw&&typeof raw==='object'?(raw.id??raw.orderindex??raw.value):raw;
   const label=raw&&typeof raw==='object'?raw.name||raw.label:raw;
-  const match=(Array.isArray(options)?options:[]).find(option=>
-    !option?.deleted&&!option?.disabled&&
-    (String(option.id)===String(key)||String(option.orderindex)===String(key)||
-      cleanWaitingOnName_(option.name||option.label).toLowerCase()===
-      cleanWaitingOnName_(label).toLowerCase()));
+  const labelName=cleanWaitingOnName_(label).toLowerCase();
+  const match=(Array.isArray(options)?options:[]).find(option=>{
+    if(option?.deleted||option?.disabled)return false;
+    const idMatch=key!==undefined&&key!==null&&option?.id!==undefined&&
+      String(option.id)===String(key);
+    const indexMatch=key!==undefined&&key!==null&&option?.orderindex!==undefined&&
+      String(option.orderindex)===String(key);
+    const namedMatch=Boolean(labelName)&&
+      cleanWaitingOnName_(option.name||option.label).toLowerCase()===labelName;
+    return idMatch||indexMatch||namedMatch;
+  });
   return cleanWaitingOnName_(match?.name||match?.label);
 }
 function decorate_(task,definitions){
