@@ -116,3 +116,14 @@ test('Every copied task button is labeled Copy prompt, not Claude',()=>{
   assert.doesNotMatch(ui,/>Copy Claude prompt<\/button>/);
   assert.doesNotMatch(html,/Copy Claude prompt/);
 });
+
+test('Custom Orders Playbook is source-checked without exposing private document links',()=>{
+  const text=prompts.order(sample);
+  assert.match(text,/Process Map, Intake Checklist, Rules of Thumb, Account Exceptions/);
+  assert.match(text,/Drew Rulings, Conflicts to Raise, and Project Coverage/);
+  assert.match(text,/historical supplier figure or one-off decision/);
+  assert.match(text,/Distinguish standing policies from dated examples and one-off rulings/);
+  assert.doesNotMatch(promptSource,/docs\.google\.com\/(?:document|spreadsheets)\/d\//);
+  const guild=prompts.mold({task_id:'g1',name:'Example Guild task',status:'in progress',flags:[]});
+  assert.doesNotMatch(guild,/Read the relevant NF Custom Orders Playbook sections/);
+});

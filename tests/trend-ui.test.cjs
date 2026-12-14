@@ -23,11 +23,11 @@ test('Trend rendering is loaded on snapshot changes and selector changes',()=>{
  assert.match(app,/addEventListener\('change',drawTrends\)/);
 });
 test('Drew view, digest and ledger remain planning-only',()=>{
- assert.match(roadmap,/Future phase: Drew executive view/);
- assert.match(roadmap,/weekly\/monthly digests/);
- assert.match(roadmap,/NOT IMPLEMENTED/);
- assert.match(roadmap,/Do not create or edit a Sheet/);
+ // Private planning notes were moved out of this public repository.
+ assert.match(roadmap,/Internal documentation relocated/);
  assert(!app.includes('sendDrewDigest'));
+ assert(!app.includes('sendMonthlyDigest'));
+ assert(!app.includes('createDrewLedger'));
 });
 test('Phase 3 is read-only; no client historical writes or extra sign-in privileges',()=>{
  const rules=read('firestore.rules');
