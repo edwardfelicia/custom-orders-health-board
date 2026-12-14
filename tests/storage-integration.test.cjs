@@ -31,7 +31,7 @@ test('Only server-side Cloud Monitoring result is published through protected bo
 test('Offline PWA shell includes meter logic and refreshes cache version',()=>{
  const sw=file('public/sw.js');
  assert.match(sw,/\.\/storage-usage\.js/);
- assert.match(sw,/nf-focus-shell-20261214-compact-followup-first/);
+ assert.match(sw,/nf-focus-shell-20261214-et-history-product/);
 });
 test('No new public Firestore rule, unknown usage never shown as success',()=>{
  const rules=file('firestore.rules');
