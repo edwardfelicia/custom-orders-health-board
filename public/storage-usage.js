@@ -78,7 +78,7 @@
       sizeKiB.toLocaleString('en-US',{maximumFractionDigits:1})+' KiB':
       (bytes/1048576).toLocaleString('en-US',{maximumFractionDigits:2})+' MiB';
     const compared=typeof value.baseline_day==='string'&&
-      /^\\d{4}-\\d\\d-\\d\\d$/.test(value.baseline_day)&&
+      /^\d{4}-\d\d-\d\d$/.test(value.baseline_day)&&
       Number.isFinite(value.change_pct)&&Number.isSafeInteger(value.change_bytes);
     const pct=compared?value.change_pct:0;
     const change=stale?'Last sample is stale':
