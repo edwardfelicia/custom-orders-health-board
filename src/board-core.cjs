@@ -1,5 +1,5 @@
 /** Custom Orders Health Board. Free, read-only ClickUp edition. */
-const BOARD_TZ = 'Asia/Manila';
+const BOARD_TZ = 'America/New_York';
 const BOARD_LIST_ID = '901327795187';
 const BOARD_DOMAIN = 'norsefoundry.com';
 const BOARD_SHEET_NAMES = ['Config', 'Orders', 'ChangeLog', 'SyncLog'];
@@ -52,7 +52,7 @@ const CHANGE_COLUMNS = ['detected_at','task_id','field','old_value','new_value']
 const SYNC_COLUMNS = ['started_at','duration_ms','tasks_read','api_calls','result','error_text'];
 const CONFIG_DEFAULTS = [
   ['list_id', BOARD_LIST_ID, 'Only New Custom Orders, no other ClickUp lists.'],
-  ['timezone', BOARD_TZ, 'Health checks use Manila calendar days.'],
+  ['timezone', BOARD_TZ, 'Health checks use US Eastern calendar days (EST/EDT).'],
   ['due_soon_days', '2', 'H2'],
   ['my_move_amber_days', '3', 'H4'],
   ['my_move_red_days', '7', 'H4'],
@@ -98,10 +98,10 @@ function dateTimeISO_(value) {
   const date = value instanceof Date ? value : new Date(Number(value) || value);
   return Number.isFinite(date.getTime()) ? date.toISOString() : '';
 }
-function manilaToday_(time) { return dayISO_(time || new Date()); }
+function easternToday_(time) { return dayISO_(time || new Date()); }
 function daysBetween_(fromDay, toDay) {
   if (!fromDay || !toDay) return null;
-  // Compare calendar dates, not elapsed milliseconds. Manila is always UTC+8.
+  // Compare plain ET calendar dates, not elapsed milliseconds across DST.
   const a = String(fromDay).slice(0, 10).split('-').map(Number);
   const b = String(toDay).slice(0, 10).split('-').map(Number);
   if (a.length !== 3 || b.length !== 3 || a.some(isNaN) || b.some(isNaN)) return null;
@@ -449,7 +449,7 @@ function buildStageTimes_(orders, changes) {
   });
 }
 function buildHistory_(orders, changes) {
-  const today = manilaToday_(new Date());
+  const today = easternToday_(new Date());
   return {
     outcomes:{'30':buildOutcomes_(orders,changes,today,30),'90':buildOutcomes_(orders,changes,today,90),'all':buildOutcomes_(orders,changes,today,null)},
     stage_times:buildStageTimes_(orders,changes),
@@ -479,7 +479,7 @@ function rowToBoard_(row, today) {
 }
 function assembleBoard_(orders, changes, syncRows, cfg, stamp, moldOrders = []) {
   const now = new Date(stamp);
-  const today = manilaToday_(now);
+  const today = easternToday_(now);
   const rows = orders.map(o => rowToBoard_(o,today));
   const latest = syncRows.length ? syncRows[syncRows.length-1] : null;
   const lastOk = syncRows.slice().reverse().find(e => e.result === 'ok');
@@ -544,5 +544,5 @@ function makeChanges_(oldRows,newRows,stamp) {
 }
 const CONFIG = Object.fromEntries(CONFIG_DEFAULTS.map(([key, value])=>[key,value]));
 module.exports={ BOARD_LIST_ID,BOARD_FIELD_IDS, CONFIG, configNumber_, dayISO_,
-  dateTimeISO_, manilaToday_, daysBetween_, getStage_, scoreOrder_,prioritySort_,
+  dateTimeISO_, easternToday_, daysBetween_, getStage_, scoreOrder_,prioritySort_,
   normalizeTask_, makeChanges_, assembleBoard_,buildHistory_};
