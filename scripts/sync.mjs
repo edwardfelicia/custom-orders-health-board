@@ -91,7 +91,7 @@ try {
       }
     }
   }
-  const today=core.manilaToday_(stamp);
+  const today=core.easternToday_(stamp);
   const orders=tasks.map(task=>core.scoreOrder_(core.normalizeTask_(task,definitions,previousMap[String(task.id)],stamp),core.CONFIG,today));
   orders.sort(core.prioritySort_);
   const moldOrders=moldFeed.tasks.map(task=>mold.scoreTask_(
@@ -200,7 +200,10 @@ try {
   for(const week of archiveWeeks){
     if(!/^\d{4}-\d\d-\d\d$/.test(week.week_start))
       throw new Error('Invalid weekly history key');
-    batch.set(db.doc('weeklyHealthHistory/'+week.week_start),week);
+    // Historical Manila weekly archives retain their original calendar.
+    // ET weeks use distinct document IDs so the same Monday never silently
+    // overwrites a legacy Manila record with differently grouped events.
+    batch.set(db.doc('weeklyHealthHistory/ET_'+week.week_start),week);
   }
   await batch.commit();
   console.log('Weekly health history archived:',archiveWeeks.length,
