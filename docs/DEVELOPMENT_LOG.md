@@ -2,6 +2,12 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Extend Pomodoro completion alert to at least three seconds
+- **User request:** Completion alarms should be audible for at least three seconds so they are harder to miss.
+- **Implementation:** Both focus-finished and rest-finished alerts now schedule ten Web Audio pulses (0.34 seconds apart, last pulse ends at approximately 3.3 seconds). Longer vibration pattern where supported; same sound toggle, device ownership, Spotify pause and notifications. PWA service-worker version bumped for cache refresh.
+- **Caveat:** Browser and device audio permissions still apply. Foreground audio is best effort, and native background alarm reliability is not implemented.
+- **Verification:** Unit regression added for audio schedule and vibration duration. Test results and live PWA deployment need independent verification.
+
 ## 2026-12-14: Re-register ClickUp schedule in a dedicated workflow
 - **Evidence:** The GitHub Actions workflow is enabled, and the read-only ClickUp sync completes successfully on manual/push events. The recent GitHub Actions history showed **no `schedule` event** for this workflow, even after editing its cron to :17/:47.
 - **Change:** Moved cron to a newly created `sync-scheduler.yml` workflow that invokes the unchanged `sync.yml` job via `workflow_call`. The original workflow retains manual and push dispatch; a shared concurrency group prevents simultaneous ClickUp syncs. The dedicated schedule is at :17/:47 UTC, equal to :17/:47 on Manila clocks.

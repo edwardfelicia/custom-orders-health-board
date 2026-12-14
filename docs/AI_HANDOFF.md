@@ -8,6 +8,7 @@
 Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboard and digests remain future work; cross-chat context persists in GitHub.
 
 ## Just completed
+- Extended the Focus Companion's audible alarm for both focus completion and break completion from three short pulses to ten pulses spanning over 3 seconds; aligned vibration and bumped PWA shell cache to deliver the new script. Browser audio permission and foreground/background limits remain unchanged.
 - Split GitHub Actions ClickUp sync scheduling into a **new** `.github/workflows/sync-scheduler.yml` (cron :17/:47 Manila) calling the existing `sync.yml` through `workflow_call`. Original sync also retains manual and push triggers. This preserves the existing read-only sync code, private credentials, and shared concurrency lock.
 - Addressed a reported pure-white Pages site with a deployment-layout mitigation: the custom GitHub Pages workflow now publishes both a root redirect and the full `public/` app together, matching the repository-root Pages build. This does not establish that the live site is fixed; verify deployed HTTP behavior and browser console.
 - Refined the Vicky copy message to omit internal health colors (red/amber). Selection and ranking still use internal health scores; the recipient receives only task titles, workstreams and ClickUp links.

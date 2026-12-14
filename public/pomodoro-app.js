@@ -190,18 +190,22 @@
     if(audio&&audio.state==='suspended')audio.resume().catch(()=>{});
     if(audio&&audio.state==='running'){
       const start=audio.currentTime;
-      for(let n=0;n<3;n++){
+      // Ten clear pulses, lasting just over 3 seconds (previously <0.5s).
+      for(let n=0;n<10;n++){
         const osc=audio.createOscillator(),gain=audio.createGain();
         osc.type='sine';osc.frequency.value=eventType==='focusDone'?740:910;
-        const time=start+.16*n;
+        const time=start+.34*n;
         gain.gain.setValueAtTime(0.001,time);
-        gain.gain.exponentialRampToValueAtTime(.18,time+.02);
-        gain.gain.exponentialRampToValueAtTime(.001,time+.13);
+        gain.gain.exponentialRampToValueAtTime(.18,time+.025);
+        gain.gain.exponentialRampToValueAtTime(.001,time+.23);
         osc.connect(gain);gain.connect(audio.destination);
-        osc.start(time);osc.stop(time+.15);
+        osc.start(time);osc.stop(time+.24);
       }
     }
-    if(navigator.vibrate)try{navigator.vibrate([180,90,180])}catch(e){}
+    if(navigator.vibrate)try{
+      // Matches the longer audible alert where vibration is supported.
+      navigator.vibrate(Array.from({length:19},(_,i)=>i%2===0?230:110));
+    }catch(e){}
     notify(eventType==='focusDone'?'☕ Time to rest':'🍅 Rest finished',
       eventType==='focusDone'?'Music paused. Your break is running.':'Break complete. Start your next focus when ready.');
   }
