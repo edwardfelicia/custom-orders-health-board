@@ -12,6 +12,12 @@ on:
   # A separate scheduler registers a new GitHub Actions cron event.
   workflow_call:
   workflow_dispatch:
+    inputs:
+      trigger_origin:
+        description: 'Optional audit label for dispatch source'
+        required: false
+        type: string
+        default: manual
 permissions:
   contents: read
 # Never run two ClickUp reads in parallel if a scheduled event is delayed.
@@ -36,7 +42,9 @@ jobs:
       - run: npm install --omit=dev --no-audit --no-fund
         if: steps.deps-cache.outputs.cache-hit != 'true'
       - name: Record trigger source
-        run: echo "Trigger=$GITHUB_EVENT_NAME UTC=$(date -u +%FT%TZ)"
+        env:
+          TRIGGER_ORIGIN: ${{ inputs.trigger_origin || 'native' }}
+        run: echo "Trigger=$GITHUB_EVENT_NAME Origin=$TRIGGER_ORIGIN UTC=$(date -u +%FT%TZ)"
       - run: npm run sync
         env:
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}

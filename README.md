@@ -309,3 +309,7 @@ Use **Overview > Vicky attention list > Copy top 10 for Vicky**. The Custom Orde
 ### Longer Pomodoro completion alarm
 
 The focus-finished and rest-finished audible alerts now pulse for **approximately 3.3 seconds**, with a similarly extended vibration pattern on supported devices. This changes only alert duration; the alarm toggle and selected alarm device still control whether an alert can sound. The **Enable sound + notifications** button may be needed to unlock browser audio. Phone operating systems can still suspend audio when locked or in the background. The PWA shell cache version was updated so the installed app receives the revised script after its next successful update.
+
+## External 30-minute ClickUp scheduler
+
+GitHub's native cron did not produce observed scheduled runs, while manual and push syncs succeeded. An **external workflow-dispatch integration is now prepared**, but **not active** until the account owner configures its private GitHub credential and a cron-job.org job. See [docs/EXTERNAL_SYNC_SETUP.md](docs/EXTERNAL_SYNC_SETUP.md) for the exact least-privilege instructions, trigger-source audit label, safety caveats and two-run acceptance test. Do not treat a code commit or HTTP 204 as proof the private Firestore snapshot updated.

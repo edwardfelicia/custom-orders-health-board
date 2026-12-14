@@ -2,6 +2,12 @@
 
 This is a **curated, append-only record of significant decisions**, not an exhaustive commit history. Each entry cites code/commit evidence. If the current deployed app disagrees, verify the live workflow and add a later correction; do not rewrite historical entries as if a future feature existed earlier. Keep customer data and secrets out of this public file.
 
+## 2026-12-14: Prepare external 30-minute ClickUp trigger
+- **Evidence:** Native GitHub scheduler still has no observed scheduled runs; manual/push sync is successful. The request is to make the 30-minute automatic sync dependable, not to rewrite ClickUp read logic.
+- **Implementation:** Documented the owner-side cron-job.org setup, the narrowest supported GitHub fine-grained token scope (Actions/write on this repository), exact HTTP dispatch payload, protection rules and two-run acceptance test. Added optional `trigger_origin` to the existing manual-dispatch workflow to distinguish external cron from manual/push.
+- **Status:** Prepared in repository only. A private external scheduler account and GitHub token have **not** been provisioned; no automatic external schedule has been activated or verified. Existing GitHub cron remains pending verified cutover.
+- **Safety:** No credentials were committed. Existing read-only ClickUp and atomic Firestore writes are unchanged.
+
 ## 2026-12-14: Extend Pomodoro completion alert to at least three seconds
 - **User request:** Completion alarms should be audible for at least three seconds so they are harder to miss.
 - **Implementation:** Both focus-finished and rest-finished alerts now schedule ten Web Audio pulses (0.34 seconds apart, last pulse ends at approximately 3.3 seconds). Longer vibration pattern where supported; same sound toggle, device ownership, Spotify pause and notifications. PWA service-worker version bumped for cache refresh.

@@ -5,9 +5,11 @@
 **Freshness rule:** This SHA is a historical checkpoint, **not** a claim that it is still HEAD. Before acting, fetch current `main`, recent commits, relevant files and check results. If newer commits exist, reconcile and update this file.
 
 ## Immediate objective
+Prepare, securely configure and independently verify a dependable externally scheduled ClickUp sync; owner-managed external account and scoped GitHub credential are still required. **Not active as of this checkpoint**.
 Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboard and digests remain future work; cross-chat context persists in GitHub.
 
 ## Just completed
+- Prepared [EXTERNAL_SYNC_SETUP.md](EXTERNAL_SYNC_SETUP.md) for a 30-minute external cron-job.org POST to the existing GitHub `workflow_dispatch` endpoint. Added an optional `trigger_origin` dispatch label for auditing the source of execution; no private credential, ClickUp business write, new Firebase permission or external service job was created. **User-owned external setup and two unattended successful runs remain outstanding.**
 - Extended the Focus Companion's audible alarm for both focus completion and break completion from three short pulses to ten pulses spanning over 3 seconds; aligned vibration and bumped PWA shell cache to deliver the new script. Browser audio permission and foreground/background limits remain unchanged.
 - Split GitHub Actions ClickUp sync scheduling into a **new** `.github/workflows/sync-scheduler.yml` (cron :17/:47 Manila) calling the existing `sync.yml` through `workflow_call`. Original sync also retains manual and push triggers. This preserves the existing read-only sync code, private credentials, and shared concurrency lock.
 - Addressed a reported pure-white Pages site with a deployment-layout mitigation: the custom GitHub Pages workflow now publishes both a root redirect and the full `public/` app together, matching the repository-root Pages build. This does not establish that the live site is fixed; verify deployed HTTP behavior and browser console.
