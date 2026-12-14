@@ -108,8 +108,8 @@ test('Responsive minimal header, Pomodoro collision handling and favicon',()=>{
  assert.match(selects,/flex-wrap:wrap/);
  assert.match(selects,/max-height:104px/);
  assert.match(selects,/select:not\(\[multiple\]\)/);
- assert.match(selects,/padding:9px 38px 9px 13px/);
- assert.match(selects,/html\[data-theme="dark"\]/);
+ assert.match(selects,/padding:8px 12px/);
+ assert.doesNotMatch(selects,/appearance:none|linear-gradient\(/);
  assert.match(sw,/select-controls\.css/);
  assert.match(dark,/\.followup-panel/);
  assert.match(sw,/\.\/team-followups\.js/);
