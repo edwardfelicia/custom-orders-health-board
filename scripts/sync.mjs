@@ -86,18 +86,6 @@ try {
           check.status==='OK'?
             'metricDescriptors.list='+(check.descriptorGranted?'granted':'not-granted'):
             'metricDescriptors.list=unknown');
-        // Owner's API Explorer returned 200 and project IAM is independently
-        // granted. Compare token scopes without modifying the production
-        // monitoring.read scope or mutating any Cloud/Firebase resources.
-        if(check.status==='OK'&&check.timeSeriesGranted){
-          const monitoring=await firestoreStorage.compareMonitoringScope(
-            project,credentials,stamp,'monitoring');
-          const cloudPlatform=monitoring==='OK'?'SKIPPED':
-            await firestoreStorage.compareMonitoringScope(
-              project,credentials,stamp,'cloud-platform');
-          console.log('Firestore Monitoring scope comparison:',
-            'monitoring='+monitoring,'cloud-platform='+cloudPlatform);
-        }
       }
     }
   }
