@@ -971,11 +971,13 @@ html[data-theme="dark"] .followup-presets button[aria-pressed="true"]{
 .product-focus-highlights strong{color:var(--ink)}
 .product-focus-warning{margin:8px 0;color:#835828;background:#fff1da;
   border:1px solid #ebd2ad;border-radius:7px;padding:8px 10px;font-size:11px}
-.product-task-table-wrap{max-width:100%;overflow-x:auto;scrollbar-width:thin;
+.product-task-table-wrap{max-width:100%;max-height:380px;
+  overflow:auto;scrollbar-width:thin;
   border:1px solid var(--line);border-radius:9px}
 .product-task-table{border-collapse:collapse;width:100%;min-width:590px;
   font-size:11px;line-height:1.4}
 .product-task-table th{font-size:10px;text-align:left;white-space:nowrap;
+  position:sticky;top:0;z-index:1;
   padding:9px 10px;background:var(--white);color:var(--ink);
   border-bottom:1px solid var(--line)}
 .product-task-table td{padding:9px 10px;vertical-align:top;
