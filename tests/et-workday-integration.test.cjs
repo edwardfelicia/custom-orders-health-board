@@ -54,5 +54,6 @@ test('ET also drives task scoring and new weekly health observations',()=>{
 test('Date-only ClickUp custom fields retain their literal dates',()=>{
  assert.equal(core.clickUpDateISO_('2027-01-05'),'2027-01-05');
  assert.equal(core.clickUpDateISO_(Date.parse('2027-01-05T00:00:00Z')),'2027-01-05');
+ assert.equal(core.clickUpDateISO_(Date.parse('2026-12-12T18:00:00Z')),'2026-12-13');
  assert.equal(core.dayISO_(Date.parse('2027-01-05T00:00:00Z')),'2027-01-04');
 });
