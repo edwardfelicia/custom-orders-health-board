@@ -18,7 +18,7 @@ function normalizeTask_(task,stamp,definitions){
     name:String(task.name||'(untitled)'),
     url:/^https:\/\/app\.clickup\.com\//.test(url)?url:'https://app.clickup.com/t/'+encodeURIComponent(task.id),
     status,
-    due_date:core.dayISO_(task.due_date),
+    due_date:core.clickUpDateISO_(task.due_date),
     updated_at:core.dateTimeISO_(task.date_updated),
     priority:String(task.priority?.priority||''),
     ...actions.decorate_(task,definitions),
