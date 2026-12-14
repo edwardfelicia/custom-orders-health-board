@@ -21,6 +21,9 @@ Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboa
 - This documentation foundation adds `PROJECT_CONTEXT.md`, `DEVELOPMENT_LOG.md`, `AI_HANDOFF.md` and a contribution checklist. It changes documentation only; it does not modify operations or product behavior.
 
 ## Verified at this checkpoint
+- **Guild timeline source code:** latest observed `b1d1ae3f38a262d1ee0a3c7c3fbe2fc50ed336e0` on `main`. Full Node test suite **212 passed, 0 failed** in GitHub Actions run `49241794983`; source parsing and JS syntax checks passed.
+- **Deployment:** both the custom GitHub Pages workflow `49241794979` and GitHub's Pages build/deploy `49241792708` reported **success** for that revision. The authenticated browser UI was **not** independently verified.
+- **Guild live data:** **not active** until the owner sets `GUILD_TIMELINE_SHEET_ID`, shares the exact Sheet with the existing service account, and enables Google Sheets API. No successful Sheets read has been verified.
 - Latest code examined prior to these new docs: `f63e0bf5` on `main`.
 - GitHub Pages deployment and Firebase rules deployment for `f63e0bf5`: GitHub Actions reported **success**.
 - Live browser behavior after that deployment: **not independently verified** in this handoff.
@@ -28,7 +31,7 @@ Verify the new Vicky consolidated top-ten draft action. Drew's executive dashboa
 - Historical Firestore Gmail-link documents: **not deleted**.
 
 ## Open issues / verification needed
-- **Guild tests/publish:** The first 211-test push run failed 2 pre-existing brittle assertions unrelated to the new Guild parser; these are now updated. The custom GitHub Pages deploy failed to find artifact metadata after a successful upload step. Verify re-run results rather than assuming the site is current.
+- **Guild tests/publish:** The initial build had two outdated regression assertions and a transient Pages artifact metadata error. Both were resolved or cleared in subsequent runs: 212/212 tests and both Pages deployments succeeded for `b1d1ae3f`. The actual authenticated page still needs visual verification.
 - **Guild timeline:** Set `GUILD_TIMELINE_SHEET_ID` as the repository Actions variable and share the exact Timeline Sheet with the existing Firebase service account as Viewer; enable Sheets API if needed. Verify actual first successful read and data in the authenticated app before calling operational. CI tests should be checked after the code commit. Data is not sourced from Google Sheets until these actions are done.
 - **ClickUp schedule:** Previously all observed sync runs were push/manual; none had event `schedule` despite an enabled workflow and valid cron. The new dedicated scheduler must actually create `schedule` runs before we can call the automation repaired. A pushed workflow file cannot guarantee that GitHub's scheduler fires. If there are still no scheduled runs, check GitHub Actions account/environment policy and use an explicitly authorized external scheduler if 30-minute reliability is business-critical.
 - **Priority:** Verify the live site at `/custom-orders-health-board/` and `/custom-orders-health-board/public/` after the newest Pages deploy. The repository currently has two different Pages publishing mechanisms; the custom workflow layout was normalized but Pages source settings still need owner-level review to select a single publisher. If pure white remains, collect browser Console + Network errors before further changes.
