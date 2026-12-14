@@ -14,6 +14,12 @@ const SOURCES=Object.freeze([
   {key:'adhoc',label:'Ad Hoc Tasks',reviewKind:'adhoc'}
 ]);
 const PEOPLE=new Set(['Drew','Vicky','Emily','Arra']);
+// These statuses suggest a dependency, not proof of a person waiting.
+// Generic active/in-progress or paused tasks are NOT flagged.
+const REVIEW_SIGNAL=/(?:\b(?:waiting|awaiting|blocked)\b|\b(?:for|pending)\s+approval\b|^client approval$)/i;
+function needsWaitingOnReview(status,waiting){
+  return !waiting&&REVIEW_SIGNAL.test(String(status||''));
+}
 const TERMINAL=new Set(['complete','completed','done','closed','cancelled',
   'canceled','abandoned','archived']);
 function safeLink(task){
@@ -22,7 +28,7 @@ function safeLink(task){
     url:'https://app.clickup.com/t/'+encodeURIComponent(String(task?.id||''));
 }
 function collect(feeds,scored,stamp){
-  const found=new Set(),items=[];
+  const found=new Set(),items=[],reviewCandidates=[],candidateIds=new Set();
   for(const source of SOURCES){
     const entry=feeds?.[source.key],tasks=entry?.tasks;
     if(!Array.isArray(tasks))continue;
@@ -32,12 +38,24 @@ function collect(feeds,scored,stamp){
       const id=String(task?.id||'');
       if(!id||found.has(id))continue;
       const waiting=actions.waitingOn_(task,entry.definitions);
-      if(!PEOPLE.has(waiting))continue;
       const status=String(task.status?.status||'').trim().toLowerCase();
       const type=String(task.status?.type||'').trim().toLowerCase();
       if(TERMINAL.has(status)||type==='closed'||type==='done')continue;
       const scoredRow=lookup.get(id);
       if(scoredRow?.is_terminal)continue;
+      if(!PEOPLE.has(waiting)){
+        // Candidate only: a waiting/blocked status with no reliable Waiting On
+        // choice. Never guess a person or mark the task as unhealthy.
+        if(needsWaitingOnReview(status,waiting)&&!candidateIds.has(id)){
+          candidateIds.add(id);
+          reviewCandidates.push({
+            key:source.key,label:source.label,reviewKind:source.reviewKind,
+            task_id:id,name:String(task.name||'(untitled)').slice(0,220),
+            url:safeLink(task),status:status.slice(0,64)
+          });
+        }
+        continue;
+      }
       found.add(id);
       items.push({
         key:source.key,label:source.label,reviewKind:source.reviewKind,
@@ -59,6 +77,8 @@ function collect(feeds,scored,stamp){
     (a.due_date||'9999-12-31').localeCompare(b.due_date||'9999-12-31')||
     a.name.localeCompare(b.name));
   return{source:'explicit-waiting-on',synced_at:stamp,items,
+    // Keep candidate list separate. It is a review queue, never a health flag.
+    review_candidates:reviewCandidates.filter(row=>!found.has(row.task_id)),
     scanned_sources:SOURCES.filter(x=>Array.isArray(feeds?.[x.key]?.tasks)).length};
 }
-module.exports={PEOPLE,SOURCES,collect};
+module.exports={PEOPLE,SOURCES,needsWaitingOnReview,collect};
