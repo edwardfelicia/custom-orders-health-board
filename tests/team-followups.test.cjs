@@ -9,13 +9,15 @@ const row=(key,id,who,health='green',extra={})=>({
  key,task_id:id,name:'Task '+id,health,waiting_on:who,
  url:'https://app.clickup.com/t/'+id,...extra
 });
-function board(rows,scanned_sources=5){return{
- followup_index:{source:'explicit-waiting-on',scanned_sources,items:rows}
+function board(rows,scanned_sources=5,people=['Drew','Vicky','Emily','Arra','Tim']){return{
+ followup_index:{source:'explicit-waiting-on',scanned_sources,people,items:rows}
 };}
-test('Only four supported colleagues and exact Waiting On field names',()=>{
- assert.deepEqual(Array.from(f.PEOPLE),['Drew','Vicky','Emily','Arra']);
- assert.equal(f.personName(' vicky '),'Vicky');
- assert.equal(f.personName('Tina'),null);
+test('Teammates are taken from the synced ClickUp option catalog',()=>{
+ assert.deepEqual(Array.from(f.people(board([]))),['Drew','Vicky','Emily','Arra','Tim']);
+ assert.equal(f.personName(' vicky '),'vicky');
+ assert.equal(f.personName('Tina'),'Tina');
+ assert.equal(f.personName('Nobody'),null);
+ assert.equal(f.personName('Customer'),null);
  assert.equal(f.verified({waiting_on:'Vicky'},'Vicky'),true);
  assert.equal(f.verified({waiting_on:'Vickyson'},'Vicky'),false);
  assert.equal(f.verified({assignees:[{name:'Emily'}]},'Emily'),false);
@@ -69,12 +71,16 @@ test('No index is not reported as an empty live queue',()=>{
  assert.equal(f.select(board([]),null,null,'Vicky').ready,true);
  assert.equal(f.message(f.select(board([]),null,null,'Vicky')),'');
 });
-test('The floating native popover is copy-only and exposes all four names',()=>{
+test('The floating native popover creates teammate buttons from the live option list',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
  const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
  assert.match(html,/id="followup-fab"[^>]*popovertarget="followup-panel"/);
  assert.match(html,/id="followup-panel"[^>]*popover="auto"/);
- for(const person of f.PEOPLE)assert(html.includes('data-followup-person="'+person+'"'));
+ assert.match(html,/id="followup-people" class="followup-people"/);
+ assert(!html.includes('data-followup-person="Drew"'));
+ assert(!html.includes('data-followup-person="Vicky"'));
+ assert.match(app,/teamFollowups\.people\(state\.board\)/);
+ assert.match(app,/data-followup-person/);
  assert.match(html,/id="followup-copy"/);
  assert(!html.includes('id="vicky-digest-count"'));
  assert(html.indexOf('src="./team-followups.js"')<html.indexOf('src="./board-app.js"'));
@@ -97,6 +103,14 @@ test('Responsive minimal header, Pomodoro collision handling and favicon',()=>{
  assert.match(css,/\.followup-panel\{position:fixed/);
  assert.match(css,/:has\(#pomo-launcher\[data-corner="bottom-left"\]\)/);
  assert.match(css,/\.workspace-tabs\{display:flex;flex-wrap:nowrap/);
+ const selects=fs.readFileSync(path.join(__dirname,'../public/select-controls.css'),'utf8');
+ assert.match(selects,/\.followup-people\{/);
+ assert.match(selects,/flex-wrap:wrap/);
+ assert.match(selects,/max-height:104px/);
+ assert.match(selects,/select:not\(\[multiple\]\)/);
+ assert.match(selects,/padding:9px 38px 9px 13px/);
+ assert.match(selects,/html\[data-theme="dark"\]/);
+ assert.match(sw,/select-controls\.css/);
  assert.match(dark,/\.followup-panel/);
  assert.match(sw,/\.\/team-followups\.js/);
  assert.match(sw,/\.\/favicon\.svg/);
@@ -134,4 +148,28 @@ test('Missing Waiting On reminders stay behind a collapsed panel and subtle indi
  assert.match(app,/reviewBox\.hidden=!needsReview/);
  assert.match(app,/indicator\.hidden=!needsReview/);
  assert(!html.includes('Please update all Waiting On fields'));
+});
+
+test('Future team member is selectable and included in the copy draft',()=>{
+ const team=board([row('roadmap','j1','Jordan Lee','amber')],5,
+   ['Drew','Vicky','Emily','Arra','Tim','Jordan Lee']);
+ const names=f.people(team);
+ assert(names.includes('Jordan Lee'));
+ const result=f.select(team,null,null,'jordan lee');
+ assert.equal(result.ready,true);
+ assert.equal(result.person,'Jordan Lee');
+ assert.equal(result.eligible,1);
+ assert.match(f.message(result),/Hi Jordan Lee!/);
+ assert.match(f.message(result),/https:\/\/app\.clickup\.com\/t\/j1/);
+ const legacy=board([row('adhoc','legacy','Sam Taylor','green')]);
+ delete legacy.followup_index.people;
+ assert.deepEqual(Array.from(f.people(legacy)),['Sam Taylor']);
+ assert.equal(f.select(legacy,null,null,'Sam Taylor').eligible,1);
+});
+test('Generic options remain excluded even if an older snapshot advertises them',()=>{
+ const old=board([row('custom','one','Customer','red')],5,
+   ['Nobody','Customer','Drew','Drew','Factory','Tim']);
+ assert.deepEqual(Array.from(f.people(old)),['Drew','Tim']);
+ assert.equal(f.select(old,null,null,'Customer').ready,false);
+ assert.equal(f.select(old,null,null,'Drew').ready,true);
 });
