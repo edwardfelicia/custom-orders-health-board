@@ -138,8 +138,15 @@ test('ambiguous 403 probes only read-only metric descriptors, never logs respons
    urls.push(url);
    if(url.includes('oauth2.googleapis.com'))return {ok:true,json:async()=>({access_token:'fake-secret-token'})};
    assert.equal(init.headers.Authorization,'Bearer fake-secret-token');
-   if(url.includes('/timeSeries?'))return {ok:false,status:403,json:async()=>({
-     error:{status:'PERMISSION_DENIED',message:'Forbidden to access secret internal project'}})};
+   if(url.includes('/timeSeries?')){
+     const query=new URL(url);
+     if(query.searchParams.get('view')==='HEADERS'){
+       assert.equal(query.searchParams.get('pageSize'),'1');
+       assert.equal(query.searchParams.get('filter'),'metric.type="'+usage.METRIC+'"');
+     }
+     return {ok:false,status:403,json:async()=>({
+       error:{status:'PERMISSION_DENIED',message:'Forbidden to access secret internal project'}})};
+   }
    assert(url.includes('/metricDescriptors?'));
    const query=new URL(url);
    assert.equal(query.searchParams.get('pageSize'),'1');
@@ -149,8 +156,9 @@ test('ambiguous 403 probes only read-only metric descriptors, never logs respons
    error.message.includes('rpc=PERMISSION_DENIED')&&
    error.message.includes('reason=UNSPECIFIED')&&
    error.message.includes('descriptor=OK')&&
+   error.message.includes('minimal=HTTP_403')&&
    !error.message.includes('secret'));
- assert.equal(urls.length,3);
+ assert.equal(urls.length,4);
 });
 test('ambiguous 403 probe failures are classified safely and remain optional',async()=>{
  const result=await usage.diagnosticProbe(project,'secret-token',async()=>({
@@ -207,4 +215,21 @@ test('IAM self-check treats empty protobuf response as denied, errors as unknown
    {status:'HTTP_403'});
  assert.deepEqual(await usage.testMonitoringPermission(project,credentials,
    async()=>{throw Error('secret network error')}),{status:'ERROR'});
+});
+
+test('minimal time-series diagnostic only lists headers and safely classifies access',async()=>{
+ const start=new Date(Date.parse(now)-48*3600000),end=new Date(now);
+ const accepted=await usage.minimalTimeSeriesProbe(project,'token',start,end,
+   async(url,init)=>{
+     const target=new URL(url);
+     assert.equal(target.pathname,'/v3/projects/'+project+'/timeSeries');
+     assert.equal(target.searchParams.get('view'),'HEADERS');
+     assert.equal(target.searchParams.get('pageSize'),'1');
+     assert.equal(target.searchParams.get('filter'),'metric.type="'+usage.METRIC+'"');
+     assert.equal(init.headers.Authorization,'Bearer token');
+     return {ok:true,json:async()=>{throw Error('Do not read diagnostics body');}};
+   });
+ assert.equal(accepted,'OK');
+ assert.equal(await usage.minimalTimeSeriesProbe(project,'token',start,end,
+   async()=>{throw Error('secret')}),'ERROR');
 });
