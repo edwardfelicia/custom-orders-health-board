@@ -34,8 +34,8 @@ function reviewField_(task,definitions) {
 const NON_PERSON_CHOICES=new Set(['nobody','customer','none','n/a','unknown',
   'not set','unassigned','other','supplier','factory','vendor']);
 function cleanWaitingOnName_(name){
-  const text=String(name||'').trim().replace(/\\s+/g,' ');
-  return text.length>0&&text.length<=80&&!/[<>@\\r\\n]/.test(text)?text:'';
+  const text=String(name||'').trim().replace(/\s+/g,' ');
+  return text.length>0&&text.length<=80&&!/[<>@\r\n]/.test(text)?text:'';
 }
 function isFollowupPerson_(name){
   const value=cleanWaitingOnName_(name);
