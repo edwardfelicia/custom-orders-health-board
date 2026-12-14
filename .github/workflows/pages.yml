@@ -40,7 +40,8 @@ jobs:
           touch site-build/.nojekyll
           test -f site-build/public/index.html
           test -f site-build/public/board-app.js
-          test -f site-build/public/vicky-followups.js
+          test -f site-build/public/team-followups.js
+          test -f site-build/public/favicon.svg
       - name: Upload dashboard files only
         uses: actions/upload-pages-artifact@v3
         with:
