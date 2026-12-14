@@ -119,6 +119,24 @@ async function diagnosticProbe(project,accessToken,fetcher){
         'HTTP_'+response.status:'HTTP_OTHER';
   }catch(e){return 'ERROR';}
 }
+
+/** One bounded, read-only minimal query to distinguish query-specific failures.
+ * Same project, metric and token as the failing request, but no resource
+ * filter and HEADERS only. Status is a fixed enum; never log the API body.
+ */
+async function minimalTimeSeriesProbe(project,accessToken,start,end,fetcher){
+  const query=new URLSearchParams({filter:'metric.type="'+METRIC+'"',
+    'interval.startTime':start.toISOString(),
+    'interval.endTime':end.toISOString(),view:'HEADERS',pageSize:'1'});
+  try{
+    const response=await fetcher('https://monitoring.googleapis.com/v3/projects/'+
+      encodeURIComponent(project)+'/timeSeries?'+query,{
+      headers:{Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(12000)});
+    return response?.ok?'OK':
+      [400,401,403,404,429,500,503].includes(response?.status)?
+        'HTTP_'+response.status:'HTTP_OTHER';
+  }catch(e){return 'ERROR';}
+}
 function b64(obj){return Buffer.from(JSON.stringify(obj)).toString('base64url');}
 /**
  * One-shot, read-only effective-IAM check as the SAME sync service account.
@@ -208,11 +226,13 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
       const diagnostic=monitoringDiagnosis(body);
       const probe=diagnostic.reason==='UNSPECIFIED'?
         await diagnosticProbe(project,token.access_token,fetcher):'SKIPPED';
+      const minimal=diagnostic.reason==='UNSPECIFIED'?
+        await minimalTimeSeriesProbe(project,token.access_token,start,end,fetcher):'SKIPPED';
       throw Error('Monitoring denied (403; rpc='+diagnostic.rpc+
         '; reason='+diagnostic.reason+'; hint='+diagnostic.hint+
         '; info='+(diagnostic.errorInfo?'yes':'no')+
         '; permission='+(diagnostic.requiredPermission?'yes':'no')+
-        '; descriptor='+probe+')');
+        '; descriptor='+probe+'; minimal='+minimal+')');
     }
     if(response.status===404)throw Error('Monitoring metric or API unavailable (404)');
     throw Error('Monitoring storage read failed ('+response.status+')');
@@ -222,5 +242,5 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
 }
 module.exports={BYTES_PER_GIB,METRIC,RESOURCE,POLL_OK_MS,POLL_RETRY_MS,
   validSample,shouldPoll,forceCheck,matchesExpectedFirebaseIdentity,
-  monitoringDiagnosis,monitoringReason,diagnosticProbe,testMonitoringPermission,
-  latestSample,checkedSample,failed,requestStorage};
+  monitoringDiagnosis,monitoringReason,diagnosticProbe,minimalTimeSeriesProbe,
+  testMonitoringPermission,latestSample,checkedSample,failed,requestStorage};
