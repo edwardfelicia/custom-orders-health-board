@@ -102,3 +102,36 @@ test('Responsive minimal header, Pomodoro collision handling and favicon',()=>{
  assert.match(sw,/\.\/favicon\.svg/);
  assert(!sw.includes('./vicky-followups.js'));
 });
+
+test('Review candidates are read-only, distinct from follow-up people and hide reviewed items',()=>{
+ const b=board([],5);
+ b.followup_index.review_candidates=[
+  row('guild','needA','','unscored',{status:'blocked'}),
+  row('custom','needB','','unscored',{status:'client approval'}),
+  row('roadmap','needC','','unscored',{status:'awaiting signoff'}),
+  row('improvements','needD','','unscored',{status:'waiting'}),
+  row('adhoc','needE','','unscored',{status:'pending approval'}),
+  row('guild','needA','','unscored',{status:'blocked'}),
+  row('custom','invalid','','unscored',{url:'https://malicious.invalid'}),
+  row('unrecognized','other','','unscored',{status:'blocked'})
+ ];
+ const result=f.verifyCandidates(b,(kind,id)=>kind==='custom'&&id==='needB');
+ assert.equal(result.ready,true);
+ assert.deepEqual(Array.from(result.items,x=>x.order.task_id),
+   ['needA','needC','needD','needE']);
+ assert.equal(f.select(b,null,null,'Drew').eligible,0);
+ assert.equal(f.verifyCandidates(board([])).ready,false);
+ assert.equal(f.verifyCandidates(null).ready,false);
+});
+test('Missing Waiting On reminders stay behind a collapsed panel and subtle indicator',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+ const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
+ assert.match(html,/id="waiting-on-review" class="followup-review" hidden/);
+ assert.match(html,/id="waiting-on-review-list"/);
+ assert.match(html,/id="waiting-on-review-count"/);
+ assert.match(html,/id="followup-review-indicator"[^>]*class="followup-review-indicator"/);
+ assert.match(app,/teamFollowups\.verifyCandidates\(state\.board,reviewedHere\)/);
+ assert.match(app,/reviewBox\.hidden=!needsReview/);
+ assert.match(app,/indicator\.hidden=!needsReview/);
+ assert(!html.includes('Please update all Waiting On fields'));
+});
