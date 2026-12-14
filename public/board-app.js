@@ -491,7 +491,7 @@
     });
   }
   function copyChase(name, button) {
-    if(teamFollowups&&teamFollowups.personName(name)){copyTeam(name,button);return;}
+    if(name==='Vicky'){copyTeam('Vicky',button);return;}
     const group=state.board.chase.find(function (g) {return g.name===name;});
     if (!group) return;
     const rows=stageOrders(group.orders).filter(function(o){return (o.health==='red'||o.health==='amber')&&isVisible(o,'custom')&&matchesCustomHealth(o);});
