@@ -67,7 +67,7 @@ try {
         'bytes, sample:',storageUsage.sampled_at);
     }catch(error){
       storageUsage=firestoreStorage.failed(storageUsage,stamp,
-        'Enable Cloud Monitoring API and grant Monitoring Viewer to the Firebase sync account.');
+        'Verified Firestore storage bytes unavailable from Cloud Monitoring.');
       // The Monitoring-403 message is assembled entirely from fixed enums.
       // Other errors stay length-limited to avoid leaking provider details.
       const safe403=String(error.message||'').startsWith('Monitoring denied (403;');
