@@ -1207,8 +1207,7 @@
       '<div class="focus-task-meta"><span class="overview-severity '+esc(item.health)+'">'+
         esc(item.health)+'</span><span class="overview-task-workspace">Product Roadmap</span>'+
         '<span class="focus-action-kind">'+alerts.length+' selected task alert(s)</span></div>'+
-      '<div class="focus-product-context"><span class="focus-product-label">PRODUCT</span>'+
-        '<strong>'+esc(title)+'</strong></div>'+
+      '<div class="focus-product-context"><span class="focus-product-label">PRODUCT</span></div>'+
       '<h3 class="focus-task-title">'+esc(title)+'</h3>'+
       '<div class="product-focus-meta">'+
         '<span><strong>Status</strong> '+esc(product.status||'Not verified')+'</span>'+
