@@ -152,6 +152,11 @@ try {
   console.log('Roadmap source diagnostics:',JSON.stringify(roadmapBoard.source_diagnostics),
     'groups:',JSON.stringify(roadmapBoard.counts),
     'warnings:',roadmapBoard.source_warnings.length);
+  console.log('Read-only product Focus sibling coverage:',
+    roadmapBoard.review_task_coverage?.included||0,'of',
+    roadmapBoard.review_task_coverage?.total||0,
+    'verified scheduled-product leaf tasks; complete:',
+    roadmapBoard.review_task_coverage?.complete===true);
   // Previous snapshots used Manila-based date normalization. An apparent
   // date-only field change during this one-time ET cutover is not evidence
   // that ClickUp was edited. Keep all non-date changes and resume normal
