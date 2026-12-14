@@ -451,11 +451,10 @@
       list.innerHTML='';copy.disabled=true;return;
     }
     const amount=selected.items.length;
-    txt('followup-status',amount?
-      amount+' active task(s) explicitly Waiting On: '+selected.person+
-      (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''):
-      'No active tasks marked Waiting On: '+selected.person+
-      (selected.unavailable?' · '+selected.unavailable+' sources unavailable':'')+'.');
+    txt('followup-status',(amount?
+      amount+' waiting on '+selected.person:
+      'No tasks waiting on '+selected.person)+
+      (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''));
     copy.disabled=amount===0;
     copy.textContent='Copy draft'+(amount?' ('+amount+')':'');
     list.innerHTML=amount?selected.items.map(function(item){
@@ -478,8 +477,8 @@
     const original=button.textContent;
     copyText(draft).then(function(){
       if(button.isConnected)button.textContent='Copied ✓';
-      const notice='Copied '+selected.items.length+' Waiting On links for '+person+
-        '. Review and send the draft yourself. Nothing was sent automatically.';
+      const notice='Copied '+selected.items.length+' links for '+person+
+        '. Review before sending. Nothing was sent automatically.';
       setNotice(notice);
       if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
       setTimeout(function(){
@@ -929,7 +928,7 @@
       '<p>Check the task, comments and relevant messages. Use Copy prompt if you need help.</p>'+
       '<p class="focus-decision-caution">Keep the warning visible until the facts are clear.</p>'+
       '</div>';
-    return '<div class="focus-decision-empty">Choose how to proceed.</div>';
+    return '';
   }
   // Changing a preset or owner is draft-only: no stored plan or cloud write.
   function followupInput(){
@@ -1101,16 +1100,16 @@
     if(nextKey!==state.focusKey)state.focusChoice='';
     state.focusKey=nextKey;
     txt('focus-position',rows.length?(state.focusIndex+1)+' of '+rows.length:'0 of 0');
-    txt('focus-queue-status',filtered.counts.ready+' to examine · '+
-      filtered.counts.planned+' scheduled · '+filtered.counts.reviewed+' reviewed');
+    txt('focus-queue-status',filtered.counts.ready+' to review'+
+      (filtered.counts.planned?' · '+filtered.counts.planned+' scheduled':'')+
+      (filtered.counts.reviewed?' · '+filtered.counts.reviewed+' reviewed':''));
     const card=byId('focus-card');
     if(current){
       card.innerHTML=focusTaskCard(current);
     }else if(filtered.counts.total===0&&model.totals.unavailable===0){
-      card.innerHTML=empty('No red or amber alerts','All available sources report zero red and amber work. Continue monitoring active green tasks.');
+      card.innerHTML=empty('No red or amber alerts','Nothing needs review right now.');
     }else{
-      card.innerHTML=empty('No tasks in this selection',
-        'Your current queue has no immediate items. Scheduled and reviewed tasks may still be red or amber. Switch to All red / amber or check a different filter.');
+      card.innerHTML=empty('No tasks in this selection','Try a different filter.');
     }
     byId('focus-prev').disabled=!rows.length||state.focusIndex===0;
     byId('focus-next').disabled=!rows.length||state.focusIndex===rows.length-1;
