@@ -52,7 +52,8 @@ test('Mold tracker prompt uses The Guild context, not custom order rules',()=>{
     due_date:'2026-12-21',days_since_update:3,priority:'high',flags:[]});
   assert.match(text,/The Guild Mold & Sample Tracker check/);
   assert.match(text,/NOT a New Custom Orders task/);
-  assert.match(text,/do not assume its payment or Waiting On fields exist/);
+  assert.match(text,/Waiting On exists here, but Custom Orders payment and stage rules do not apply/);
+  assert.match(text,/MANDATORY WAITING ON CHECK/);
   assert.match(text,/Do not send messages or change ClickUp automatically/);
 });
 test('Guard against missing task identifiers',()=>{
