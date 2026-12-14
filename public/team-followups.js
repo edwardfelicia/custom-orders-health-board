@@ -43,9 +43,10 @@
       item?.waiting_on||'').trim().toLowerCase()===name.toLowerCase());
   }
   function select(board,portfolio,isReviewed,person=''){
-    const options=people(board),asked=personName(person);
+    const options=people(board),requested=String(person||'').trim();
+    const asked=personName(requested);
     const who=options.find(x=>x.toLowerCase()===(asked||'').toLowerCase())||
-      (!asked?options[0]:null);
+      (!requested?options[0]:null);
     if(!who)return{person:'',items:[],eligible:0,unavailable:5,ready:false};
     const source=board?.followup_index;
     if(!source||source.source!=='explicit-waiting-on'||!Array.isArray(source.items))
