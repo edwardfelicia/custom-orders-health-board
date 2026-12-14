@@ -2,101 +2,79 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 function moduleOf(name){
  const text=fs.readFileSync(path.join(__dirname,'../public',name),'utf8');
- const scope={module:{exports:{}},window:{}};
- vm.runInNewContext(text,scope);
- return scope.module.exports;
+ const scope={module:{exports:{}},window:{}};vm.runInNewContext(text,scope);return scope.module.exports;
 }
-const followups=moduleOf('team-followups.js'),portfolio=moduleOf('overview-core.js');
-const task=(id,health,extra={})=>({
- task_id:id,name:'Task '+id,health,url:'https://app.clickup.com/t/'+id,
- due_date:'2026-12-20',
- flags:[{id:'H5',severity:health,reason:'Verify latest checkpoint'}],
- ...extra
+const f=moduleOf('team-followups.js');
+const row=(key,id,who,health='green',extra={})=>({
+ key,task_id:id,name:'Task '+id,health,waiting_on:who,
+ url:'https://app.clickup.com/t/'+id,...extra
 });
-function board(){return{orders:[],closeout:[],mold_tracker:{orders:[]},
- workstreams:{roadmap:{orders:[]},improvements:{orders:[]},adhoc:{orders:[]}}};}
-test('Drew Vicky Emily and Arra are the only explicit follow-up choices',()=>{
- assert.deepEqual(Array.from(followups.PEOPLE),['Drew','Vicky','Emily','Arra']);
- assert.equal(followups.personName(' vicky '),'Vicky');
- assert.equal(followups.personName('Tina'),null);
- assert.equal(followups.select(board(),portfolio,null,'Tina').eligible,0);
+function board(rows,scanned_sources=5){return{
+ followup_index:{source:'explicit-waiting-on',scanned_sources,items:rows}
+};}
+test('Only four supported colleagues and exact Waiting On field names',()=>{
+ assert.deepEqual(Array.from(f.PEOPLE),['Drew','Vicky','Emily','Arra']);
+ assert.equal(f.personName(' vicky '),'Vicky');
+ assert.equal(f.personName('Tina'),null);
+ assert.equal(f.verified({waiting_on:'Vicky'},'Vicky'),true);
+ assert.equal(f.verified({waiting_on:'Vickyson'},'Vicky'),false);
+ assert.equal(f.verified({assignees:[{name:'Emily'}]},'Emily'),false);
+ assert.equal(f.select(board([]),null,null,'Tina').ready,false);
 });
-test('Custom Orders must explicitly name Waiting On; no inferred assignee for orders',()=>{
- const b=board();
- b.orders.push(task('vicky','red',{waiting_on:'Vicky'}),
-  task('drew','amber',{waiting_on:'Drew'}),
-  task('emily','red',{waiting_on:'Emily'}),
-  task('arra','amber',{waiting_on:'Arra'}),
-  task('wrong','red',{waiting_on:'Customer',assignees:[{name:'Vicky Chen'}]}),
-  task('green','green',{waiting_on:'Vicky'}),
-  task('parked','red',{waiting_on:'Vicky',is_parked:true}),
-  task('invalid','red',{waiting_on:'Vicky',url:'https://bad.site/t/invalid'}));
- for(const person of followups.PEOPLE){
-   const result=followups.select(b,portfolio,null,person);
-   assert.equal(result.person,person);
-   assert.equal(result.eligible,1);
-   assert.equal(result.items[0].order.task_id,person.toLowerCase());
- }
-});
-test('Non-custom workstreams require one named assignee, never shared or partial names',()=>{
- const b=board();
- b.mold_tracker.orders.push(task('guild','amber',{assignees:[{name:'Drew Smith'}]}),
-  task('shared','red',{assignees:[{name:'Emily M.'},{name:'Other'}]}));
- b.workstreams.roadmap.orders.push(task('roadmap','red',{assignees:[{name:'Emily'}]}));
- b.workstreams.improvements.orders.push(task('improve','amber',{assignees:[{name:'Arra Mae'}]}));
- b.workstreams.adhoc.orders.push(task('adhoc','red',{assignees:[{name:'Vicky Chen'}]}),
-  task('prefix','red',{assignees:[{name:'Vickyson'}]}),
-  task('unverified','red',{owner:'Drew',assignees:[]}));
- const ids=person=>Array.from(followups.select(b,portfolio,null,person).items,
-   x=>x.order.task_id);
- assert.deepEqual(ids('Drew'),['guild']);
- assert.deepEqual(ids('Vicky'),['adhoc']);
- assert.deepEqual(ids('Emily'),['roadmap']);
- assert.deepEqual(ids('Arra'),['improve']);
-});
-test('Reviewed hides priority links until next workday and duplicates are removed',()=>{
- const b=board(),t=task('repeat','red',{waiting_on:'Vicky'});
- b.orders.push(t,task('hidden','red',{waiting_on:'Vicky'}));
- b.closeout.push({...t});
- const found=followups.select(b,portfolio,(kind,id)=>kind==='custom'&&id==='hidden','Vicky');
- assert.equal(found.eligible,1);
- assert.equal(found.items.length,1);
- assert.equal(found.items[0].order.task_id,'repeat');
- assert(!followups.message(found).includes('/hidden'));
-});
-test('Priority and top ten mirror the full portfolio, not arbitrary member ordering',()=>{
- const b=board();
- for(let i=0;i<15;i++)b.orders.push(task('c'+i,i%2?'amber':'red',
-  {waiting_on:'Drew',due_date:'2026-12-'+String(10+i).padStart(2,'0')}));
- b.mold_tracker.orders.push(task('g','amber',{assignees:[{name:'Drew'}]}));
- b.workstreams.roadmap.orders.push(task('r','red',{assignees:[{name:'Drew'}],launch_rank:1}));
- const selection=followups.select(b,portfolio,null,'Drew');
- assert.equal(selection.eligible,17);
- assert.equal(selection.items.length,10);
- assert.equal(selection.items[0].order.task_id,'g');
- assert.equal(selection.items[1].order.task_id,'c0');
- assert(!selection.items.some(x=>x.key==='roadmap'));
- const draft=followups.message(selection);
+test('All five sources include green, amber, red and unscored waiting tasks',()=>{
+ const b=board([
+ row('guild','g','Drew','green'),
+ row('custom','c','Drew','amber'),
+ row('roadmap','r','Drew','unscored',{status:'blocked'}),
+ row('improvements','i','Drew','red'),
+ row('adhoc','a','Drew','green'),
+ row('guild','other','Vicky','red')]);
+ const results=f.select(b,null,null,'Drew');
+ assert.equal(results.ready,true);
+ assert.equal(results.eligible,5);
+ assert.deepEqual(Array.from(results.items,x=>x.key),
+   ['guild','custom','roadmap','improvements','adhoc']);
+ const draft=f.message(results);
+ for(const id of ['g','c','r','i','a'])assert(draft.includes('/'+id));
  assert.match(draft,/Hi Drew!/);
- assert.match(draft,/could you please share the latest status/);
- assert.equal((draft.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,10);
- assert.doesNotMatch(draft,/\((?:RED|AMBER|GREEN)\)/);
- assert.match(draft,/\[Custom Orders\] Task c0/);
+ assert.match(draft,/Waiting On: Drew/);
+ assert(!draft.includes('/other'));
 });
-test('Empty or incomplete sources produce no draft and disclose unavailable sources',()=>{
- const b=board();
- assert.equal(followups.message(followups.select(b,portfolio,null,'Emily')),'');
- assert.equal(followups.select({orders:[task('one','red',{waiting_on:'Emily'})],closeout:[]},
-   portfolio,null,'Emily').unavailable,4);
- assert.equal(followups.select(null,portfolio,null,'Arra').eligible,0);
+test('More than ten real Waiting On tasks are all included and draft is not truncated',()=>{
+ const b=board(Array.from({length:16},(_,i)=>row('custom','t'+i,'Arra')));
+ const selected=f.select(b,null,null,'Arra');
+ assert.equal(selected.items.length,16);
+ assert.equal(selected.eligible,16);
+ const message=f.message(selected);
+ assert(message.includes('16. [Custom Orders] Task t15'));
+ assert.equal((message.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,16);
 });
-test('Follow-up is a floating native popover with four people and no auto-send',()=>{
+test('Hidden reviewed tasks, bad links, duplicates, unknown lists are omitted',()=>{
+ const b=board([row('custom','one','Emily','red'),
+ row('guild','hidden','Emily','amber'),
+ row('custom','one','Emily','red'),
+ row('unrecognized','unknown','Emily'),
+ row('adhoc','bad','Emily','red',{url:'https://other.invalid'}),
+ row('roadmap','green','Emily','green')],3);
+ const result=f.select(b,null,(kind,id)=>kind==='mold'&&id==='hidden','Emily');
+ assert.equal(result.eligible,2);
+ assert.equal(result.unavailable,2);
+ assert.deepEqual(Array.from(result.items,x=>x.order.task_id),['one','green']);
+ assert(!f.message(result).includes('/hidden'));
+});
+test('No index is not reported as an empty live queue',()=>{
+ assert.equal(f.select(null,null,null,'Vicky').ready,false);
+ assert.equal(f.select({},null,null,'Vicky').ready,false);
+ assert.equal(f.message(f.select({},null,null,'Vicky')),'');
+ assert.equal(f.select(board([]),null,null,'Vicky').ready,true);
+ assert.equal(f.message(f.select(board([]),null,null,'Vicky')),'');
+});
+test('The floating native popover is copy-only and exposes all four names',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
  const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
  assert.match(html,/id="followup-fab"[^>]*popovertarget="followup-panel"/);
  assert.match(html,/id="followup-panel"[^>]*popover="auto"/);
- for(const person of followups.PEOPLE)
-   assert(html.includes('data-followup-person="'+person+'"'));
+ for(const person of f.PEOPLE)assert(html.includes('data-followup-person="'+person+'"'));
  assert.match(html,/id="followup-copy"/);
  assert(!html.includes('id="vicky-digest-count"'));
  assert(html.indexOf('src="./team-followups.js"')<html.indexOf('src="./board-app.js"'));
@@ -106,9 +84,8 @@ test('Follow-up is a floating native popover with four people and no auto-send',
  assert.match(app,/reviews\.isHidden\(reviewed,kind,id,syncId\(\)\)/);
  assert.match(app,/Nothing was sent automatically/);
  assert(!app.includes('sendMessage('));
- assert(!app.includes('vicky-digest-count'));
 });
-test('Minimal responsive layout, Pomodoro collision handling and favicon are wired',()=>{
+test('Responsive minimal header, Pomodoro collision handling and favicon',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
  const css=fs.readFileSync(path.join(__dirname,'../public/styles.css'),'utf8');
  const dark=fs.readFileSync(path.join(__dirname,'../public/dark-mode.css'),'utf8');
