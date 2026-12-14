@@ -81,7 +81,7 @@ function dependencyCheck(task,index){
     waiting,missing};
 }
 function normalizeTask(task,product,stamp,definitions){
-  const assignees=taskOwner(task),date=core.dayISO_(task.due_date);
+  const assignees=taskOwner(task),date=core.clickUpDateISO_(task.due_date);
   return{task_id:String(task.id),name:String(task.name||'(untitled)').slice(0,240),
     url:safeUrl(task),status:status(task),owner:assignees.map(p=>p.name).join(', '),
     assignees,due_date:date,updated_at:core.dateTimeISO_(task.date_updated),
