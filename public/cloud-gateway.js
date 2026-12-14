@@ -2,7 +2,7 @@
  * Writes only per-user plans, preferences and time tracking. ClickUp remains GET-only.
  */
 import {collection,doc,getDoc,getDocs,setDoc,deleteDoc,onSnapshot,query,orderBy,limit,
-  runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+  runTransaction,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 export function createCloudGateway(db,viewer) {
   function uid(){
@@ -77,6 +77,28 @@ export function createCloudGateway(db,viewer) {
       returnedSync:String(entry.returnedSync||''),
       hiddenUntil:String(entry.hiddenUntil||''),updatedAt:serverTimestamp()});
   }
+  // A product-level Reviewed action saves the EXACT currently included
+  // child alerts as independent review docs in one atomic private batch.
+  // No product-wide hidden flag can accidentally suppress a new task.
+  async function saveReviewsBatch(entries){
+    if(!Array.isArray(entries)||!entries.length||entries.length>400)
+      throw new Error('Invalid product review size');
+    const batch=writeBatch(db),seen=new Set();
+    for(const row of entries){
+      if(row?.kind!=='roadmap')throw new Error('Only roadmap task reviews can be grouped');
+      const key=id(row.kind,row.task);
+      if(seen.has(key))throw new Error('Duplicate task review');seen.add(key);
+      const e=row.entry||{};
+      const sync=String(e.hiddenSync||''),returned=String(e.returnedSync||''),
+        until=String(e.hiddenUntil||'');
+      if(!sync||sync.length>80||returned.length>80||
+          !/^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$/.test(until))
+        throw new Error('Invalid reviewed cutoff');
+      batch.set(doc(reviewCol(),key),{hiddenSync:sync,returnedSync:returned,
+        hiddenUntil:until,updatedAt:serverTimestamp()});
+    }
+    return batch.commit();
+  }
   async function clearReviews(kind,sync){
     const records=await getDocs(reviewCol()),all=[];
     records.forEach(s=>{
@@ -115,5 +137,5 @@ export function createCloudGateway(db,viewer) {
     });
   }
   return{readPersonal,subscribePersonal,savePreferences,saveAction,saveReview,
-    clearReviews,subscribeFocus,subscribeSessions,commandFocus};
+    saveReviewsBatch,clearReviews,subscribeFocus,subscribeSessions,commandFocus};
 }
