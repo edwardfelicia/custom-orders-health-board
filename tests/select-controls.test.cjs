@@ -17,7 +17,7 @@ test('Select CSS loads after all other styles and is available in the offline PW
  assert(pos>html.indexOf('href="./guild-timeline.css"'));
  assert(pos>html.indexOf('href="./focus-companion.css"'));
  assert.match(sw,/select-controls\.css/);
- assert.match(sw,/nf-focus-shell-20261214-eastern-ops/);
+ assert.match(sw,/nf-focus-shell-20261214-compact-followup-first/);
 });
 test('Floating person rail can wrap and scroll for newly added members',()=>{
  assert.match(css,/\.followup-people\{[\s\S]*?display:flex/);
