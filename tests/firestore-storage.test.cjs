@@ -67,7 +67,9 @@ test('403 monitoring API diagnostics distinguish disabled API from IAM problems 
   {ok:false,status:403,json:async()=>({error:{details:[{reason:'SERVICE_DISABLED'}],
     message:'do not expose this project secret'}})};
  await assert.rejects(usage.requestStorage(project,credentials,now,fetcher),
-   e=>e.message==='Monitoring access denied (403; reason=SERVICE_DISABLED)'&&
+   e=>e.message.includes('Monitoring denied (403;')&&
+       e.message.includes('reason=SERVICE_DISABLED')&&
+       e.message.includes('descriptor=SKIPPED')&&
        !e.message.includes('secret'));
 });
 test('Manual workflow and release pushes bypass retry delay; cron does not',()=>{
@@ -110,4 +112,49 @@ test('UI rendering keeps one readable, aria-labeled progress indicator',()=>{
  assert.equal(elements['db-storage-track']['aria-valuenow'],undefined);
  assert.equal(elements['db-storage-fill'].style.width,'0%');
  assert.equal(elements['db-storage-strip'].dataset.level,'unknown');
+});
+
+test('403 classifies structured, legacy and text hints without leaking raw errors',()=>{
+ const diagnostic=usage.monitoringDiagnosis;
+ assert.deepEqual(diagnostic({error:{status:'PERMISSION_DENIED',details:[{
+   '@type':'type.googleapis.com/google.rpc.ErrorInfo',reason:'IAM_PERMISSION_DENIED',
+   metadata:{permission:'monitoring.timeSeries.list',consumer:'secret-project'}}]}}),{
+   rpc:'PERMISSION_DENIED',reason:'IAM_PERMISSION_DENIED',hint:'NONE',
+   errorInfo:true,requiredPermission:true});
+ assert.equal(diagnostic({error:{errors:[{reason:'accessNotConfigured'}]}}).reason,'API_NOT_CONFIGURED');
+ assert.equal(diagnostic({error:{errors:[{reason:'insufficientPermissions'}]}}).reason,'INSUFFICIENT_PERMISSIONS');
+ assert.equal(diagnostic({error:{message:'Permission monitoring.timeSeries.list denied on resource project secret'}}).hint,'TIMESERIES_PERMISSION_TEXT');
+ assert.equal(diagnostic({error:{message:'Cloud Monitoring API has not been used in project 999 before or it is disabled'}}).hint,'API_DISABLED_TEXT');
+ assert.equal(diagnostic({error:{message:'Request had insufficient authentication scopes'}}).hint,'SCOPE_TEXT');
+ assert.equal(diagnostic({error:{status:'surprising secret',details:[{reason:'SURPRISING_SECRET'}]}}).reason,'UNSPECIFIED');
+ assert.equal(diagnostic({error:{status:'surprising secret',details:[{reason:'SURPRISING_SECRET'}]}}).rpc,'UNKNOWN');
+});
+test('ambiguous 403 probes only read-only metric descriptors, never logs response body',async()=>{
+ const {privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048});
+ const credentials={client_email:'testing@example.iam.gserviceaccount.com',
+   private_key:privateKey.export({type:'pkcs8',format:'pem'})};
+ const urls=[];
+ const fetcher=async(url,init)=>{
+   urls.push(url);
+   if(url.includes('oauth2.googleapis.com'))return {ok:true,json:async()=>({access_token:'fake-secret-token'})};
+   assert.equal(init.headers.Authorization,'Bearer fake-secret-token');
+   if(url.includes('/timeSeries?'))return {ok:false,status:403,json:async()=>({
+     error:{status:'PERMISSION_DENIED',message:'Forbidden to access secret internal project'}})};
+   assert(url.includes('/metricDescriptors?'));
+   const query=new URL(url);
+   assert.equal(query.searchParams.get('pageSize'),'1');
+   return {ok:true,json:async()=>{throw Error('Do not read probe response data');}};
+ };
+ await assert.rejects(usage.requestStorage(project,credentials,now,fetcher),error=>
+   error.message.includes('rpc=PERMISSION_DENIED')&&
+   error.message.includes('reason=UNSPECIFIED')&&
+   error.message.includes('descriptor=OK')&&
+   !error.message.includes('secret'));
+ assert.equal(urls.length,3);
+});
+test('ambiguous 403 probe failures are classified safely and remain optional',async()=>{
+ const result=await usage.diagnosticProbe(project,'secret-token',async()=>({
+   ok:false,status:403,json:async()=>({secret:'sensitive'})}));
+ assert.equal(result,'HTTP_403');
+ assert.equal(await usage.diagnosticProbe(project,'secret-token',async()=>{throw Error('private token');}),'ERROR');
 });
