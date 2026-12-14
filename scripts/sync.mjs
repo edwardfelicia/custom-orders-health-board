@@ -9,6 +9,7 @@ const roadmap=require('../src/product-roadmap.cjs');
 const trends=require('../src/trend-health.cjs');
 const guildTimeline=require('../src/guild-timeline.cjs');
 const firestoreStorage=require('../src/firestore-storage.cjs');
+const syncGrowth=require('../src/sync-growth.cjs');
 
 const project=process.env.FIREBASE_PROJECT_ID;
 const secret=process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -164,6 +165,17 @@ try {
     trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,
     firestore_storage:storageUsage,version:4};
   const publishedData={payload:board,synced_at:stamp};
+  // Size ONLY the two UTF-8 JSON document payloads already being written by
+  // this sync, before inserting the measurement and daily history themselves.
+  // This is a PARTIAL growth indicator, never total Firestore/index storage.
+  const growth=syncGrowth.observe(old.sync_json_history,today,stamp,
+    Buffer.byteLength(JSON.stringify(publishedData)),
+    Buffer.byteLength(JSON.stringify(privateData)));
+  board.sync_json_growth=growth.summary;
+  privateData.sync_json_history=growth.history;
+  console.log('Sync JSON growth sample:',growth.summary.current_bytes,
+    'bytes, growth level:',growth.summary.level,
+    'comparison:',growth.summary.baseline_day||'collecting baseline');
   for(const data of [privateData,publishedData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
   }
