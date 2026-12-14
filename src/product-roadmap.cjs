@@ -204,10 +204,44 @@ function assemble(tasks,stamp,today,definitions){
   unscheduled.sort((a,b)=>a.name.localeCompare(b.name));
   orders.sort(compare);
   counts.active=orders.length;
+  // The Focus product review needs siblings that are blocked, not yet ready,
+  // green or explicitly complete. The health engine above is untouched.
+  // This is a bounded projection from the SAME authorized full ClickUp feed;
+  // never fetch Gmail, infer hierarchy or expose private messages.
+  const scoredById=new Map(orders.map(o=>[String(o.task_id),o]));
+  const review_tasks=[],reviewMax=1500;
+  let reviewTotal=0;
+  for(const task of tasks){
+    if(!task||!task.id||String(task.id)===TEMPLATE_ID||
+       children.has(String(task.id)))continue;
+    const root=rootFor(task);
+    if(!root||String(root.id)===TEMPLATE_ID||String(root.id)===String(task.id))continue;
+    const parent=productById.get(String(root.id));
+    if(!parent||parent.launch_group!=='scheduled')continue;
+    reviewTotal++;
+    if(review_tasks.length>=reviewMax)continue;
+    const scored=scoredById.get(String(task.id));
+    const ended=finished(task),paused=PAUSED_STATES.has(status(task));
+    const deps=!ended&&!paused?dependencyCheck(task,index):null;
+    const dependency_state=ended?'complete':paused?'paused':
+      deps?.unknown?'needs verification':deps&&!deps.ready?'blocked':
+      scored?'unblocked':'unverified';
+    const normalized=scored||normalizeTask(task,parent,stamp,definitions);
+    review_tasks.push({...normalized,health:scored?scored.health:'unscored',
+      flags:scored?scored.flags:[],is_terminal:ended,dependency_state,
+      blocking_ids:deps?.waiting?.slice(0,15)||[],
+      missing_dependency_ids:deps?.missing?.slice(0,15)||[]});
+  }
+  review_tasks.sort((a,b)=>a.product_id.localeCompare(b.product_id)||
+    Number(a.is_terminal)-Number(b.is_terminal)||
+    a.name.localeCompare(b.name)||a.task_id.localeCompare(b.task_id));
+  const review_task_coverage={total:reviewTotal,included:review_tasks.length,
+    complete:reviewTotal===review_tasks.length};
   return {list_id:LIST_ID,view_url:VIEW_URL,name:'Product Roadmap',
     counts,orders,products,parking,held,unscheduled,verification,trend_items,
-    source_diagnostics:metadata,
+    review_tasks,review_task_coverage,source_diagnostics:metadata,
     source_warnings: [
+      ...(!review_task_coverage.complete?['Product review sibling list was capped; some task rows are unavailable.']:[]),
       ...(missingDependencyField?['ClickUp list omitted dependency data for '+missingDependencyField+' tasks; they are not treated as ready.']:[]),
       ...(missingHierarchy?['Missing ancestor records for '+missingHierarchy+' tasks; verify the source feed.']:[]),
       ...(counts.missing_dependencies?['Unresolved prerequisite IDs in '+counts.missing_dependencies+' tasks.']:[]),
