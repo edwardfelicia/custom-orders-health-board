@@ -26,6 +26,8 @@ try {
   const stateRef=db.doc('internal/syncState');
   const snapshot=await stateRef.get();
   const old=snapshot.exists ? snapshot.data() : {};
+  // TEMPORARY read-only audit of legacy weekly aggregates for approved ET migration.
+  if(process.env.GITHUB_EVENT_NAME==='push')await import('./audit-et-history.mjs');
   const previous=Array.isArray(old.orders)?old.orders:[];
   const previousMap=Object.fromEntries(previous.map(o=>[o.task_id,o]));
   const {definitions,tasks,calls}=await fetchClickUp(core.BOARD_LIST_ID,token);
