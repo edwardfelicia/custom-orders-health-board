@@ -1,5 +1,8 @@
 # Firestore storage meter | One-time setup
 
+**Diagnostic update (December 14, 2026):** Code now classifies HTTP 403 using allowlisted Google RPC status, structured ErrorInfo reason, known legacy reasons, and coarse message hints without exposing provider messages or credentials. When the reason is unknown, it makes one additional **read-only** request to Cloud Monitoring metric descriptors using the same OAuth token, logging only a categorical result (e.g. `descriptor=OK` or `descriptor=HTTP_403`). The diagnostic request does not change Cloud IAM, project billing, Firestore Rules, or database data. A successful descriptor probe proves limited Monitoring endpoint access, not necessarily time-series access. Inspect the next **push-triggered** sync's `Firestore storage gauge unavailable` entry for `rpc=`, `reason=`, `hint=`, `info=`, `permission=`, and `descriptor=`. Do not treat a categorization as proof of the root cause; this remains disconnected until real bytes are read.
+
+
 **Latest diagnosis (Dec 14, 2026):** After user saved Monitoring Viewer on `firebase-adminsdk-fbsvc@custom-orders-mgmt-dashboard.iam.gserviceaccount.com`, run [49270142607](https://github.com/edwardfelicia/custom-orders-health-board/actions/runs/49270142607) confirmed that the configured GitHub service-account identity **matches this IAM principal**. Monitoring nonetheless returned **HTTP 403 (reason=UNSPECIFIED)**. Do **not** assign yet another role or assume it is working. Verify **Cloud Monitoring API** appears in **APIs & Services → Enabled APIs & services** on project `custom-orders-mgmt-dashboard` (not merely that a button was clicked in another project). A brief IAM propagation delay may also affect the result.
 
 
