@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'Vicky', focusKey:'',focusIndex:0,focusChoice:''};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:''};
   const portfolio=window.NFOverview;
   const teamFollowups=window.NFTeamFollowups;
   const guildTimelineView=window.NFGuildTimelineView;
@@ -434,12 +434,24 @@
   }
   function drawTeamFollowups(){
     if(!teamFollowups)return;
-    const options=teamFollowups.PEOPLE;
-    for(const person of options){
-      const result=followupSelection(person);
-      const count=document.querySelector('[data-followup-count="'+person+'"]');
-      if(count)count.textContent=String(result?.eligible||0);
+    const choices=teamFollowups.people(state.board);
+    const byPerson=choices.map(function(person){
+      return {person,result:followupSelection(person)};
+    });
+    if(!choices.some(p=>p.toLowerCase()===state.followupPerson.toLowerCase())){
+      // A new sync can add or remove options. Prefer the person with the
+      // most outstanding follow-ups instead of a hardcoded default.
+      const top=byPerson.slice().sort((a,b)=>
+        (b.result?.eligible||0)-(a.result?.eligible||0))[0];
+      state.followupPerson=top?.person||'';
     }
+    const people=byId('followup-people');
+    people.innerHTML=byPerson.map(function(entry){
+      const person=entry.person;
+      return '<button type="button" data-followup-person="'+esc(person)+
+        '" aria-pressed="'+String(person===state.followupPerson)+'">'+
+        esc(person)+' <span>'+String(entry.result?.eligible||0)+'</span></button>';
+    }).join('');
     const reviewedHere=function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
     };
@@ -461,14 +473,12 @@
         '</span></li>';
     }).join(''):'';
     const selected=followupSelection(state.followupPerson);
-    document.querySelectorAll('[data-followup-person]').forEach(function(button){
-      button.setAttribute('aria-pressed',
-        String(button.dataset.followupPerson===state.followupPerson));
-    });
     const list=byId('followup-items'),copy=byId('followup-copy');
     if(!selected||!selected.ready){
-      txt('followup-status','Waiting for a new sync to read Waiting On from all five sources.');
-      list.innerHTML='';copy.disabled=true;return;
+      txt('followup-status',state.board?.followup_index?.source==='explicit-waiting-on'?
+        'No teammates in the ClickUp Waiting On options yet.':
+        'Waiting for the latest ClickUp sync.');
+      list.innerHTML='';copy.disabled=true;copy.textContent='Copy draft';return;
     }
     const amount=selected.items.length;
     txt('followup-status',(amount?
@@ -1654,7 +1664,8 @@
     }
     byId('followup-panel').addEventListener('click',function(event){
       const button=event.target.closest('[data-followup-person]');
-      if(button&&teamFollowups?.personName(button.dataset.followupPerson)){
+      if(button&&teamFollowups?.people(state.board).some(
+          person=>person===button.dataset.followupPerson)){
         state.followupPerson=button.dataset.followupPerson;
         drawTeamFollowups();
       }
