@@ -209,40 +209,6 @@ async function testMonitoringPermission(project,credentials,fetcher=globalThis.f
   }catch(e){return {status:'ERROR'};}
 }
 
-/**
- * One-shot diagnostic to compare known Monitoring OAuth scopes using the same
- * principal and a read-only HEADERS GET. No token is saved or returned. The
- * default production storage request remains monitoring.read only.
- * Only call this from deliberate verification runs after a 403.
- */
-async function compareMonitoringScope(project,credentials,stamp,scopeName,fetcher=globalThis.fetch){
-  if(!['monitoring','cloud-platform'].includes(scopeName)||
-    !/^[a-z][a-z0-9-]{4,70}$/.test(project||'')||
-    !credentials?.client_email||!credentials?.private_key||
-    typeof fetcher!=='function')return 'INVALID_CONFIG';
-  try{
-    const now=Math.floor(Date.now()/1000),end=new Date(stamp);
-    if(!Number.isFinite(end.getTime()))return 'INVALID_CONFIG';
-    const start=new Date(end.getTime()-48*3600000);
-    const hdr=b64({alg:'RS256',typ:'JWT'});
-    const clm=b64({iss:credentials.client_email,
-      scope:'https://www.googleapis.com/auth/'+scopeName,
-      aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+300});
-    const input=hdr+'.'+clm;
-    const sig=crypto.sign('RSA-SHA256',Buffer.from(input),credentials.private_key).toString('base64url');
-    const auth=await fetcher('https://oauth2.googleapis.com/token',{
-      method:'POST',signal:AbortSignal.timeout(12000),
-      headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',
-        assertion:input+'.'+sig}).toString()});
-    if(!auth.ok)return 'OAUTH_ERROR';
-    const token=await auth.json();
-    if(typeof token?.access_token!=='string'||!token.access_token)
-      return 'OAUTH_ERROR';
-    // Control metric is intentionally unrelated to Firestore, as before.
-    return await controlTimeSeriesProbe(project,token.access_token,start,end,fetcher);
-  }catch(e){return 'ERROR';}
-}
 async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch,enableControlProbe=false){
   if(!/^[a-z][a-z0-9-]{4,70}$/.test(project||''))throw Error('Invalid Firebase project');
   if(!credentials?.client_email||!credentials?.private_key)throw Error('Service account missing');
@@ -299,5 +265,5 @@ async function requestStorage(project,credentials,stamp,fetcher=globalThis.fetch
 module.exports={BYTES_PER_GIB,METRIC,RESOURCE,POLL_OK_MS,POLL_RETRY_MS,
   validSample,shouldPoll,forceCheck,matchesExpectedFirebaseIdentity,
   monitoringDiagnosis,monitoringReason,diagnosticProbe,minimalTimeSeriesProbe,
-  controlTimeSeriesProbe,testMonitoringPermission,compareMonitoringScope,
+  controlTimeSeriesProbe,testMonitoringPermission,
   latestSample,checkedSample,failed,requestStorage};
