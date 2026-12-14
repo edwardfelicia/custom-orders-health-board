@@ -10,6 +10,7 @@ const trends=require('../src/trend-health.cjs');
 const guildTimeline=require('../src/guild-timeline.cjs');
 const firestoreStorage=require('../src/firestore-storage.cjs');
 const syncGrowth=require('../src/sync-growth.cjs');
+const followupIndex=require('../src/followup-index.cjs');
 
 const project=process.env.FIREBASE_PROJECT_ID;
 const secret=process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -153,6 +154,18 @@ try {
   }
   board.meta.setup_pending=pending;
   board.workstreams={...workstreams,roadmap:roadmapBoard};
+  // Separate read-only index of explicit Waiting On from ALL five full feeds.
+  // Unlike health priorities, includes green tasks and blocked roadmap leaves.
+  // No additional API requests and no inferred ownership from assignees.
+  board.followup_index=followupIndex.collect({
+    guild:moldFeed,custom:{tasks,definitions},roadmap:roadmapSource,
+    improvements:improvementFeed,adhoc:adhocFeed
+  },{
+    guild:moldOrders,custom:orders,roadmap:roadmapBoard.orders,
+    improvements:improvementTasks,adhoc:adhocTasks
+  },stamp);
+  console.log('Explicit Waiting On index:',board.followup_index.items.length,
+    'active tasks across',board.followup_index.scanned_sources,'sources.');
   board.guild_timeline=guildSchedule;
   board.storage_usage=storageUsage||firestoreStorage.failed(null,stamp);
   board.trends=trends.publish(currentTrends);
