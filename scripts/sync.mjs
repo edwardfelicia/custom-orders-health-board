@@ -66,14 +66,16 @@ try {
     }catch(error){
       storageUsage=firestoreStorage.failed(storageUsage,stamp,
         'Enable Cloud Monitoring API and grant Monitoring Viewer to the Firebase sync account.');
+      // The Monitoring-403 message is assembled entirely from fixed enums.
+      // Other errors stay length-limited to avoid leaking provider details.
+      const safe403=String(error.message||'').startsWith('Monitoring denied (403;');
       console.warn('Firestore storage gauge unavailable:',
-        String(error.message||'Read failed').slice(0,150));
+        String(error.message||'Read failed').slice(0,safe403?235:150));
       // For intentional verification runs only, test the sync identity's own
       // effective permissions with a narrow read-only IAM scope. Avoid doing
       // this on every unattended 30-minute cron, and log only fixed enums
       // and booleans. No IAM, Firebase, or ClickUp writes are performed.
-      if(forceStorageCheck &&
-          String(error.message||'').startsWith('Monitoring denied (403;')){
+      if(forceStorageCheck && safe403){
         const check=await firestoreStorage.testMonitoringPermission(project,credentials);
         console.log('Firestore Monitoring IAM self-check:',
           'status='+check.status,
