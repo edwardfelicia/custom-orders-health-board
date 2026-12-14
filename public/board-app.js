@@ -1372,7 +1372,10 @@
     ensureActionViewer();
     const board=state.board;
     updateHeader(board.meta);
-    if(storageMeter)storageMeter.render(board.storage_usage,document);
+    if(storageMeter){
+      storageMeter.render(board.storage_usage,document);
+      storageMeter.renderGrowth(board.sync_json_growth,document);
+    }
     const setup=byId('custom-setup-notice');
     if (setup) {
       const pending=board.meta && board.meta.setup_pending || [];
