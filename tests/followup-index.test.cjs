@@ -78,3 +78,43 @@ test('Sync builds cross-workstream feed without more ClickUp API calls',()=>{
  const roadmap=fs.readFileSync(path.join(__dirname,'../src/product-roadmap.cjs'),'utf8');
  assert.match(roadmap,/waiting_on:actions\.waitingOn_\(task,definitions\)/);
 });
+
+test('Candidate reminders only follow explicit pending-status signals',()=>{
+ for(const label of ['blocked','waiting for review','awaiting artwork',
+   'pending approval','artwork: for approval','client approval'])
+   assert.equal(index.needsWaitingOnReview(label,''),true,label);
+ for(const label of ['in progress','to do','inquiry','paused','production',
+   'final payment','quote sent'])
+   assert.equal(index.needsWaitingOnReview(label,''),false,label);
+ for(const choice of ['Nobody','Customer','Drew','Emily'])
+   assert.equal(index.needsWaitingOnReview('blocked',choice),false,choice);
+});
+test('All five sources create review candidates without inventing a next person',()=>{
+ const feeds=allFeeds();
+ const statuses=['waiting for reply','client approval','blocked',
+   'pending approval','awaiting response'];
+ Object.values(feeds).forEach((feed,i)=>{
+   feed.tasks=[raw('needs'+i,null,statuses[i]),
+     raw('normal'+i,null,'in progress'),
+     raw('nobody'+i,'Nobody',statuses[i]),
+     raw('customer'+i,'Customer',statuses[i]),
+     raw('done'+i,null,'complete')];
+ });
+ const result=index.collect(feeds,{},'2026-12-14T12:30:00Z');
+ assert.equal(result.items.length,0);
+ assert.equal(result.review_candidates.length,5);
+ assert.deepEqual(result.review_candidates.map(x=>x.key),index.SOURCES.map(x=>x.key));
+ assert(result.review_candidates.every(x=>!('waiting_on' in x)&&
+   !('assignees' in x)&&x.url.startsWith('https://app.clickup.com/')));
+ assert(!JSON.stringify(result).includes('private'));
+});
+test('A later verified Waiting On match removes any earlier duplicate candidate',()=>{
+ const feeds=allFeeds();
+ for(const feed of Object.values(feeds))feed.tasks=[];
+ feeds.guild.tasks=[raw('same',null,'blocked')];
+ feeds.custom.tasks=[raw('same','Emily','in progress')];
+ const result=index.collect(feeds,{},'2026-12-14T12:30:00Z');
+ assert.equal(result.items.length,1);
+ assert.equal(result.items[0].waiting_on,'Emily');
+ assert.equal(result.review_candidates.length,0);
+});
