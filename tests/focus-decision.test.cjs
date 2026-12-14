@@ -51,7 +51,7 @@ test('Fix guide requires a real ClickUp correction, never marks an alert done',(
  assert.doesNotMatch(s,/data-action-edit="review"/);
  assert.doesNotMatch(s,/data-action-edit="owner"/);
 });
-test('Waiting offers date presets and requires confirmation before scheduling',()=>{
+test('Waiting offers tap-friendly ET date buttons and requires confirmation before scheduling',()=>{
  const f=build();f.state.focusChoice='waiting';
  const s=f.api.focusTaskCard(f.task);
  assert.match(s,/Who needs to act\?/);
@@ -60,7 +60,10 @@ test('Waiting offers date presets and requires confirmation before scheduling',(
  assert.match(s,/data-focus-followup-choice/);
  assert.match(s,/data-focus-followup-date/);
  for(const preset of ['tomorrow','days2','days3','week1','week2','month1','custom'])
-   assert(s.includes('value="'+preset+'"'),preset);
+   assert(s.includes('data-focus-followup-choice="'+preset+'"'),preset);
+ assert.match(s,/class="followup-presets"/);
+ assert.doesNotMatch(s,/<select data-focus-followup-choice/);
+ assert.match(s,/aria-pressed=/);
  assert.match(s,/data-focus-followup-confirm/);
  assert.match(s,/disabled>Confirm follow-up/);
  assert.match(s,/Nothing is saved until Confirm/);
@@ -89,7 +92,7 @@ test('Choice buttons are accessible and change only the displayed guidance',()=>
 test('Saving dates and Reviewed do not claim that health was resolved',()=>{
  assert.match(fn('editActionPlan'),/showFocusFeedback/);
  assert.match(fn('persistActionPlan'),/return saved/);
- assert.match(fn('markReviewed'),/Reviewed until the next 6:00 AM Manila workday reset/);
+ assert.match(fn('markReviewed'),/reviewResetCaption\(\)/);
  assert.doesNotMatch(fn('editActionPlan'),/ClickUp.*update\(/);
 });
 
