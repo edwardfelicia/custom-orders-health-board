@@ -12,7 +12,7 @@ function build(){
  const state={focusChoice:'',focusKey:'custom:c1'};
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const context={
-  state,esc,actionPlan:{entries:{}},actionStore:{get:()=>({review:'',owner:''})},
+  state,esc,reviewResetCaption:()=> 'Resets 12:00 AM ET · 1:00 PM PHT',actionPlan:{entries:{}},actionStore:{get:()=>({review:'',owner:''})},
   focusOwnerOptions:()=>'<option value="">Use ClickUp assignment</option>',
   link:o=>'<a href="'+esc(o.url)+'">'+esc(o.name)+'</a>',
   claudeButton:()=>'<button>Copy prompt</button>',
