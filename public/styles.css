@@ -958,3 +958,4 @@ html[data-theme="dark"] .followup-presets button[aria-pressed="true"]{
   .focus-pagination-back .overview-open{min-width:72px;padding-inline:9px}
   .focus-pagination #focus-position{order:3;flex:0 0 100%;text-align:center}
 }
+/* Roadmap Focus: compact parent-product context for generic task titles. */
