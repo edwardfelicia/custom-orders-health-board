@@ -47,7 +47,7 @@ test('Research covers full product, historical outreach, dependencies and eviden
    'Do not infer a communication happened merely from an assignee',
    'Waiting On INDEPENDENTLY for every child task',
    'who/source/date','separate explicit user authorization',
-   'task-specific edits','one coordinated product-wide resolution plan'
+   'task-specific edits','ONE coordinated product-wide resolution plan'
  ]) assert(text.includes(fragment),fragment);
 });
 test('Visible output has exactly four required headings and task-by-task action summary',()=>{
