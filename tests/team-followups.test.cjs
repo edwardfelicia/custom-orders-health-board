@@ -79,7 +79,7 @@ test('The floating native popover creates teammate buttons from the live option 
  assert.match(html,/id="followup-people" class="followup-people"/);
  assert(!html.includes('data-followup-person="Drew"'));
  assert(!html.includes('data-followup-person="Vicky"'));
- assert.match(app,/teamFollowups\.people\(state\.board\)/);
+ assert.match(app,/teamFollowups\.pendingPeople\(state\.board,portfolio,reviewedHere\)/);
  assert.match(app,/data-followup-person/);
  assert.match(html,/id="followup-copy"/);
  assert(!html.includes('id="vicky-digest-count"'));
@@ -188,12 +188,38 @@ test('Roadmap product context is shown in copied drafts, other workstreams remai
  assert.equal(f.productName(chosen.items[0]),'Cat/Dog Mystery Dice Set');
  assert.equal(f.productName(chosen.items[2]),'');
 });
-test('Zero follow-up state is explicitly visible for teammates with no items',()=>{
- const b=board([row('roadmap','one','Emily')]);
- assert.equal(f.select(b,null,null,'Arra').eligible,0);
- assert.equal(f.select(b,null,null,'Tim').eligible,0);
+test('Team button choices omit zero-count teammates and preserve active ones',()=>{
+ const b=board([
+  row('roadmap','e1','Emily'),row('custom','v1','Vicky'),
+  row('guild','d1','Drew')]);
+ const visible=f.pendingPeople(b,null,null);
+ assert.deepEqual(Array.from(visible,x=>x.person),['Drew','Vicky','Emily']);
+ assert.deepEqual(Array.from(visible,x=>x.result.eligible),[1,1,1]);
+ assert(!visible.some(x=>x.person==='Arra'||x.person==='Tim'));
+ // The underlying ClickUp option list stays intact; zero names can return later.
+ assert(f.people(b).includes('Arra'));
+ const next=board([...b.followup_index.items,row('adhoc','a1','Arra')]);
+ assert.deepEqual(Array.from(f.pendingPeople(next,null,null),x=>x.person),
+   ['Drew','Vicky','Emily','Arra']);
+});
+test('Reviewed suppression hides a teammate when their last follow-up disappears',()=>{
+ const b=board([row('roadmap','e1','Emily'),row('custom','v1','Vicky')]);
+ const visible=f.pendingPeople(b,null,(kind,id)=>kind==='roadmap'&&id==='e1');
+ assert.deepEqual(Array.from(visible,x=>x.person),['Vicky']);
+ // Once review expires, the teammate is automatically shown again.
+ assert.deepEqual(Array.from(f.pendingPeople(b,null,null),x=>x.person),
+   ['Vicky','Emily']);
+});
+test('All-zero or unavailable data renders no buttons; app handles empty state',()=>{
+ assert.equal(f.pendingPeople(board([]),null,null).length,0);
+ assert.equal(f.pendingPeople(null,null,null).length,0);
  const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
- assert.match(app,/0 follow-ups for /);
- assert.match(app,/0 follow-ups · All clear for this teammate/);
- assert.match(app,/teamFollowups\.productName\(item\)/);
+ const css=fs.readFileSync(path.join(__dirname,'../public/select-controls.css'),'utf8');
+ assert.match(app,/people\.hidden=byPerson\.length===0/);
+ assert.match(app,/state\.followupPerson=top\?\.person\|\|''/);
+ assert.match(app,/if\(!byPerson\.length\)/);
+ assert.match(app,/No one to follow up with right now/);
+ assert.match(app,/No verified follow-ups in available sources/);
+ assert.match(app,/copy\.disabled=true;copy\.textContent='Copy draft';return;/);
+ assert.match(css,/#followup-people\[hidden\]\{display:none\}/);
 });
