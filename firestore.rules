@@ -104,6 +104,24 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if owns(userId);
     }
+    // Private immutable user-confirmed evidence, not ClickUp activity data.
+    match /privateUsers/{userId}/activityEvents/{eventId} {
+      allow get, list: if owns(userId);
+      allow create: if owns(userId)
+        && eventId.matches('^[A-Za-z0-9_-]{8,100}$')
+        && request.resource.data.keys().hasOnly(['taskKey','eventType','sourceUrl','recipient','recordedAt'])
+        && request.resource.data.keys().hasAll(['taskKey','eventType','sourceUrl','recipient','recordedAt'])
+        && request.resource.data.taskKey is string
+        && request.resource.data.taskKey.matches('^(custom|guild|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$')
+        && request.resource.data.eventType in ['investigated','recommended','approved','request-assigned','reply-observed','completed','needs-verification']
+        && request.resource.data.sourceUrl is string
+        && request.resource.data.sourceUrl.matches('^https://app[.]clickup[.]com/t/[A-Za-z0-9_-]{1,90}/?$')
+        && request.resource.data.recipient is string
+        && request.resource.data.recipient.size() <= 80
+        && (request.resource.data.eventType != 'request-assigned' || request.resource.data.recipient.size() > 0)
+        && request.resource.data.recordedAt == request.time;
+      allow update, delete: if false;
+    }
     match /privateUsers/{userId}/focus/current {
       allow get: if owns(userId);
       allow list, delete: if false;

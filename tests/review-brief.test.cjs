@@ -80,7 +80,7 @@ test('Product-level Focus renderer contains the parent-specific Review Brief but
   actionPlan:{},reviews:{isHidden:()=>false},
   reviewed:{},syncId:()=>'',esc,link:o=>esc(o.name),
   reviewResetCaption:()=> 'Resets next midnight ET',
-  state:{focusChoice:''},focusChoicePanel:()=>''
+  state:{focusChoice:''},focusChoicePanel:()=>'',activityButton:()=>'',journalBadge:()=>''
  };
  const render=new Function(...Object.keys(context),body+'\nreturn focusProductCard;')(
    ...Object.values(context));

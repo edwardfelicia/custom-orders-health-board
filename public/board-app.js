@@ -11,13 +11,16 @@
   const trendView=window.NFTrendView;
   const storageMeter=window.NFStorageUsage;
   const actionStore=window.NFActionState;
+  const activityCore=window.NFActivityLog;
+  const activityUI=window.NFActivityUI;
+  let activityEvents=[];
   let actionStorage=null;
   try{actionStorage=window.localStorage;}catch(e){}
   let actionViewer='',actionPlan=actionStore.initial();
   let activeFocusItem=null;
   const cloudModel=window.NFCloudModel;
   let personalReady=false,cloudConnecting=false,personalUnsubscribe=null;
-  let cloudViewer='',cloudData={prefs:{},actions:{},reviews:{}};
+  let cloudViewer='',cloudData={prefs:{},actions:{},reviews:{},activity:{}};
   let initiativeSaving=false;
   function initiativeView(){
     return initiativeFocus?initiativeFocus.project(state.board,cloudData.prefs):null;
@@ -73,6 +76,8 @@
     if(kind==='prefs')applyCloudPrefs(cloudData.prefs);
     else if(kind==='actions')actionPlan.entries=cloudModel.actionPlan(cloudData.prefs,cloudData.actions).entries;
     else if(kind==='reviews')reviewed=cloudModel.reviews(cloudData.reviews);
+    else if(kind==='activity')activityEvents=activityCore?.sanitize(cloudData.activity)||[];
+    activityUI?.update(activityEvents,personalReady);
     if(fromCache)cloudStatus('☁ Cached · waiting for server','pending');
     else cloudStatus('☁ Saved to cloud','ok');
     if(state.board)render();
@@ -118,9 +123,11 @@
       actionViewer=id;
       actionPlan=cloudModel.actionPlan(current.prefs,current.actions);
       reviewed=cloudModel.reviews(current.reviews);
+      activityEvents=activityCore?.sanitize(current.activity)||[];
       applyCloudPrefs(current.prefs);
       personalReady=true;
       cloudConnecting=false;
+      activityUI?.update(activityEvents,true);
       personalUnsubscribe=bridge.subscribePersonal(receiveCloud,function(error){
         cloudStatus('☁ Cloud connection interrupted','error');
         setNotice('Personal sync interrupted: '+(error.code||error.message||'Unknown error'),'error');
@@ -130,6 +137,7 @@
     }catch(error){
       cloudConnecting=false;
       personalReady=false;
+      activityUI?.update(activityEvents,false);
       cloudStatus('☁ Cloud unavailable · not synced','error');
       setNotice('Private cloud access is not active. Avoid clearing this browser until migration succeeds. '+
         (error.code||error.message||'Verify deployed Firestore rules.'),'error');
@@ -460,6 +468,56 @@
     byId('my-move').innerHTML=rows.length?rows.map(tinyOrder).join(''):
       empty('Your queue is clear','Nothing needing your move in this view.');
   }
+  function journalSummary(kind,id){
+    const key=activityCore?.taskKey(kind,id);
+    return key?activityCore.summary(activityEvents,key):null;
+  }
+  function activityButton(kind,id){
+    const key=activityCore?.taskKey(kind,id);
+    return key?'<button type="button" class="activity-open" data-activity-kind="'+
+      esc(kind)+'" data-activity-id="'+esc(id)+'" aria-label="View user-recorded evidence for '+esc(id)+
+      '">Record / view evidence</button>':'';
+  }
+  function journalBadge(kind,id){
+    const entry=journalSummary(kind,id)?.last;
+    if(!entry)return'';
+    const type=activityCore.TYPES.find(t=>t.id===entry.eventType);
+    return '<p class="activity-inline"><strong>Last user-recorded step:</strong> '+
+      esc(type?.label||entry.eventType)+' · '+esc(activityCore.compactTime(entry))+
+      ' · <em>User-confirmed, not independently verified by the dashboard.</em></p>';
+  }
+  function followupDecision(item){
+    const order=item.order||{},id=order.task_id;
+    const record=journalSummary(item.key,id)||activityCore.summary([],item.key+':'+id);
+    const date=actionStore.get(actionPlan,item.key,id).review||order.next_review_on||'';
+    return activityCore.followupStatus(record,date,easternISO());
+  }
+  function openActivity(button){
+    if(!activityCore||!activityUI||!state.board)return;
+    const kind=String(button.dataset.activityKind||''),id=String(button.dataset.activityId||'');
+    if(!activityCore.taskKey(kind,id))return;
+    const rows=kind==='guild'?(state.board.mold_tracker?.orders||[]):
+      kind==='custom'?[...(state.board.orders||[]),...(state.board.closeout||[])]:
+      state.board.workstreams?.[kind]?.orders||[];
+    const task=rows.find(x=>String(x.task_id)===id);
+    const title=task?.name||button.dataset.activityName||'ClickUp task '+id;
+    const opened=activityUI.open({kind,id,title,url:'https://app.clickup.com/t/'+id,
+      syncedAt:state.board.meta?.last_sync||'',ready:personalReady&&
+      typeof window.boardBridge?.createActivityEvent==='function'},activityEvents,
+      async event=>{
+        if(!personalReady||!window.boardBridge?.createActivityEvent)
+          throw Error('Private cloud is not connected. No record was saved.');
+        const result=await window.boardBridge.createActivityEvent(event);
+        const verified=activityCore.normalize(result?.data,result?.id);
+        if(!verified)throw Error('Private cloud did not return a verifiable saved event');
+        activityEvents=[verified,...activityEvents.filter(x=>x.id!==verified.id)]
+          .sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id)).slice(0,500);
+        activityUI.update(activityEvents,true);
+        cloudStatus('☁ Evidence event confirmed in private cloud','ok');
+        if(state.board)render();
+      },button);
+    if(!opened)setNotice('Could not open the evidence journal for this task.','error');
+  }
   function copyText(value) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value);
     return new Promise(function (resolve,reject) {
@@ -717,36 +775,45 @@
       list.innerHTML='';copy.disabled=true;copy.textContent='Copy draft';return;
     }
     const amount=selected.items.length;
-    txt('followup-status',(amount?
-      amount+' waiting on '+selected.person:
+    const candidate=selected.items.filter(item=>followupDecision(item).draftEligible);
+    txt('followup-status',(amount?amount+' Waiting On '+selected.person+' · '+
+      candidate.length+' potential new draft(s) · '+(amount-candidate.length)+
+      ' records to verify before recontact':
       '0 follow-ups for '+selected.person+' · All clear')+
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''));
-    copy.disabled=amount===0;
-    copy.textContent='Copy draft'+(amount?' ('+amount+')':'');
+    copy.disabled=candidate.length===0;
+    copy.textContent='Copy proposed draft'+(candidate.length?' ('+candidate.length+')':'');
     list.innerHTML=amount?selected.items.map(function(item){
       const order=item.order||{};
       const source=order.is_parked?'On hold · Waiting On':'Waiting On';
       const product=teamFollowups.productName(item);
+      const decision=followupDecision(item);
       return '<li class="followup-item">'+
         (product?'<div class="followup-product">PRODUCT: '+esc(product)+'</div>':'')+
         '<a href="'+esc(order.url)+'" target="_blank" rel="noopener noreferrer">'+
           esc(order.name||'Untitled task')+' ↗</a>'+
         '<span><i class="followup-dot '+esc(item.health)+'" aria-hidden="true"></i>'+
-          esc(item.label)+' · '+source+'</span></li>';
+          esc(item.label)+' · '+source+'</span>'+
+        '<span class="activity-followup-status" data-kind="'+esc(decision.kind)+'">'+
+          esc(decision.text)+' · '+(decision.draftEligible?'Draft candidate':'Excluded from draft')+
+          '</span><small>'+esc(decision.reason)+'</small>'+
+        activityButton(item.key,order.task_id)+
+        '</li>';
     }).join('') :'<li class="followup-empty">0 follow-ups · All clear for this teammate.</li>';
   }
   function copyTeam(person,button){
     const selected=followupSelection(person);
-    const draft=selected&&teamFollowups.message(selected);
+    const candidate=selected?.items?.filter(item=>followupDecision(item).draftEligible)||[];
+    const draft=candidate.length?teamFollowups.message({...selected,items:candidate}):'';
     if(!draft){
-      setNotice('No verified follow-up links for '+person+' in the available ClickUp snapshot.');
+      setNotice('No new follow-up draft recommended. Check recorded requests, replies, scheduled reviews and live ClickUp before recontact.');
       return;
     }
     const original=button.textContent;
     copyText(draft).then(function(){
       if(button.isConnected)button.textContent='Copied ✓';
-      const notice='Copied '+selected.items.length+' links for '+person+
-        '. Review before sending. Nothing was sent automatically.';
+      const notice='Copied '+candidate.length+' candidate links for '+person+
+        '. Check ClickUp before sending; recorded requests and scheduled future reviews were excluded. Nothing was sent automatically.';
       setNotice(notice);
       if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
       setTimeout(function(){
@@ -1441,7 +1508,7 @@
           ['Unresolved prerequisite IDs: '+t.missing_dependency_ids.join(', ')]:[]),
         ...(t.flags||[]).map(x=>x.reason).filter(Boolean)
       ];
-      return '<tr><td>'+link(t)+
+      return '<tr><td>'+link(t)+activityButton('roadmap',t.task_id)+journalBadge('roadmap',t.task_id)+
         '<details class="product-review-details"><summary>Details</summary>'+
           detail.map(x=>'<div>'+esc(x)+'</div>').join('')+'</details></td>'+
         '<td>'+esc(status)+'</td>'+
@@ -1501,7 +1568,7 @@
           '">Copy Quick Prompt</button>'+
         '<button type="button" class="review-brief-open" data-review-brief-product-id="'+
           esc(item.productId)+'" aria-label="View AI review brief for '+esc(title)+
-          '">View Review Brief</button>'+
+          '">View Review Brief</button>'+activityButton('roadmap',item.productId)+journalBadge('roadmap',item.productId)+
       '</div>'+
       '<section class="focus-decide" aria-label="Choose next step for this product">'+
         '<div class="focus-field-title">Next step for this product</div>'+
@@ -1603,7 +1670,7 @@
       ''+
       '<div class="focus-task-primary">'+
         (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" class="overview-open focus-clickup-link">Open in ClickUp ↗</a>':'')+
-        claudeButton(o,promptKind)+'</div>'+
+        claudeButton(o,promptKind)+activityButton(item.key,o.task_id)+'</div>'+journalBadge(item.key,o.task_id)+
       '<section class="focus-decide" aria-label="Choose what should happen next">'+
         '<div class="focus-decide-heading"><div class="focus-field-title">Next step</div>'+
         '</div>'+
@@ -2247,6 +2314,8 @@
       });
     }
     byId('followup-panel').addEventListener('click',function(event){
+      const activity=event.target.closest('[data-activity-kind][data-activity-id]');
+      if(activity){openActivity(activity);return;}
       const button=event.target.closest('[data-followup-person]');
       if(button&&teamFollowups?.people(state.board).some(
           person=>person===button.dataset.followupPerson)){
@@ -2319,6 +2388,8 @@
           copyProductReviewPrompt(productButton);
         const quickButton=event.target.closest('[data-quick-id],[data-quick-product-id]');
         if(quickButton&&byId(id).contains(quickButton))copyQuickReviewPrompt(quickButton);
+        const activity=event.target.closest('[data-activity-kind][data-activity-id]');
+        if(activity&&byId(id).contains(activity))openActivity(activity);
         const brief=event.target.closest('[data-review-brief-id],[data-review-brief-product-id]');
         if(brief&&byId(id).contains(brief))openReviewBrief(brief);
       });
