@@ -108,11 +108,15 @@ test('Copied prompts are provider neutral without changing safeguards',()=>{
   assert.match(guild,/Do not send messages or change ClickUp automatically/);
   assert.match(adhoc,/Hold all messages and task edits until I explicitly approve them/);
 });
-test('Every copied task button is labeled Copy prompt, not Claude',()=>{
+test('Manual copy buttons distinguish Full and Quick prompts without provider-specific labels',()=>{
   const ui=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
   const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-  assert.match(ui,/aria-label="Copy prompt for /);
-  assert.match(ui,/>Copy prompt<\/button>/);
+  assert.match(ui,/aria-label="Copy full investigation prompt for /);
+  assert.match(ui,/>Copy Full Prompt<\/button>/);
+  assert.match(ui,/aria-label="Copy quick investigation prompt for /);
+  assert.match(ui,/data-quick-id/);
+  assert.match(ui,/>Copy Quick Prompt<\/button>/);
+  assert.doesNotMatch(ui,/>Copy prompt<\/button>/);
   assert.doesNotMatch(ui,/>Copy Claude prompt<\/button>/);
   assert.doesNotMatch(html,/Copy Claude prompt/);
 });
