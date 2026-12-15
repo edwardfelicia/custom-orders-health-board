@@ -98,3 +98,30 @@ test('Backlog order is status/action based, never red/amber health blame',()=>{
   b.workstreams.improvements.orders[2].health='red';
   assert.deepEqual(wip.project(b,{}).queue.map(x=>x.task_id),first);
 });
+
+test('An unstarted suggested initiative can be explicitly deferred for delegation',()=>{
+ const b=fixture(),zero=wip.project(b,{});
+ assert.equal(zero.next.task_id,'i1');
+ const waiting=wip.transition(b,{},'defer','i1');
+ assert.deepEqual(waiting,prefs('','i1'));
+ assert.equal(wip.project(b,waiting).next.task_id,'i2');
+ assert.throws(()=>wip.transition(b,waiting,'defer','i1'),/Only an available/);
+ const again=wip.transition(b,waiting,'defer','i2');
+ assert.equal(wip.project(b,again).next.task_id,'i3');
+ const all=wip.transition(b,again,'defer','i3');
+ const finished=wip.project(b,all);
+ assert.equal(finished.next,null);
+ assert.equal(finished.counts.waiting,3);
+ assert.equal(finished.counts.focus,0);
+ assert.equal(finished.counts.queued,0);
+ assert.equal(b.workstreams.improvements.orders[0].health,'red');
+ const resumed=wip.transition(b,all,'resume','i2');
+ assert.equal(wip.project(b,resumed).focus.task_id,'i2');
+});
+test('Only active ClickUp tasks qualify; completing an unstarted suggestion advances it',()=>{
+ const b=fixture(),v=wip.project(b,{});
+ assert.equal(v.next.task_id,'i1');
+ b.workstreams.improvements.orders[0].is_terminal=true;
+ b.workstreams.improvements.counts.complete=3;
+ assert.equal(wip.project(b,{}).next.task_id,'i2');
+});

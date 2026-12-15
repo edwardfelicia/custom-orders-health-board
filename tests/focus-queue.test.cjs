@@ -57,3 +57,33 @@ test('UMD exposes helper to runtime without external dependencies',()=>{
  const browser={window:{}};vm.runInNewContext(src,browser);
  assert.equal(typeof browser.window.NFFocusQueue.build,'function');
 });
+
+test('A single non-waiting improvement is ALWAYS appended after operational alerts',()=>{
+ const current={task_id:'improve-1',name:'Useful improvement',health:'green',status:'to do'};
+ const all=focus.build(items,{queue:'ready',health:'red',workspace:'guild'},classify);
+ assert.equal(all.items.length,0,'A narrow operational filter has no Guild red alert');
+ const next=focus.withInitiative(all.items,{available:true,focus:null,next:current});
+ assert.equal(next.length,1);
+ assert.equal(next[0].order.task_id,'improve-1');
+ assert.equal(next[0].health,'initiative','Improvement is not misrepresented as a risk color');
+ assert.equal(next[0].started,false);
+ const ready=focus.build(items,{queue:'ready',health:'all',workspace:'all'},classify);
+ const appended=focus.withInitiative(ready.items,{available:true,focus:null,next:current});
+ assert.deepEqual(Array.from(appended,x=>x.order.task_id),['red-1','amber-1','improve-1']);
+ assert.equal(ready.counts.ready,2,'Risk metrics are unchanged');
+ assert.equal(items.length,5,'Original task list is not changed');
+});
+test('Selected initiative stays last and counts only as one active WIP',()=>{
+ const active={task_id:'i3',name:'Active',status:'in progress',health:'red'};
+ const next={task_id:'i4',name:'Queued',status:'to do',health:'amber'};
+ const rows=focus.withInitiative(items,{available:true,focus:active,next});
+ assert.equal(rows.length,items.length+1);
+ assert.equal(rows.at(-1).order.task_id,'i3');
+ assert.equal(rows.at(-1).started,true);
+ assert.equal(rows.at(-1).health,'initiative');
+});
+test('When every improvement is closed, paused or unavailable, no fake fallback appears',()=>{
+ assert.equal(focus.withInitiative([],{available:true,focus:null,next:null}).length,0);
+ assert.equal(focus.withInitiative([],{available:false,focus:null,next:{task_id:'x'}}).length,0);
+ assert.equal(focus.withInitiative([],null).length,0);
+});

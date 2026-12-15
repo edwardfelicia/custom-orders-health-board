@@ -888,6 +888,10 @@
           (!personalReady?'Private cloud must be connected before changing focus':
             'Complete or pause the current initiative before choosing another'):title)+'">'+title+'</button>'+
         claudeButton(o,'improvements')+
+        (!current&&!waiting?'<button type="button" class="initiative-control initiative-pause"'+
+          ' data-initiative-action="defer" data-initiative-id="'+esc(id)+
+          '"'+(!personalReady||initiativeSaving?' disabled':'')+
+          '>Waiting / delegated</button>':'')+
       '</div></article>';
   }
   function drawInitiativeFocus(){
@@ -942,6 +946,7 @@
     const el=byId('improvements-focus-feedback');
     el.hidden=!message;el.textContent=message||'';
     el.className='initiative-feedback'+(error?' error':'');
+    if(state.workspace==='overview')showFocusFeedback(message,error);
   }
   async function handleInitiativeAction(button){
     if(!state.board||initiativeSaving)return;
@@ -949,9 +954,10 @@
       initiativeFeedback('Cloud preferences are not connected. No initiative was changed.',true);return;
     }
     const action=button.dataset.initiativeAction,id=String(button.dataset.initiativeId||'');
-    if(action==='pause'&&!window.confirm(
-      'Pause this improvement only because you are waiting for external input? '+
-      'It will be excluded from your current work queue. Nothing changes in ClickUp.'))return;
+    if(['pause','defer'].includes(action)&&!window.confirm(
+      'Confirm that this initiative is waiting for a decision, details, or work from someone else. '+
+      'It will leave your current Focus queue and appear under Waiting. '+
+      'This does not assign the task or change ClickUp. Continue?'))return;
     if(action==='resume'&&!window.confirm(
       'Resume this waiting initiative as your one current improvement?'))return;
     let patch;
@@ -963,8 +969,8 @@
       await window.boardBridge.savePreferences(patch);
       cloudData.prefs={...cloudData.prefs,...patch};
       cloudStatus('☁ Improvement focus saved','ok');
-      initiativeFeedback(action==='pause'?
-        'Paused for external input. Start another initiative from the queue when ready.':
+      initiativeFeedback(action==='pause'||action==='defer'?
+        'Waiting on another person. The next eligible improvement is now at the end of your Focus queue.':
         action==='resume'?'Resumed. This is now your one active improvement.':
           'Started. This is your one active improvement until completed in ClickUp or paused.'); 
     }catch(error){
@@ -1385,6 +1391,42 @@
           ' reviewed until the ET reset"> Reviewed</label></div>'+
     '</article>';
   }
+  function focusInitiativeCard(item) {
+    // Deliberately neutral: opportunity to make progress, not overdue scoring.
+    // Keep source ClickUp facts visible without converting health to guilt.
+    const o=item.order||{},started=Boolean(item.started);
+    const id=esc(String(o.task_id||''));
+    const href=/^https:\/\/app\.clickup\.com\//.test(String(o.url||''))?String(o.url):'';
+    const healthy=['red','amber','green'].includes(o.health)?o.health:'unknown';
+    const action=started?'pause':'defer';
+    const currentText=started?'Current improvement · 1 of 1':'Suggested next · not started';
+    const disabled=!personalReady||initiativeSaving;
+    return '<article class="focus-task focus-initiative-card">'+
+      '<div class="focus-task-meta"><span class="focus-initiative-badge">IMPROVEMENT · NOT AN ALERT</span>'+
+        '<span class="overview-task-workspace">Improvement Initiatives</span>'+
+        '<span class="focus-action-kind">'+esc(currentText)+'</span></div>'+
+      '<h3 class="focus-task-title">'+link(o)+'</h3>'+
+      '<p class="focus-initiative-description">'+
+        (started?'This is your one selected improvement.':'This is the next eligible improvement to consider once other alerts are cleared.')+
+        ' It stays available in this queue until completed in ClickUp, delegated, or paused for outside input.</p>'+
+      '<div class="focus-initiative-source">ClickUp status: <strong>'+esc(o.status||'Unknown')+
+        '</strong> · Source health: '+esc(healthy)+
+        ' · Next checkpoint: '+esc(fmtDay(o.due_date))+
+        ' · These are operational source facts, not personal overdue scores.</div>'+
+      '<div class="focus-task-primary">'+
+        (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" class="overview-open focus-clickup-link">Open in ClickUp ↗</a>':'')+
+        claudeButton(o,'improvements')+'</div>'+
+      '<div class="focus-initiative-actions">'+
+        (started?'<span class="initiative-active-note">Already started · counts as 1 WIP</span>':
+          '<button type="button" data-initiative-action="start" data-initiative-id="'+id+
+          '" class="initiative-control"'+(disabled?' disabled':'')+'>Start this improvement</button>')+
+        '<button type="button" data-initiative-action="'+action+'" data-initiative-id="'+id+
+          '" class="initiative-control initiative-pause"'+(disabled?' disabled':'')+
+          '>Waiting on someone / delegated</button></div>'+
+      '<p class="focus-initiative-disclaimer">Mark the task complete in ClickUp once finished. After the next ClickUp sync, the next non-waiting initiative appears here automatically. '+
+        'Use Waiting / delegated only for genuine external dependencies. No ClickUp status or assignee is changed by this board.</p>'+
+      '</article>';
+  }
   function focusTaskCard(item) {
     if(item.isProductGroup)return focusProductCard(item);
     const o=item.order,action=item.action;
@@ -1454,9 +1496,10 @@
 
   function drawFocus() {
     if(!state.board||!portfolio||!focusQueue||!actionCore)return;
+    const initiative=initiativeView();
     const model=portfolio.build(state.board,function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
-    },initiativeView());
+    },initiative);
     const now=easternISO(),groupIds=new Map();
     function productPlanId(item){
       const parent=productFocus?.parentId(item);
@@ -1489,7 +1532,10 @@
     const projection=productFocus?
       productFocus.build(filtered.items,state.board,model.priorities):
       {items:filtered.items,groupedProducts:0};
-    const rows=projection.items;
+    // All operational alerts keep their current priority. Exactly one
+    // available non-waiting improvement is always shown LAST as a neutral
+    // action fallback even when the health/workstream filters are narrowed.
+    const rows=focusQueue.withInitiative(projection.items,initiative);
     state.focusIndex=focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
     const current=rows[state.focusIndex];
     activeFocusItem=current||null;
@@ -1502,10 +1548,14 @@
       (filtered.counts.planned?' · '+filtered.counts.planned+' scheduled':'')+
       (filtered.counts.reviewed?' · '+filtered.counts.reviewed+' reviewed':'')+
       (projection.groupedProducts?' · '+filtered.items.length+
-        ' task alerts / '+rows.length+' review items':''));
+        ' task alerts / '+rows.length+' review items':'')+
+      (rows.some(x=>x.isInitiative)?' · 1 improvement always last (not an alert)':''));
     const card=byId('focus-card');
     if(current){
-      card.innerHTML=focusTaskCard(current);
+      card.innerHTML=current.isInitiative?focusInitiativeCard(current):focusTaskCard(current);
+    }else if(initiative?.available&&!initiative.focus&&!initiative.next&&filtered.items.length===0){
+      card.innerHTML=empty('No immediate action available in this view',
+        'No operational alerts match this selection. All Improvement Initiatives are completed or waiting for someone else.');
     }else if(filtered.counts.total===0&&model.totals.unavailable===0){
       card.innerHTML=empty('No red or amber alerts','Nothing needs review right now.');
     }else{
@@ -2016,6 +2066,11 @@
       });
     });
     byId('overview-workspace').addEventListener('click',function(event){
+      const initiativeButton=event.target.closest('button[data-initiative-action]');
+      if(initiativeButton&&byId('focus-card').contains(initiativeButton)){
+        handleInitiativeAction(initiativeButton);
+        return;
+      }
       const preset=event.target.closest('button[data-focus-followup-choice]');
       if(preset&&byId('focus-card').contains(preset)){
         const buttons=byId('focus-card').querySelectorAll('button[data-focus-followup-choice]');

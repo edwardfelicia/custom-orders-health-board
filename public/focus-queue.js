@@ -1,4 +1,4 @@
-/* Focus-mode queue: one red or amber alert at a time.
+/* Focus-mode queue: operational red/amber alerts, then one non-penalized initiative.
  * Filters action attention only. Neither reviewing nor scheduling changes health.
  * Browser-only, no ClickUp writes or hidden data access.
  */
@@ -40,6 +40,25 @@
     }
     return {items:results,counts,filter:opts};
   }
+  // A single Improvement Initiative is a deliberate non-alert fallback.
+  // It is ALWAYS last, even with red/amber or owner filters. That makes the
+  // Focus queue useful once other issues are cleared without falsely counting
+  // the improvement as an overdue health warning or changing ClickUp.
+  function withInitiative(items,view) {
+    const rows=Array.isArray(items)?items.slice():[];
+    if(!view||!view.available)return rows;
+    const chosen=view.focus||view.next;
+    if(!chosen||!chosen.task_id)return rows;
+    if(rows.some(x=>x.key==='improvements'&&
+        String(x.order?.task_id)===String(chosen.task_id)))return rows;
+    return rows.concat([{
+      key:'improvements',label:'Improvement Initiatives',
+      reviewKind:'improvements',order:chosen,health:'initiative',
+      isInitiative:true,started:Boolean(view.focus),reviewed:false,
+      action:{group:'mine',ownerType:'me',
+        evidence:'Personal improvement selection; not an overdue ClickUp health alert'}
+    }]);
+  }
   function selectIndex(items,currentKey,fallback) {
     if(!Array.isArray(items)||!items.length)return 0;
     const found=items.findIndex(item=>key(item)===currentKey);
@@ -47,5 +66,5 @@
     const index=Number.isInteger(fallback)?fallback:0;
     return Math.min(Math.max(0,index),items.length-1);
   }
-  return {key,allowed,build,selectIndex};
+  return {key,allowed,build,withInitiative,selectIndex};
 }));

@@ -285,7 +285,8 @@ async function main(){
     await page.locator('#focus-queue-filter').selectOption('all');
     await page.locator('#focus-workspace-filter').selectOption('roadmap');
     assert.match(await page.locator('#focus-card').innerText(),/QA Name Approval/);
-    assert.match(await page.locator('#focus-position').innerText(),/1 of 2/);
+    // Two operational roadmap alerts, plus the always-last improvement.
+    assert.match(await page.locator('#focus-position').innerText(),/1 of 3/);
     await page.locator('#focus-next').click();
     assert.match(await page.locator('#focus-card').innerText(),/QA Future SKU/);
   });
@@ -324,6 +325,61 @@ async function main(){
     assert.match(await page.locator('#adhoc-orders').innerText(),/QA Ad Hoc Alert/);
     await page.locator('[data-adhoc-tab="ontrack"]').click();
     assert.match(await page.locator('#adhoc-ontrack-orders').innerText(),/QA Ad Hoc Green/);
+  });
+  await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{
+    const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:411,height:814});
+    ip.on('dialog',dialog=>dialog.accept());
+    try{
+      await ip.locator('[data-workspace="overview"]').first().click();
+      // An unrelated narrow filter cannot accidentally make the entire action
+      // queue empty while a non-waiting improvement still exists.
+      await ip.locator('#focus-health-filter').selectOption('red');
+      await ip.locator('#focus-workspace-filter').selectOption('guild');
+      await ip.locator('#focus-card .focus-initiative-card').waitFor();
+      assert.match(await ip.locator('#focus-card').innerText(),/QA Improvement Alert/);
+      assert.match(await ip.locator('#focus-card').innerText(),/IMPROVEMENT · NOT AN ALERT/);
+      assert.match(await ip.locator('#focus-card').innerText(),/Source health: red/);
+      const red=await ip.locator('#overview-count-red').innerText();
+      await ip.locator('#focus-card [data-initiative-action="defer"]').click();
+      await ip.waitForFunction(()=>document.querySelector('#focus-card .focus-task-title')?.textContent.includes('QA Queued Improvement'));
+      assert.equal((await ip.locator('#improvements-count-amber').innerText()).trim(),'1');
+      assert.equal(await ip.locator('#overview-count-red').innerText(),red);
+      await ip.locator('#focus-card [data-initiative-action="start"]').click();
+      await ip.locator('#focus-card .initiative-active-note').waitFor();
+      assert.equal((await ip.locator('#improvements-count-red').innerText()).trim(),'1');
+      await ip.locator('#focus-card [data-initiative-action="pause"]').click();
+      await ip.waitForFunction(()=>document.querySelector('#focus-card .focus-task-title')?.textContent.includes('QA Later Improvement'));
+      assert.match(await ip.locator('#focus-card').innerText(),/Source health: green/);
+      await ip.locator('#focus-card [data-initiative-action="defer"]').click();
+      await ip.waitForFunction(()=>document.querySelector('#improvements-count-amber')?.textContent==='3');
+      assert.equal(await ip.locator('#focus-card .focus-initiative-card').count(),0);
+      assert.match(await ip.locator('#focus-card').innerText(),/All Improvement Initiatives are completed or waiting for someone else/);
+      const calls=await ip.evaluate(()=>window.__qaCalls);
+      assert.equal(calls.filter(x=>x[0]==='savePreferences'&&
+        Object.prototype.hasOwnProperty.call(x[1],'initiativeFocusId')).length,4);
+      assert(!calls.some(x=>x[0]==='writeClickUp'||x[0]==='completeClickUp'));
+      assert.deepEqual(isolatedErrors,[]);
+    }finally{await isolated.close();}
+  });
+  await check('Closing a suggested improvement in ClickUp reveals the next without auto-start',async()=>{
+    const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:749,height:654});
+    try{
+      await ip.locator('[data-workspace="overview"]').first().click();
+      await ip.locator('#focus-health-filter').selectOption('red');
+      await ip.locator('#focus-workspace-filter').selectOption('guild');
+      await ip.locator('#focus-card .focus-initiative-card').waitFor();
+      assert.match(await ip.locator('#focus-card').innerText(),/QA Improvement Alert/);
+      await ip.evaluate(()=>{
+        const stream=window.__qaBoard.workstreams.improvements;
+        stream.orders=stream.orders.filter(o=>o.task_id!=='qa-improve');
+        stream.counts.active=2;stream.counts.complete=2;
+      });
+      await ip.locator('#sync-btn').click();
+      await ip.waitForFunction(()=>document.querySelector('#focus-card .focus-task-title')?.textContent.includes('QA Queued Improvement'));
+      assert.equal((await ip.locator('#improvements-count-red').innerText()).trim(),'0');
+      assert.match(await ip.locator('#focus-card').innerText(),/Suggested next · not started/);
+      assert.deepEqual(isolatedErrors,[]);
+    }finally{await isolated.close();}
   });
   await check('Improvement focus: one active, externally blocked not counted, resume after next completes',async()=>{
     page.on('dialog',dialog=>dialog.accept());

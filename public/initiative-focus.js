@@ -71,6 +71,15 @@
       if(next.length>MAX_PAUSED)throw Error('Too many paused initiatives. Resume one first.');
       return{initiativeFocusId:'',initiativePausedIds:next.join(',')};
     }
+    if(action==='defer'){
+      // User confirms a real external dependency/hand-off. A queued
+      // suggestion need not be falsely marked Started before parking it.
+      if(!current.queue.some(o=>String(o.task_id)===taskId))
+        throw Error('Only an available queued initiative can be deferred.');
+      const next=[...paused,taskId];
+      if(next.length>MAX_PAUSED)throw Error('Too many waiting initiatives. Resume one first.');
+      return{initiativeFocusId:active||'',initiativePausedIds:next.join(',')};
+    }
     if(action==='resume'){
       if(active)throw Error('Pause or complete the current initiative before resuming another.');
       if(!current.waiting.some(o=>String(o.task_id)===taskId))
