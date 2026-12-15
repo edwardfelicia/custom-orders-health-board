@@ -66,6 +66,13 @@
     return{person:who,items,eligible:items.length,ready:true,
       unavailable:Math.max(0,5-(source.scanned_sources||0))};
   }
+  // Only show buttons for people with actionable, verified Waiting On tasks.
+  // Keep people() intact so a teammate reappears on the next sync or review reset.
+  function pendingPeople(board,portfolio,isReviewed){
+    return people(board).map(function(person){
+      return {person,result:select(board,portfolio,isReviewed,person)};
+    }).filter(entry=>entry.result.ready&&entry.result.eligible>0);
+  }
   function verifyCandidates(board,isReviewed){
     const data=board?.followup_index;
     if(data?.source!=='explicit-waiting-on'||!Array.isArray(data.review_candidates))
@@ -106,5 +113,5 @@
     lines.push('','Thank you, '+who+'!');
     return lines.join('\n');
   }
-  return{people,personName,verified,select,verifyCandidates,productName,message};
+  return{people,personName,verified,select,pendingPeople,verifyCandidates,productName,message};
 }));

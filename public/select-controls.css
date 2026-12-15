@@ -50,3 +50,6 @@
   overflow-wrap:anywhere;
 }
 .followup-people button span{flex-shrink:0}
+
+/* An empty teammate rail should not leave a blank padded row. */
+#followup-people[hidden]{display:none}
