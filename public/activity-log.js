@@ -38,20 +38,22 @@
  function summary(events,key){
   const entries=(events||[]).filter(e=>e.taskKey===key).slice().sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
   const last=entries[entries.length-1]||null;
-  let pending=null,reply=null,completion=null,investigated=null,approval=null;
+  let pending=null,reply=null,completion=null,investigated=null,approval=null,uncertain=false;
   for(const e of entries){
    if(e.eventType==='investigated')investigated=e;
    if(e.eventType==='approved')approval=e;
-   if(e.eventType==='request-assigned'){pending=e;reply=null;completion=null;}
-   if(e.eventType==='reply-observed'){pending=null;reply=e;}
-   if(e.eventType==='completed'){pending=null;completion=e;}
-   if(e.eventType==='needs-verification'){pending=null;reply=null;completion=null;}
+   if(e.eventType==='request-assigned'){pending=e;reply=null;completion=null;uncertain=false;}
+   if(e.eventType==='reply-observed'){pending=null;reply=e;uncertain=false;}
+   if(e.eventType==='completed'){pending=null;completion=e;uncertain=false;}
+   if(e.eventType==='needs-verification'){uncertain=true;}
   }
-  return{last,pending,reply,completion,investigated,approval,count:entries.length};
+  return{last,pending,reply,completion,investigated,approval,uncertain,count:entries.length};
  }
  function followupStatus(record,nextReview,today){
   const due=Boolean(/^\d{4}-\d{2}-\d{2}$/.test(nextReview||'')&&nextReview<=today);
   const future=Boolean(/^\d{4}-\d{2}-\d{2}$/.test(nextReview||'')&&nextReview>today);
+  if(record.uncertain)return{kind:'needs-verification',text:'Evidence needs re-verification',
+    draftEligible:false,reason:'Previous communication evidence remains uncertain. Check the live thread before sending anything new.'};
   if(record.pending)return{kind:due?'check-due':'awaiting-reply',
     text:due?'Check-back due · assigned request recorded':'Assigned request recorded · awaiting reply',
     draftEligible:false,reason:'A user-confirmed Assigned Comment was recorded. Inspect its actual live resolution before sending a duplicate.'};
