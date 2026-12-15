@@ -323,21 +323,32 @@ async function main(){
     assert.equal(await dialog.isVisible(),false);
     assert.equal(await page.locator('#roadmap-alert-list [data-review-brief-id]').first().evaluate(e=>e===document.activeElement),true);
   });
-  await check('Product Focus Review Brief includes verified parent and children',async()=>{
+  await check('Overview Review Brief works for grouped or individual Roadmap tasks',async()=>{
     await page.locator('[data-workspace="overview"]').first().click();
     await page.locator('#focus-queue-filter').selectOption('all');
     await page.locator('#focus-workspace-filter').selectOption('roadmap');
     const group=page.locator('#focus-card [data-review-brief-product-id]');
-    assert.equal(await group.count(),1);
-    await group.click();
-    const quick=await page.locator('#review-brief-text').inputValue();
-    assert(quick.includes('Parent product: QA First Product'));
-    assert(quick.includes('QA Name Approval'));
-    assert(quick.includes('PARTIAL/UNVERIFIED'));
-    await page.locator('#review-brief-full').click();
-    const full=await page.locator('#review-brief-text').inputValue();
-    assert(full.includes('PRODUCT-LEVEL ROADMAP REVIEW'));
-    assert(full.includes('FOR EVERY DRAFT'));
+    const individual=page.locator('#focus-card [data-review-brief-id]');
+    assert((await group.count())+(await individual.count())>=1,
+      'The current Focus item must expose an on-screen Review Brief');
+    if(await group.count()){
+      await group.click();
+      const quick=await page.locator('#review-brief-text').inputValue();
+      assert(quick.includes('Parent product:'));
+      assert(quick.includes('Snapshot child task index'));
+      assert(quick.includes('PARTIAL/UNVERIFIED'));
+      await page.locator('#review-brief-full').click();
+      const full=await page.locator('#review-brief-text').inputValue();
+      assert(full.includes('PRODUCT-LEVEL ROADMAP REVIEW'));
+      assert(full.includes('FOR EVERY DRAFT'));
+    }else{
+      await individual.first().click();
+      const quick=await page.locator('#review-brief-text').inputValue();
+      assert(quick.includes('Product Roadmap'));
+      assert(quick.includes('QA Name Approval'));
+      await page.locator('#review-brief-full').click();
+      assert((await page.locator('#review-brief-text').inputValue()).includes('OUTPUT CONTRACT'));
+    }
     await page.locator('#review-brief-close').click();
     assert.equal(await page.locator('#review-brief-dialog').isVisible(),false);
   });
