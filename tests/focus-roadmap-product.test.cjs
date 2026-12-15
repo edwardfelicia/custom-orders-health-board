@@ -12,7 +12,7 @@ function card(kind,product_name){
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
  const context={state:{focusChoice:''},esc,
    link:o=>'<a>'+esc(o.name)+'</a>',
-   claudeButton:()=>'',reviewControl:()=>'',focusChoicePanel:()=>'',
+   claudeButton:()=>'',reviewControl:()=>'',focusChoicePanel:()=>'',activityButton:()=>'',journalBadge:()=>'',
    reviewResetCaption:()=> 'Resets 12:00 AM ET'};
  const f=new Function(...Object.keys(context),
    app.slice(start,end)+'\nreturn focusTaskCard;')(...Object.values(context));
