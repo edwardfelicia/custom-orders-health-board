@@ -158,7 +158,7 @@
 
         <section class="section focus-section" id="focus-section" tabindex="-1" aria-labelledby="focus-title">
           <div class="section-heading focus-heading">
-            <div><h2 id="focus-title" title="Prioritized by workstream, then red before amber">Address the next alert</h2></div>
+            <div><h2 id="focus-title" title="Operational alert priority first; one non-waiting Improvement Initiative always last">Address the next alert</h2></div>
             <span class="section-subtle" id="focus-queue-status">Preparing priority queue</span>
           </div>
           <div class="focus-toolbar">
@@ -193,8 +193,9 @@
             <select id="action-person" aria-label="Choose which ClickUp assignee represents you"><option value="">Not selected · verify ownership</option></select>
           </div>
 
+          <p class="hint focus-initiative-hint">One available Improvement Initiative always appears last, even after all other alerts are cleared or filtered. It is a next action, not a warning or performance penalty.</p>
           <div id="focus-feedback" class="focus-feedback" role="status" aria-live="polite" hidden></div>
-          <div id="focus-card" class="focus-card" tabindex="-1" aria-label="Task currently selected for review"></div>
+          <div id="focus-card" class="focus-card" tabindex="-1" aria-label="Task or improvement currently selected for review"></div>
           <div class="focus-pagination">
             <div class="focus-pagination-back">
               <button type="button" id="focus-first" class="overview-open" aria-label="Go to first alert" disabled>« First</button>

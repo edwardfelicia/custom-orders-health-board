@@ -90,3 +90,39 @@ html[data-theme="dark"] .initiative-source-warning{background:#403621;color:#f7d
 html[data-theme="dark"] .initiative-wait-note{background:#22394d;color:#c3daf2;border-color:#4c6077}
 html[data-theme="dark"] .initiative-feedback{background:#1d4233;color:#bef2d7;border-color:#4e906c}
 html[data-theme="dark"] .initiative-feedback.error{background:#4c2b32;color:#ffc4c8;border-color:#975a65}
+
+/* A neutral improvement appears LAST in Address the next alert, even when
+   all operational red/amber work has been reviewed. It is not a risk score. */
+.focus-initiative-card{border-left:4px solid #518d94}
+.focus-initiative-badge{display:inline-flex;align-items:center;
+  border:1px solid #a6d0c9;background:#e8f7f1;color:#1d6655;
+  padding:4px 9px;border-radius:999px;font-size:10px;
+  font-weight:850;letter-spacing:.35px}
+.focus-initiative-description{font-size:13px;line-height:1.65;
+  color:var(--ink);max-width:820px;margin:14px 0 12px}
+.focus-initiative-source{padding:11px 13px;margin-bottom:14px;
+  font-size:11px;line-height:1.65;border:1px solid #cce1dc;
+  border-radius:10px;background:#f5faf8;color:#3c645b}
+.focus-initiative-actions{display:flex;gap:9px;flex-wrap:wrap;
+  align-items:center;margin:14px 0}
+.focus-initiative-actions .initiative-control{flex:0 1 auto}
+.initiative-active-note{font-size:12px;font-weight:780;
+  color:#3a705f;background:#e8f7f1;border-radius:9px;padding:10px 13px}
+.focus-initiative-disclaimer{font-size:11px;line-height:1.65;
+  color:var(--muted);margin:11px 0 0}
+.focus-initiative-hint{font-size:11px;line-height:1.6;
+  margin:-5px 0 13px;color:var(--muted)}
+html[data-theme="dark"] .focus-initiative-card{border-left-color:#80c9be}
+html[data-theme="dark"] .focus-initiative-badge{background:#1e4940;
+  color:#c4f5e6;border-color:#5ba893}
+html[data-theme="dark"] .focus-initiative-source{background:#1a3734;
+  color:#c9f1e5;border-color:#416f65}
+html[data-theme="dark"] .initiative-active-note{background:#204d40;
+  color:#c4f4df}
+@media(max-width:679px){
+ .focus-initiative-card{padding:13px 12px}
+ .focus-initiative-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .focus-initiative-actions .initiative-control{width:100%;min-height:44px}
+ .focus-initiative-badge{font-size:9px}
+ .focus-initiative-source,.focus-initiative-description{font-size:11px}
+}
