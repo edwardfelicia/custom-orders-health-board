@@ -100,6 +100,7 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
+    'guild-timeline.css','responsive.css','select-controls.css',
     'review-state.js','overview-core.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','claude-prompts.js',
@@ -422,6 +423,146 @@ async function main(){
     assert.match(await m.locator('#roadmap-products-list').innerText(),/QA Name Approval/);
     assert.deepEqual(mobileErrors,[]);
     await mobile.close();
+  });
+
+  // Layout regression checks use only fixture data; no live Firestore/ClickUp reads.
+  await check('Fold7 folded/unfolded and 2021 G14 portrait/landscape preserve all features',async()=>{
+    const {ctx:layoutCtx,p:layout,errors:layoutErrors}=await syntheticContext({width:411,height:814});
+    const profiles=[
+      ['Fold7 cover portrait',411,814],
+      ['Fold7 cover landscape',870,325],
+      ['Fold7 unfolded portrait',749,654],
+      ['Fold7 unfolded landscape',832,575],
+      ['Fold7 unfolded expanded browser',984,1092],
+      ['Compact cover',360,740],
+      ['G14 FHD landscape scaled',1366,768],
+      ['G14 FHD full landscape',1920,1080],
+      ['G14 QHD scaled landscape',1536,864],
+      ['G14 portrait scaled',768,1366],
+      ['G14 portrait larger',1080,1920],
+      ['G14 browser at 125%',1024,768]
+    ];
+    const routes={
+      overview:[null],
+      guild:['today','ontrack','timeline'],
+      custom:['today','ontrack','history'],
+      roadmap:['products','alerts','parking'],
+      improvements:['today','ontrack'],
+      adhoc:['today','ontrack']
+    };
+    const issues=[];
+    const screen=()=>layout.evaluate(()=>{
+      const w=window.innerWidth,h=window.innerHeight;
+      const docWidth=Math.max(document.documentElement.scrollWidth,document.body.scrollWidth);
+      const limit=2;
+      const visible=el=>{
+        const r=el.getBoundingClientRect();
+        return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';
+      };
+      const withinScrollable=el=>{
+        for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){
+          const s=getComputedStyle(p);
+          if((s.overflowX==='auto'||s.overflowX==='scroll')&&p.scrollWidth>p.clientWidth+3)
+            return true;
+        }
+        return false;
+      };
+      const offenders=[];
+      const inspect=[
+        '.topbar','.brand-lockup','.header-right','.intro','.date-tile',
+        '#db-storage-strip','.workspace-tabs','.workspace-panel:not([hidden])',
+        '.focus-section','.focus-toolbar','.focus-task','.focus-pagination',
+        '.action-identity','.overview-stats','.trends-controls','.filters',
+        '.roadmap-product','.roadmap-product-head','.guild-timeline-kpis'
+      ];
+      for(const selector of inspect)
+        for(const el of document.querySelectorAll(selector)){
+          if(!visible(el)||withinScrollable(el))continue;
+          const r=el.getBoundingClientRect();
+          if(r.right>w+limit||r.left<-limit)
+            offenders.push(selector+':'+Math.round(r.left)+'..'+Math.round(r.right));
+        }
+      const clippedControls=[];
+      for(const el of document.querySelectorAll('.workspace-panel:not([hidden]) button,.workspace-panel:not([hidden]) input,.workspace-panel:not([hidden]) select')){
+        if(!visible(el)||withinScrollable(el))continue;
+        const r=el.getBoundingClientRect();
+        if(r.left<-limit||r.right>w+limit){
+          const label=(el.id||el.getAttribute('aria-label')||el.className||el.tagName);
+          clippedControls.push(String(label).slice(0,40)+':'+Math.round(r.left)+'..'+Math.round(r.right));
+        }
+      }
+      const r=el=>{const x=el.getBoundingClientRect();return {x:Math.round(x.left),y:Math.round(x.top),
+        right:Math.round(x.right),bottom:Math.round(x.bottom),width:Math.round(x.width)}};
+      const overlay=selector=>{
+        const el=document.querySelector(selector);
+        return el&&visible(el)?r(el):null;
+      };
+      return {w,h,excess:Math.max(0,docWidth-w),
+        offenders:[...new Set(offenders)].slice(0,5),
+        clippedControls:[...new Set(clippedControls)].slice(0,5),
+        header:overlay('.topbar'),workspace:overlay('.workspace-tabs'),
+        pomo:overlay('#pomo-widget'),stats:overlay('.pomo-stats-card'),
+        followup:overlay('#followup-panel'),tools:overlay('.header-tools-panel')};
+    });
+    const checkLayout=(profile,where,layoutResult)=>{
+      const x=layoutResult;
+      if(x.excess>2||x.offenders.length||x.clippedControls.length)
+        issues.push(profile+' / '+where+' overflow '+x.excess+'px; boxes '+
+          x.offenders.join(',')+'; controls '+x.clippedControls.join(','));
+    };
+    const checkOverlay=(profile,name,rect,w,h)=>{
+      if(!rect)return issues.push(profile+' / '+name+' missing');
+      if(rect.x<-2||rect.right>w+2||rect.y<-2||rect.bottom>h+2)
+        issues.push(profile+' / '+name+' outside screen '+JSON.stringify(rect));
+    };
+    try{
+      for(const [label,width,height] of profiles){
+        await layout.setViewportSize({width,height});
+        let maxExcess=0;
+        for(const [workspace,tabs] of Object.entries(routes)){
+          await layout.locator('[data-workspace="'+workspace+'"]').first().evaluate(button=>button.click());
+          for(const tab of tabs){
+            if(tab){
+              const sel=workspace==='guild'?'[data-guild-tab="'+tab+'"]':
+                workspace==='custom'?'[data-custom-tab="'+tab+'"]':
+                workspace==='roadmap'?'[data-roadmap-tab="'+tab+'"]':
+                '[data-'+workspace+'-tab="'+tab+'"]';
+              await layout.locator(sel).first().evaluate(button=>button.click());
+            }
+            const result=await screen();
+            maxExcess=Math.max(maxExcess,result.excess);
+            checkLayout(label,workspace+(tab?' / '+tab:''),result);
+          }
+        }
+        await layout.evaluate(()=>document.getElementById('pomo-launcher').click());
+        await layout.evaluate(()=>{document.getElementById('pomo-settings').open=true});
+        let geometry=await screen();
+        checkOverlay(label,'Focus Companion',geometry.pomo,width,height);
+        await layout.evaluate(()=>document.getElementById('pomo-open-stats').click());
+        geometry=await screen();
+        checkOverlay(label,'Focus statistics',geometry.stats,width,height);
+        await layout.evaluate(()=>document.getElementById('pomo-close-stats').click());
+        await layout.evaluate(()=>document.getElementById('pomo-minimize').click());
+        await layout.evaluate(()=>{
+          const panel=document.getElementById('followup-panel');
+          if(panel?.showPopover)panel.showPopover();
+        });
+        geometry=await screen();
+        checkOverlay(label,'Team follow-ups',geometry.followup,width,height);
+        await layout.evaluate(()=>{
+          const panel=document.getElementById('followup-panel');
+          if(panel?.matches(':popover-open'))panel.hidePopover();
+        });
+        await layout.evaluate(()=>{document.querySelector('.header-tools').open=true;});
+        geometry=await screen();
+        checkOverlay(label,'Display settings',geometry.tools,width,height);
+        await layout.evaluate(()=>{document.querySelector('.header-tools').open=false;});
+        console.log('RESPONSIVE '+label+' '+width+'x'+height+'; max document overflow '+maxExcess+'px');
+      }
+      for(const problem of issues.slice(0,45))console.log('RESPONSIVE ISSUE '+problem);
+      assert.deepEqual(layoutErrors,[],'No page errors while changing orientation');
+      assert.deepEqual(issues,[],'No blocked workspaces, horizontal page overflow or clipped overlay on device matrix');
+    } finally { await layoutCtx.close(); }
   });
   const pass=report.filter(r=>r.ok).length,failed=report.length-pass;
   console.log('BROWSER QA: '+pass+'/'+report.length+' passed; '+failed+' failed');
