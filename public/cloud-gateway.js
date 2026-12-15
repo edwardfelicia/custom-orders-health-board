@@ -13,6 +13,7 @@ export function createCloudGateway(db,viewer) {
   function prefDoc(){return doc(db,'privateUsers',uid(),'preferences','current');}
   function actionCol(){return collection(db,'privateUsers',uid(),'actions');}
   function reviewCol(){return collection(db,'privateUsers',uid(),'reviews');}
+  function activityCol(){return collection(db,'privateUsers',uid(),'activityEvents');}
   function focusDoc(){return doc(db,'privateUsers',uid(),'focus','current');}
   function sessionCol(){return collection(db,'privateUsers',uid(),'sessions');}
   function id(kind,task){const raw=String(kind)+':'+String(task);
@@ -26,17 +27,21 @@ export function createCloudGateway(db,viewer) {
     return out;
   }
   async function readPersonal(){
-    const [prefs,actions,reviews]=await Promise.all([
-      getDoc(prefDoc()),getDocs(actionCol()),getDocs(reviewCol())
+    const [prefs,actions,reviews,activity]=await Promise.all([
+      getDoc(prefDoc()),getDocs(actionCol()),getDocs(reviewCol()),
+      getDocs(query(activityCol(),orderBy('recordedAt','desc'),limit(500)))
     ]);
-    return{prefs:prefs.exists()?prefs.data():{},actions:mapDocs(actions),reviews:mapDocs(reviews)};
+    return{prefs:prefs.exists()?prefs.data():{},actions:mapDocs(actions),
+      reviews:mapDocs(reviews),activity:mapDocs(activity)};
   }
   function subscribePersonal(onData,onError){
     const error=err=>{if(onError)onError(err)};
     const off=[
       onSnapshot(prefDoc(),snap=>onData('prefs',snap.exists()?snap.data():{},snap.metadata.fromCache),error),
       onSnapshot(actionCol(),snap=>onData('actions',mapDocs(snap),snap.metadata.fromCache),error),
-      onSnapshot(reviewCol(),snap=>onData('reviews',mapDocs(snap),snap.metadata.fromCache),error)
+      onSnapshot(reviewCol(),snap=>onData('reviews',mapDocs(snap),snap.metadata.fromCache),error),
+      onSnapshot(query(activityCol(),orderBy('recordedAt','desc'),limit(500)),
+        snap=>onData('activity',mapDocs(snap),snap.metadata.fromCache),error)
     ];
     return()=>off.forEach(fn=>fn());
   }
@@ -109,6 +114,23 @@ export function createCloudGateway(db,viewer) {
     });
     await Promise.all(all);
   }
+  function createActivityEvent(event){
+    if(!event||typeof event!=='object')throw new Error('Missing event');
+    const {taskKey,eventType,sourceUrl,recipient=''}=event;
+    if(!/^(custom|guild|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(String(taskKey||'')))
+      throw new Error('Invalid task reference');
+    if(!['investigated','recommended','approved','request-assigned','reply-observed',
+      'completed','needs-verification'].includes(eventType))throw new Error('Invalid event type');
+    if(!/^https:\/\/app\.clickup\.com\/t\/[A-Za-z0-9_-]{1,90}\/?$/.test(String(sourceUrl||'')))
+      throw new Error('Link must be the exact ClickUp task URL with no query strings');
+    if(typeof recipient!=='string'||recipient.length>80||
+      (eventType==='request-assigned'&&!recipient.trim()))throw new Error('Verified recipient required');
+    const eventId=(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')?
+      crypto.randomUUID():'e'+Date.now()+'_'+Math.random().toString(36).slice(2,14);
+    return setDoc(doc(activityCol(),eventId),{
+      taskKey,eventType,sourceUrl,recipient,recordedAt:serverTimestamp()
+    });
+  }
   function subscribeFocus(onData,onError){
     return onSnapshot(focusDoc(),snap=>onData(snap.exists()?snap.data():null,
       snap.metadata.fromCache),onError);
@@ -137,5 +159,5 @@ export function createCloudGateway(db,viewer) {
     });
   }
   return{readPersonal,subscribePersonal,savePreferences,saveAction,saveReview,
-    saveReviewsBatch,clearReviews,subscribeFocus,subscribeSessions,commandFocus};
+    saveReviewsBatch,clearReviews,createActivityEvent,subscribeFocus,subscribeSessions,commandFocus};
 }
