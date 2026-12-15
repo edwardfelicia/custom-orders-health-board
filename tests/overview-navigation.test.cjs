@@ -168,3 +168,15 @@ test('Overview priorities hide actively reviewed alerts without falsifying healt
  assert.match(app,/scheduleReviewRollover\(\)/);
  assert.match(app,/window\.addEventListener\('focus',reviewDayRollover\)/);
 });
+
+test('Green severity badge retains a visible highlight in light and dark themes',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../public/styles.css'),'utf8');
+ const dark=fs.readFileSync(path.join(__dirname,'../public/dark-mode.css'),'utf8');
+ const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
+ assert.match(fn('overviewTaskCard'),/class="overview-severity '\+esc\(item\.health\)/);
+ assert.match(fn('focusTaskCard'),/class="overview-severity '\+esc\(o\.health\)/);
+ assert.match(css,/\.overview-severity\.green\{background:var\(--green-soft\);color:#[a-f0-9]{6}\}/);
+ assert.match(dark,/\.overview-severity\.green/);
+ assert.match(dark,/background:#1b4436;color:#9af1c1/);
+ assert.match(sw,/nf-focus-shell-20261215-green-severity-highlight/);
+});
