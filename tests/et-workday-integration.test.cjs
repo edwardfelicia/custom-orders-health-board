@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const html=read('public/index.html'),app=read('public/board-app.js'),
   styles=read('public/styles.css'),sync=read('scripts/sync.mjs'),
@@ -12,11 +12,29 @@ test('Header shows both date zones; operations and sync times prefer ET',()=>{
  assert.match(html,/id="manila-date"/);
  assert.match(html,/ET · NEW YORK/);
  assert.match(html,/PH · MANILA/);
- assert.match(app,/calendarDate\('America\/New_York'\)/);
- assert.match(app,/calendarDate\('Asia\/Manila'\)/);
+ assert.match(app,/calendarDate\('America\/New_York',now\)/);
+ assert.match(app,/calendarDate\('Asia\/Manila',now\)/);
  assert.match(app,/function syncTime\(iso\)/);
  assert.match(app,/timeZone:'America\/New_York'/);
  assert.equal(core.CONFIG.timezone,'America/New_York');
+});
+test('Dual clocks show current time without seconds in both zones, including DST',()=>{
+  assert.match(html,/id="today-clock"/);
+  assert.match(html,/id="manila-clock"/);
+  assert.match(app,/window\.setInterval\(updateDateTiles,15000\)/);
+  assert.match(styles,/\.date-tile time\{/);
+  const begin=app.indexOf('  function calendarClock(');
+  const end=app.indexOf('\n  function updateDateTiles(',begin);
+  assert(begin>=0&&end>begin,'clock formatter exists');
+  const context={Intl,Date};
+  vm.runInNewContext(app.slice(begin,end),context);
+  const clock=(zone,iso)=>context.calendarClock(zone,new Date(iso));
+  assert.equal(clock('America/New_York','2026-12-15T14:07:59Z'),'9:07 AM');
+  assert.equal(clock('Asia/Manila','2026-12-15T14:07:59Z'),'10:07 PM');
+  assert.equal(clock('America/New_York','2026-07-01T14:07:59Z'),'10:07 AM');
+  assert.equal(clock('America/New_York','2026-03-08T07:05:00Z'),'3:05 AM');
+  for(const zone of ['America/New_York','Asia/Manila'])
+    assert.doesNotMatch(clock(zone,'2026-12-15T14:07:59Z'),/\d+:\d+:\d+/);
 });
 test('Every reviewed display uses the ET reset label and its PH equivalent',()=>{
  assert.match(html,/class="review-reset-caption"/);
