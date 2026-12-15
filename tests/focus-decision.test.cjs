@@ -16,7 +16,7 @@ function build(){
   focusOwnerOptions:()=>'<option value="">Use ClickUp assignment</option>',
   link:o=>'<a href="'+esc(o.url)+'">'+esc(o.name)+'</a>',
   claudeButton:()=>'<button>Copy prompt</button>',
-  reviewControl:()=>'<label>Reviewed</label>'
+  reviewControl:()=>'<label>Reviewed</label>',activityButton:()=>'',journalBadge:()=>''
  };
  const source=fn('focusChoicePanel')+'\n'+fn('focusTaskCard')+'\nreturn {focusChoicePanel,focusTaskCard};';
  const api=new Function(...Object.keys(context),source)(...Object.values(context));
