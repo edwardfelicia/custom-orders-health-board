@@ -314,7 +314,7 @@ async function main(){
     assert.equal(await page.locator('#review-brief-text').inputValue(),pasted);
     await page.locator('#review-brief-close').click();
     const fullButton=page.locator('#roadmap-alert-list [data-claude-kind="roadmap"]').first();
-    assert.equal(await fullButton.innerText(),'Copy Full Prompt');
+    assert.match(await fullButton.getAttribute('aria-label'),/Copy full investigation prompt/);
     await fullButton.click();
     const full=await page.evaluate(()=>navigator.clipboard.readText());
     assert(full.includes('OUTPUT CONTRACT'));
