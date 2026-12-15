@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./trends.css">
   <link rel="stylesheet" href="./guild-timeline.css">
   <link rel="stylesheet" href="./responsive.css">
+  <link rel="stylesheet" href="./initiative-focus.css">
   <link rel="stylesheet" href="./select-controls.css">
 </head>
 <body>
@@ -98,16 +99,16 @@
           
           <div class="overview-stats">
             <button type="button" id="overview-show-red" class="overview-stat overview-stat-red" aria-controls="focus-card" aria-label="Focus on red alerts one at a time">
-              <span class="overview-stat-label">🔴 Needs attention</span><strong id="overview-count-red">0</strong><span>All red flags</span>
+              <span class="overview-stat-label">🔴 Needs attention</span><strong id="overview-count-red">0</strong><span>Current action alerts</span>
             </button>
             <button type="button" id="overview-show-amber" class="overview-stat overview-stat-amber" aria-controls="focus-card" aria-label="Focus on amber alerts one at a time">
-              <span class="overview-stat-label">🟡 Watch closely</span><strong id="overview-count-amber">0</strong><span>All amber flags</span>
+              <span class="overview-stat-label">🟡 Watch closely</span><strong id="overview-count-amber">0</strong><span>Current action alerts</span>
             </button>
             <div class="overview-stat overview-stat-green">
               <span class="overview-stat-label">🟢 On track</span><strong id="overview-count-green">0</strong><span>Green, still active</span>
             </div>
             <div class="overview-stat overview-stat-total">
-              <span class="overview-stat-label">▣ Active tasks</span><strong id="overview-count-active">0</strong><span>Across available sources</span>
+              <span class="overview-stat-label">▣ In action lanes</span><strong id="overview-count-active">0</strong><span>Includes only started improvement work</span>
             </div>
           </div>
           <p class="overview-review-note" id="overview-review-note" hidden>
@@ -142,7 +143,7 @@
               </div>
               <div id="trends-metrics" class="trends-metrics" aria-live="polite"></div>
               <h3 class="trends-title">Recorded changes by week</h3>
-              <p class="hint">ClickUp signals, not confirmed production milestones.</p>
+              <p class="hint">ClickUp source signals, not confirmed milestones or personal productivity scores. Improvement backlog and external-input pauses are tracked separately from current work.</p>
               <div id="trends-chart" class="trends-chart" aria-label="Weekly observed changes"></div>
               <h3 class="trends-title">Workstream detail for selected week</h3>
               <div id="trends-table" class="trends-table"></div>
@@ -466,43 +467,58 @@
         </section>
       </section>
       <section id="improvements-workspace" class="workspace-panel" aria-label="Improvement Initiatives dashboard" hidden>
-        <section class="stats" aria-label="Improvement Initiatives health summary">
-          <button type="button" id="show-improvements-red" class="stat-card stat-red stat-action" aria-controls="improvements-today-panel" aria-pressed="false" aria-label="View red Improvement Initiatives alerts"><span class="stat-label"><span class="stat-indicator"></span> Needs attention</span><span class="stat-value" id="improvements-count-red">0</span><span class="stat-note">Overdue checkpoint / stale · View tasks →</span></button>
-          <button type="button" id="show-improvements-amber" class="stat-card stat-amber stat-action" aria-controls="improvements-today-panel" aria-pressed="false" aria-label="View amber Improvement Initiatives alerts"><span class="stat-label"><span class="stat-indicator"></span> Watch closely</span><span class="stat-value" id="improvements-count-amber">0</span><span class="stat-note">Due soon / verify details · View tasks →</span></button>
-          <button type="button" class="stat-card stat-green stat-action" id="show-improvements-on-track" aria-controls="improvements-ontrack-panel" aria-pressed="false"><span class="stat-label"><span class="stat-indicator"></span> On track</span><span class="stat-value" id="improvements-count-green">0</span><span class="stat-note">Green · View on-track →</span></button>
-          <div class="stat-card stat-total"><div class="stat-label"><span class="stat-indicator"></span> Active tasks</div><div class="stat-value" id="improvements-count-active">0</div><div class="stat-note"><span id="improvements-count-complete">0</span> complete</div></div>
+        <section class="stats initiative-stats" aria-label="Personal improvement work in progress">
+          <button type="button" id="show-improvements-red" class="stat-card stat-action" aria-controls="improvements-today-panel" aria-label="Open the one selected improvement">
+            <span class="stat-label">◉ Current focus</span><span class="stat-value" id="improvements-count-red">0</span>
+            <span class="stat-note">At most one initiative started</span>
+          </button>
+          <button type="button" id="show-improvements-amber" class="stat-card stat-action" aria-controls="improvements-paused" aria-label="Open improvements waiting for external input">
+            <span class="stat-label">◷ Waiting on input</span><span class="stat-value" id="improvements-count-amber">0</span>
+            <span class="stat-note">Paused, not held against your WIP</span>
+          </button>
+          <button type="button" class="stat-card stat-action" id="show-improvements-on-track" aria-controls="improvements-ontrack-panel" aria-pressed="false" aria-label="Open queued improvements">
+            <span class="stat-label">▤ Queued</span><span class="stat-value" id="improvements-count-green">0</span>
+            <span class="stat-note">Unstarted backlog, not personal alerts</span>
+          </button>
+          <div class="stat-card stat-total">
+            <div class="stat-label">✓ ClickUp complete</div><span class="stat-value" id="improvements-count-active">0</span>
+            <span class="stat-note">List-wide source count, attribution unverified</span>
+          </div>
         </section>
+        <p class="initiative-policy-note">One improvement at a time. Queue and external-input pauses do not count as personal overdue work. ClickUp warnings still exist in the source list; these counters are work allocation, not a performance rating.</p>
+        <p id="improvements-data-state" class="workstream-data-status" role="status" hidden></p>
         <nav class="tabs" aria-label="Improvement Initiatives views">
-          <button type="button" class="tab active" data-improvements-tab="today" aria-current="page">Today</button>
-          <button type="button" class="tab" data-improvements-tab="ontrack">On-track</button>
-          
+          <button type="button" class="tab active" data-improvements-tab="today" aria-current="page">Current / Waiting</button>
+          <button type="button" class="tab" data-improvements-tab="ontrack">Queued initiatives</button>
         </nav>
         <div id="improvements-today-panel" tabindex="-1">
-          <div class="section-heading workstream-heading">
-            <div><h2>Improvement Initiatives <span class="heading-counter" id="improvements-attention-count">0</span></h2></div>
-            <a class="text-button" href="https://app.clickup.com/90132418704/v/l/6-1400670000001914-1" target="_blank" rel="noopener noreferrer">Open ClickUp list ↗</a>
-          </div>
-          <p class="hint">A late checkpoint is not proof of a delay.</p>
-          <p id="improvements-data-state" class="workstream-data-status" role="status" hidden></p>
+          <p id="improvements-focus-feedback" class="initiative-feedback" role="status" aria-live="polite" hidden></p>
+          <section class="section initiative-current" aria-labelledby="improvements-current-title">
+            <div class="section-heading"><div><h2 id="improvements-current-title">Current improvement <span id="improvements-attention-count" class="heading-counter">0</span></h2></div></div>
+            <div id="improvements-orders" tabindex="-1"></div>
+          </section>
+          <section class="section initiative-waiting" aria-labelledby="improvements-waiting-title">
+            <div class="section-heading"><div><h2 id="improvements-waiting-title">Waiting for input <span id="improvements-waiting-count" class="heading-counter">0</span></h2></div></div>
+            <p class="hint">Pause only when the next move genuinely depends on someone else. Resume when the input arrives. A pause does not change ClickUp status.</p>
+            <div id="improvements-paused" tabindex="-1"></div>
+          </section>
           <div id="improvements-reviewed-bar" class="reviewed-bar" hidden>
             <span><strong data-reviewed-count>0</strong> reviewed · <span class="review-reset-caption">Next midnight ET</span></span>
             <button type="button" data-undo-reviews class="review-undo">Show reviewed</button>
           </div>
-          <div class="filters tracker-filters">
-            <label class="search-box"><span>⌕</span><input type="search" id="improvements-search" placeholder="Search improvement initiatives" aria-label="Search Improvement Initiatives tasks"></label>
-            <label><span>Health</span><select id="improvements-filter"><option value="all">All alerts</option><option value="red">Red</option><option value="amber">Amber</option></select></label>
-            <label><span>Sort</span><select id="improvements-sort"><option value="due">Due date</option><option value="priority">Priority</option><option value="name">Task name</option></select></label>
-          </div>
-          <div id="improvements-orders" tabindex="-1"></div>
         </div>
         <div id="improvements-ontrack-panel" tabindex="-1" hidden>
-          <div class="section-heading workstream-heading"><div><h2>On-track tasks <span class="heading-counter" id="improvements-ontrack-count">0</span></h2></div></div>
-          <p class="hint">Green means no current alert, not complete.</p>
-          <div class="filters">
-            <label class="search-box"><span>⌕</span><input id="improvements-ontrack-search" type="search" placeholder="Find on-track tasks" aria-label="Search on-track Improvement Initiatives tasks"></label>
-            <label><span>Sort</span><select id="improvements-ontrack-sort"><option value="due">Next due date</option><option value="name">Task name</option></select></label>
-          </div>
-          <div id="improvements-ontrack-orders"></div>
+          <section class="section initiative-queue" aria-labelledby="improvements-queue-title">
+            <div class="section-heading"><div><h2 id="improvements-queue-title">Initiative backlog <span id="improvements-ontrack-count" class="heading-counter">0</span></h2></div></div>
+            <p class="hint">Unstarted work is visible for planning, not graded as delayed personal delivery. Start a new initiative only after completing or externally blocking the current one.</p>
+            <div class="filters">
+              <label class="search-box"><span>⌕</span><input id="improvements-ontrack-search" type="search" placeholder="Find queued improvements" aria-label="Search queued improvements"></label>
+              <label><span>Sort</span><select id="improvements-ontrack-sort" aria-label="Sort queued improvements">
+                <option value="due">Suggested order</option><option value="name">Name</option><option value="priority">ClickUp priority</option>
+              </select></label>
+            </div>
+            <div id="improvements-ontrack-orders" tabindex="-1"></div>
+          </section>
         </div>
       </section>
       <section id="adhoc-workspace" class="workspace-panel" aria-label="Ad Hoc Tasks dashboard" hidden>
@@ -681,6 +697,7 @@
   <script src="./cloud-model.js"></script>
   <script src="./pomodoro-core.js"></script>
   <script src="./action-core.js"></script>
+  <script src="./initiative-focus.js"></script>
   <script src="./focus-queue.js"></script>
   <script src="./product-focus.js"></script>
   <script src="./claude-prompts.js"></script>

@@ -44,7 +44,7 @@ export function createCloudGateway(db,viewer) {
     const permitted=['clickUpUserId','theme','workspace','focusMinutes','shortBreakMinutes',
       'longBreakMinutes','longEvery','spotifyEnabled','alarmEnabled','autoBreak',
       'playlistUri','corner','screenAwake','focusQueue','focusHealth','focusWorkspace',
-      'focusKey','legacyMigrated'];
+      'focusKey','legacyMigrated','initiativeFocusId','initiativePausedIds'];
     const data={updatedAt:serverTimestamp()};
     for(const key of permitted)if(Object.prototype.hasOwnProperty.call(values,key))
       data[key]=values[key];

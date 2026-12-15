@@ -87,3 +87,26 @@ test('UMD helper is exposed to authenticated page without importing task data',(
  vm.runInNewContext(source,b,{filename:'public/overview-core.js'});
  assert.equal(typeof b.window.NFOverview.build,'function');
 });
+
+test('Improvement backlog and externally waiting work never inflate personal alert totals',()=>{
+ const b=snapshot();
+ const initiative={
+  available:true,focus:b.workstreams.improvements.orders[0],
+  counts:{focus:1,waiting:0,queued:1,complete:0}
+ };
+ const model=out.build(b,()=>false,initiative);
+ const stream=model.sources.find(x=>x.key==='improvements');
+ assert.equal(stream.active,1);
+ assert.equal(stream.red,0);
+ assert.equal(stream.amber,0);
+ assert.equal(stream.queued,1);
+ assert.equal(stream.sourceActive,2);
+ assert.equal(model.totals.red,2);
+ assert.equal(model.totals.amber,2);
+ assert.equal(b.workstreams.improvements.orders[1].health,'amber');
+ const waiting=out.build(b,()=>false,{available:true,focus:null,
+   counts:{focus:0,queued:0,waiting:2,complete:0}});
+ assert.equal(waiting.sources.find(x=>x.key==='improvements').active,0);
+ assert(!waiting.priorities.some(x=>x.key==='improvements'));
+ assert.equal(waiting.totals.active,7);
+});
