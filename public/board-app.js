@@ -387,7 +387,9 @@
   }
   function claudeButton(o, kind) {
     return '<button type="button" class="claude-copy-btn" data-claude-id="'+esc(o.task_id)+
-      '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy prompt for '+esc(o.name)+'">Copy prompt</button>';
+      '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy prompt for '+esc(o.name)+'">Copy prompt</button>'+
+      '<button type="button" class="review-brief-open" data-review-brief-id="'+esc(o.task_id)+
+      '" data-review-brief-kind="'+esc(kind||'order')+'" aria-label="View AI review brief for '+esc(o.name)+'">View Review Brief</button>';
   }
   function tinyOrder(o) {
     return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
@@ -464,6 +466,58 @@
       try { if (!document.execCommand('copy')) throw new Error('Copy not supported');resolve(); }
       catch(e) {reject(e);} finally {area.remove();}
     });
+  }
+  function openReviewBrief(button){
+    if(!state.board||!window.NFReviewBrief||!window.NFReviewBriefUI||!window.claudePrompts)return;
+    const groupId=String(button.dataset.reviewBriefProductId||''),grouped=Boolean(groupId);
+    let task,kind,full,extra={};
+    if(grouped){
+      const group=activeFocusItem;
+      if(!group?.isProductGroup||group.productId!==groupId){
+        setNotice('Selected product changed. Reopen its review brief.','error');return;
+      }
+      task=group.product;kind='roadmapProduct';
+      const plan=actionStore.get(actionPlan,'roadmap',group.actionId);
+      extra={product:task,siblings:group.siblings,alerts:group.alertItems,
+        coverageComplete:group.coverageComplete,action:{
+          group:'product review',evidence:'Product-level coordination',nextReview:plan.review||''
+        }};
+      full=window.claudePrompts.roadmapProduct(task,group.siblings,group.alertItems,{
+        coverageComplete:group.coverageComplete,nextReview:plan.review||''
+      });
+    }else{
+      const id=String(button.dataset.reviewBriefId||'');
+      kind=String(button.dataset.reviewBriefKind||'');
+      const stream=state.board.workstreams&&state.board.workstreams[kind];
+      const rows=kind==='mold'?(state.board.mold_tracker?.orders||[]):
+        ['adhoc','improvements','roadmap'].includes(kind)?(stream?.orders||[]):
+        [].concat(state.board.orders||[],state.board.closeout||[],state.board.parked||[]);
+      task=rows.find(o=>String(o.task_id)===id);
+      if(!task||typeof window.claudePrompts[kind]!=='function'){
+        setNotice('Selected task not found in the latest snapshot.','error');return;
+      }
+      full=window.claudePrompts[kind](task);
+      const workstream=kind==='order'?'custom':kind==='mold'?'guild':kind;
+      if(actionCore&&actionPlan&&actionStore.key(workstream,task.task_id)){
+        const manual=actionStore.get(actionPlan,workstream,task.task_id);
+        const action=actionCore.classify({key:workstream,label:workstream,order:task},
+          actionPlan.personId,manual,easternISO(),false);
+        extra.action=action;
+        full+='\\n\\nDASHBOARD ACTION PLAN (read-only context; independently verify in ClickUp):'+
+          '\\nAction classification: '+action.group+
+          '\\nOwner basis: '+action.evidence+
+          '\\nNext internal review: '+(action.nextReview||'Not recorded')+
+          (action.nextReview?' ('+action.reviewSource+')':'')+
+          '\\nA browser-local date or ownership choice does not update ClickUp or prove a scheduled follow-up was sent.'+
+          '\\nConfirm the actual owner, task status and next review before recommending changes. Do not mark a warning cleared merely because it is scheduled.';
+      }
+    }
+    try{
+      const syncedAt=state.board?.meta?.last_sync||'';
+      const quick=window.NFReviewBrief.quick({task,kind,syncedAt,...extra});
+      if(!window.NFReviewBriefUI.open({task,quick,full,syncedAt},button))
+        throw Error('Review dialog unavailable');
+    }catch(e){setNotice('Could not prepare the Review Brief. Reload and try again.','error');}
   }
   function copyClaudePrompt(button) {
     const id=button.dataset.claudeId;
@@ -1384,6 +1438,9 @@
         '<button type="button" class="claude-copy-btn" data-claude-product-id="'+
           esc(item.productId)+'" aria-label="Copy product review prompt for '+esc(title)+
           '">Copy Product Review Prompt</button>'+
+        '<button type="button" class="review-brief-open" data-review-brief-product-id="'+
+          esc(item.productId)+'" aria-label="View AI review brief for '+esc(title)+
+          '">View Review Brief</button>'+
       '</div>'+
       '<section class="focus-decide" aria-label="Choose next step for this product">'+
         '<div class="focus-field-title">Next step for this product</div>'+
@@ -2199,6 +2256,8 @@
         const productButton=event.target.closest('[data-claude-product-id]');
         if(productButton&&byId(id).contains(productButton))
           copyProductReviewPrompt(productButton);
+        const brief=event.target.closest('[data-review-brief-id],[data-review-brief-product-id]');
+        if(brief&&byId(id).contains(brief))openReviewBrief(brief);
       });
       byId(id).addEventListener('change',function(event){
         const checkbox=event.target.closest('[data-review-id]');
