@@ -158,6 +158,25 @@ async function main(){
   });
   await ctx.close();
   const {ctx:authed,p:page,errors}=await syntheticContext({width:1440,height:900});
+  await check('Wide desktop shell keeps its original centered content column',async()=>{
+    const original=page.viewportSize();
+    await page.setViewportSize({width:1920,height:1000});
+    try{
+      const bounds=await page.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const main=rect('.page'),inner=rect('.db-storage-strip'),
+          brand=rect('.brand-lockup');
+        return {width:main.width,left:main.left,
+          contentLeft:inner.left,brandLeft:brand.left,
+          viewport:document.documentElement.clientWidth};
+      });
+      assert(Math.abs(bounds.width-1416)<2,'Expected the original 1416px page cap');
+      assert(Math.abs(bounds.left-(1920-1416)/2)<3,'Expected a centered page');
+      assert(Math.abs(bounds.contentLeft-bounds.brandLeft)<10,
+        'Page content should align with its header on large screens');
+      assert.equal(bounds.viewport,1920,'No desktop-width overflow');
+    }finally{await page.setViewportSize(original);}
+  });
   async function chooseTheme(value){
     const select=page.locator('#theme-select');
     if(!(await select.isVisible()))
