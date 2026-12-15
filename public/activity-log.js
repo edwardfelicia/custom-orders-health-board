@@ -44,7 +44,7 @@
    if(e.eventType==='approved')approval=e;
    if(e.eventType==='request-assigned'){pending=e;reply=null;completion=null;uncertain=false;}
    if(e.eventType==='reply-observed'){pending=null;reply=e;uncertain=false;}
-   if(e.eventType==='completed'){pending=null;completion=e;uncertain=false;}
+   if(e.eventType==='completed'){pending=null;reply=null;completion=e;uncertain=false;}
    if(e.eventType==='needs-verification'){uncertain=true;}
   }
   return{last,pending,reply,completion,investigated,approval,uncertain,count:entries.length};
