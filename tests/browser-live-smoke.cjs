@@ -115,7 +115,7 @@ async function syntheticContext(viewport) {
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
     'review-brief.css','activity-ui.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
-    'review-state.js','overview-core.js','action-state.js','cloud-model.js',
+    'review-state.js','overview-core.js','team-followups.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
