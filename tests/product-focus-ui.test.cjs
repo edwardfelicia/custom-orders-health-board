@@ -39,7 +39,7 @@ function ui(){
  const context={state,actionPlan,actionStore:store,esc,link,
   reviews:{isHidden:()=>false},reviewed:{},syncId:()=> '2026-12-14T10:00:00Z',
   reviewResetCaption:()=> 'Resets midnight ET',
-  focusChoicePanel:()=>'',focusOwnerOptions:()=>'',claudeButton:()=>'',reviewControl:()=>''};
+  focusChoicePanel:()=>'',focusOwnerOptions:()=>'',claudeButton:()=>'',reviewControl:()=>'',activityButton:()=>'',journalBadge:()=>''};
  const code=fn('focusProductCard')+fn('focusTaskCard')+
    '\nreturn {focusProductCard,focusTaskCard};';
  return {state,api:new Function(...Object.keys(context),code)(...Object.values(context))};
