@@ -104,10 +104,12 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
+    'review-brief.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
     'review-state.js','overview-core.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
+    'review-brief.js','review-brief-ui.js',
     'trend-view.js','board-app.js','pomodoro-app.js','theme.js'
   ];
   for(const file of candidates)
@@ -298,6 +300,46 @@ async function main(){
     assert(text.includes('Q1 2027'));
     assert(text.includes('Playbook'));
     assert(text.includes('hold all posting and ClickUp changes'));
+  });
+  await check('On-screen Review Brief supports Quick, Full, copy and keyboard close',async()=>{
+    await page.locator('#roadmap-alert-list [data-review-brief-id]').first().click();
+    const dialog=page.locator('#review-brief-dialog');
+    assert.equal(await dialog.isVisible(),true);
+    assert.equal(await page.locator('#review-brief-quick').getAttribute('aria-pressed'),'true');
+    const quick=await page.locator('#review-brief-text').inputValue();
+    assert(quick.includes('QUICK INVESTIGATION'));
+    assert(quick.includes('QA Name Approval'));
+    assert(quick.includes('STOP for explicit user approval'));
+    assert(quick.includes('Dashboard flags'));
+    await page.locator('#review-brief-copy').click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),quick);
+    await page.locator('#review-brief-full').click();
+    assert.equal(await page.locator('#review-brief-full').getAttribute('aria-pressed'),'true');
+    const full=await page.locator('#review-brief-text').inputValue();
+    assert(full.includes('OUTPUT CONTRACT'));
+    assert(full.includes('QA First Product'));
+    assert(full.length>quick.length);
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.isVisible(),false);
+    assert.equal(await page.locator('#roadmap-alert-list [data-review-brief-id]').first().evaluate(e=>e===document.activeElement),true);
+  });
+  await check('Product Focus Review Brief includes verified parent and children',async()=>{
+    await page.locator('[data-workspace="overview"]').first().click();
+    await page.locator('#focus-queue-filter').selectOption('all');
+    await page.locator('#focus-workspace-filter').selectOption('roadmap');
+    const group=page.locator('#focus-card [data-review-brief-product-id]');
+    assert.equal(await group.count(),1);
+    await group.click();
+    const quick=await page.locator('#review-brief-text').inputValue();
+    assert(quick.includes('Parent product: QA First Product'));
+    assert(quick.includes('QA Name Approval'));
+    assert(quick.includes('PARTIAL/UNVERIFIED'));
+    await page.locator('#review-brief-full').click();
+    const full=await page.locator('#review-brief-text').inputValue();
+    assert(full.includes('PRODUCT-LEVEL ROADMAP REVIEW'));
+    assert(full.includes('FOR EVERY DRAFT'));
+    await page.locator('#review-brief-close').click();
+    assert.equal(await page.locator('#review-brief-dialog').isVisible(),false);
   });
   await check('Overview Focus filter can isolate roadmap alerts',async()=>{
     await page.locator('[data-workspace="overview"]').first().click();
