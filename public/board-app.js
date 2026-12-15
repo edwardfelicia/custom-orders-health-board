@@ -540,11 +540,11 @@
   }
   function drawTeamFollowups(){
     if(!teamFollowups)return;
-    const choices=teamFollowups.people(state.board);
-    const byPerson=choices.map(function(person){
-      return {person,result:followupSelection(person)};
-    });
-    if(!choices.some(p=>p.toLowerCase()===state.followupPerson.toLowerCase())){
+    const reviewedHere=function(kind,id){
+      return reviews.isHidden(reviewed,kind,id,syncId());
+    };
+    const byPerson=teamFollowups.pendingPeople(state.board,portfolio,reviewedHere);
+    if(!byPerson.some(entry=>entry.person.toLowerCase()===state.followupPerson.toLowerCase())){
       // A new sync can add or remove options. Prefer the person with the
       // most outstanding follow-ups instead of a hardcoded default.
       const top=byPerson.slice().sort((a,b)=>
@@ -552,6 +552,7 @@
       state.followupPerson=top?.person||'';
     }
     const people=byId('followup-people');
+    people.hidden=byPerson.length===0;
     const focusedPerson=people.contains(document.activeElement)?
       document.activeElement?.dataset?.followupPerson:'';
     people.innerHTML=byPerson.map(function(entry){
@@ -565,9 +566,6 @@
         el.dataset.followupPerson===focusedPerson);
       if(button)button.focus({preventScroll:true});
     }
-    const reviewedHere=function(kind,id){
-      return reviews.isHidden(reviewed,kind,id,syncId());
-    };
     const candidates=teamFollowups.verifyCandidates(state.board,reviewedHere);
     const reviewBox=byId('waiting-on-review'),
       indicator=byId('followup-review-indicator'),
@@ -585,8 +583,21 @@
         '<span>'+esc(item.label)+' · '+esc(task.status||'Waiting or blocked')+
         '</span></li>';
     }).join(''):'';
-    const selected=followupSelection(state.followupPerson);
     const list=byId('followup-items'),copy=byId('followup-copy');
+    if(!byPerson.length){
+      // No one with a pending task: remove all teammate chips, including the
+      // previously selected person if their outstanding count became zero.
+      const index=state.board?.followup_index;
+      const ready=index?.source==='explicit-waiting-on'&&Array.isArray(index.items);
+      const unavailable=ready?Math.max(0,5-(index.scanned_sources||0)):0;
+      txt('followup-status',!ready?'Waiting for the latest ClickUp sync.':
+        unavailable?'No verified follow-ups in available sources · '+
+          unavailable+' sources unavailable':'No teammate follow-ups right now.');
+      list.innerHTML=ready?
+        '<li class="followup-empty">No one to follow up with right now.</li>':'';
+      copy.disabled=true;copy.textContent='Copy draft';return;
+    }
+    const selected=byPerson.find(entry=>entry.person===state.followupPerson)?.result;
     if(!selected||!selected.ready){
       txt('followup-status',state.board?.followup_index?.source==='explicit-waiting-on'?
         'No teammates in the ClickUp Waiting On options yet.':
