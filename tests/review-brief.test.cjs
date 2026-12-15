@@ -61,3 +61,29 @@ test('UI wiring exposes a keyboard-accessible modal without changing task copy a
  assert.match(styles,/\.review-brief-dialog::backdrop/);
  assert.match(styles,/@media\(max-width:680px\)/);
 });
+
+test('Product-level Focus renderer contains the parent-specific Review Brief button',()=>{
+ const ui=read('public/board-app.js');
+ const start=ui.indexOf('  function focusProductCard(');
+ const end=ui.indexOf('\n  function ',start+4);
+ assert(start>=0&&end>start);
+ const body=ui.slice(start,end);
+ const esc=x=>String(x??'').replace(/&/g,'&amp;');
+ const context={
+  actionStore:{get:()=>({review:''})},
+  actionPlan:{},reviews:{isHidden:()=>false},
+  reviewed:{},syncId:()=>'',esc,link:o=>esc(o.name),
+  reviewResetCaption:()=> 'Resets next midnight ET',
+  state:{focusChoice:''},focusChoicePanel:()=>''
+ };
+ const render=new Function(...Object.keys(context),body+'\nreturn focusProductCard;')(
+   ...Object.values(context));
+ const html=render({isProductGroup:true,productId:'product-1',actionId:'group-1',
+  health:'amber',product:{task_id:'product-1',name:'QA Product',status:'in progress',
+    url:'https://app.clickup.com/t/product-1',target_launch:'Q1 2027',project_progress:55},
+  alertItems:[{health:'amber'}],siblings:[],coverageComplete:false});
+ assert.match(html,/data-claude-product-id="product-1"/);
+ assert.match(html,/data-review-brief-product-id="product-1"/);
+ assert.match(html,/View Review Brief/);
+ assert.match(html,/Only available synced sibling tasks are shown/);
+});
