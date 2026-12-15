@@ -807,7 +807,7 @@
     copyText(draft).then(function(){
       if(button.isConnected)button.textContent='Copied ✓';
       const notice='Copied '+candidate.length+' candidate links for '+person+
-        '. Check ClickUp before sending; recorded requests and scheduled future reviews were excluded. Nothing was sent.';
+        '. Check ClickUp before sending; recorded requests and scheduled future reviews were excluded. Nothing was sent automatically.';
       setNotice(notice);
       if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
       setTimeout(function(){
