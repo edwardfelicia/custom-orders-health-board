@@ -478,6 +478,20 @@
       esc(kind)+'" data-activity-id="'+esc(id)+'" aria-label="View user-recorded evidence for '+esc(id)+
       '">Record / view evidence</button>':'';
   }
+  function journalBadge(kind,id){
+    const entry=journalSummary(kind,id)?.last;
+    if(!entry)return'';
+    const type=activityCore.TYPES.find(t=>t.id===entry.eventType);
+    return '<p class="activity-inline"><strong>Last user-recorded step:</strong> '+
+      esc(type?.label||entry.eventType)+' · '+esc(activityCore.compactTime(entry))+
+      ' · <em>User-confirmed, not independently verified by the dashboard.</em></p>';
+  }
+  function followupDecision(item){
+    const order=item.order||{},id=order.task_id;
+    const record=journalSummary(item.key,id)||activityCore.summary([],item.key+':'+id);
+    const date=actionStore.get(actionPlan,item.key,id).review||order.next_review_on||'';
+    return activityCore.followupStatus(record,date,easternISO());
+  }
   function openActivity(button){
     if(!activityCore||!activityUI||!state.board)return;
     const kind=String(button.dataset.activityKind||''),id=String(button.dataset.activityId||'');
@@ -755,36 +769,45 @@
       list.innerHTML='';copy.disabled=true;copy.textContent='Copy draft';return;
     }
     const amount=selected.items.length;
-    txt('followup-status',(amount?
-      amount+' waiting on '+selected.person:
+    const candidate=selected.items.filter(item=>followupDecision(item).draftEligible);
+    txt('followup-status',(amount?amount+' Waiting On '+selected.person+' · '+
+      candidate.length+' potential new draft(s) · '+(amount-candidate.length)+
+      ' records to verify before recontact':
       '0 follow-ups for '+selected.person+' · All clear')+
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''));
-    copy.disabled=amount===0;
-    copy.textContent='Copy draft'+(amount?' ('+amount+')':'');
+    copy.disabled=candidate.length===0;
+    copy.textContent='Copy proposed draft'+(candidate.length?' ('+candidate.length+')':'');
     list.innerHTML=amount?selected.items.map(function(item){
       const order=item.order||{};
       const source=order.is_parked?'On hold · Waiting On':'Waiting On';
       const product=teamFollowups.productName(item);
+      const decision=followupDecision(item);
       return '<li class="followup-item">'+
         (product?'<div class="followup-product">PRODUCT: '+esc(product)+'</div>':'')+
         '<a href="'+esc(order.url)+'" target="_blank" rel="noopener noreferrer">'+
           esc(order.name||'Untitled task')+' ↗</a>'+
         '<span><i class="followup-dot '+esc(item.health)+'" aria-hidden="true"></i>'+
-          esc(item.label)+' · '+source+'</span></li>';
+          esc(item.label)+' · '+source+'</span>'+
+        '<span class="activity-followup-status" data-kind="'+esc(decision.kind)+'">'+
+          esc(decision.text)+' · '+(decision.draftEligible?'Draft candidate':'Excluded from draft')+
+          '</span><small>'+esc(decision.reason)+'</small>'+
+        activityButton(item.key,order.task_id)+
+        '</li>';
     }).join('') :'<li class="followup-empty">0 follow-ups · All clear for this teammate.</li>';
   }
   function copyTeam(person,button){
     const selected=followupSelection(person);
-    const draft=selected&&teamFollowups.message(selected);
+    const candidate=selected?.items?.filter(item=>followupDecision(item).draftEligible)||[];
+    const draft=candidate.length?teamFollowups.message({...selected,items:candidate}):'';
     if(!draft){
-      setNotice('No verified follow-up links for '+person+' in the available ClickUp snapshot.');
+      setNotice('No new follow-up draft recommended. Check recorded requests, replies, scheduled reviews and live ClickUp before recontact.');
       return;
     }
     const original=button.textContent;
     copyText(draft).then(function(){
       if(button.isConnected)button.textContent='Copied ✓';
-      const notice='Copied '+selected.items.length+' links for '+person+
-        '. Review before sending. Nothing was sent automatically.';
+      const notice='Copied '+candidate.length+' candidate links for '+person+
+        '. Check ClickUp before sending; recorded requests and scheduled future reviews were excluded. Nothing was sent.';
       setNotice(notice);
       if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
       setTimeout(function(){
@@ -1479,7 +1502,7 @@
           ['Unresolved prerequisite IDs: '+t.missing_dependency_ids.join(', ')]:[]),
         ...(t.flags||[]).map(x=>x.reason).filter(Boolean)
       ];
-      return '<tr><td>'+link(t)+activityButton('roadmap',t.task_id)+
+      return '<tr><td>'+link(t)+activityButton('roadmap',t.task_id)+journalBadge('roadmap',t.task_id)+
         '<details class="product-review-details"><summary>Details</summary>'+
           detail.map(x=>'<div>'+esc(x)+'</div>').join('')+'</details></td>'+
         '<td>'+esc(status)+'</td>'+
@@ -1539,7 +1562,7 @@
           '">Copy Quick Prompt</button>'+
         '<button type="button" class="review-brief-open" data-review-brief-product-id="'+
           esc(item.productId)+'" aria-label="View AI review brief for '+esc(title)+
-          '">View Review Brief</button>'+activityButton('roadmap',item.productId)+
+          '">View Review Brief</button>'+activityButton('roadmap',item.productId)+journalBadge('roadmap',item.productId)+
       '</div>'+
       '<section class="focus-decide" aria-label="Choose next step for this product">'+
         '<div class="focus-field-title">Next step for this product</div>'+
@@ -1641,7 +1664,7 @@
       ''+
       '<div class="focus-task-primary">'+
         (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" class="overview-open focus-clickup-link">Open in ClickUp ↗</a>':'')+
-        claudeButton(o,promptKind)+activityButton(item.key,o.task_id)+'</div>'+
+        claudeButton(o,promptKind)+activityButton(item.key,o.task_id)+'</div>'+journalBadge(item.key,o.task_id)+
       '<section class="focus-decide" aria-label="Choose what should happen next">'+
         '<div class="focus-decide-heading"><div class="focus-field-title">Next step</div>'+
         '</div>'+
@@ -2285,6 +2308,8 @@
       });
     }
     byId('followup-panel').addEventListener('click',function(event){
+      const activity=event.target.closest('[data-activity-kind][data-activity-id]');
+      if(activity){openActivity(activity);return;}
       const button=event.target.closest('[data-followup-person]');
       if(button&&teamFollowups?.people(state.board).some(
           person=>person===button.dataset.followupPerson)){
