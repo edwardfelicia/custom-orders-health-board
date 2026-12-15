@@ -26,6 +26,7 @@ test('Floating person rail can wrap and scroll for newly added members',()=>{
  assert.match(css,/overflow-y:auto/);
  assert.match(html,/id="followup-people"/);
  assert(!html.includes('data-followup-person="Drew"'));
- assert.match(app,/teamFollowups\.people\(state\.board\)/);
+ assert.match(app,/teamFollowups\.pendingPeople\(state\.board,portfolio,reviewedHere\)/);
+ assert.match(css,/#followup-people\[hidden\]\{display:none\}/);
  assert.match(app,/focusedPerson/);
 });
