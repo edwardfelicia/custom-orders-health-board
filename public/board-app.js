@@ -507,8 +507,14 @@
       async event=>{
         if(!personalReady||!window.boardBridge?.createActivityEvent)
           throw Error('Private cloud is not connected. No record was saved.');
-        await window.boardBridge.createActivityEvent(event);
-        cloudStatus('☁ Evidence event saved to cloud','ok');
+        const result=await window.boardBridge.createActivityEvent(event);
+        const verified=activityCore.normalize(result?.data,result?.id);
+        if(!verified)throw Error('Private cloud did not return a verifiable saved event');
+        activityEvents=[verified,...activityEvents.filter(x=>x.id!==verified.id)]
+          .sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id)).slice(0,500);
+        activityUI.update(activityEvents,true);
+        cloudStatus('☁ Evidence event confirmed in private cloud','ok');
+        if(state.board)render();
       },button);
     if(!opened)setNotice('Could not open the evidence journal for this task.','error');
   }
