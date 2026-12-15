@@ -285,7 +285,8 @@ async function main(){
     await page.locator('#focus-queue-filter').selectOption('all');
     await page.locator('#focus-workspace-filter').selectOption('roadmap');
     assert.match(await page.locator('#focus-card').innerText(),/QA Name Approval/);
-    assert.match(await page.locator('#focus-position').innerText(),/1 of 2/);
+    // Two operational roadmap alerts, plus the always-last improvement.
+    assert.match(await page.locator('#focus-position').innerText(),/1 of 3/);
     await page.locator('#focus-next').click();
     assert.match(await page.locator('#focus-card').innerText(),/QA Future SKU/);
   });

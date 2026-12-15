@@ -1553,9 +1553,9 @@
     const card=byId('focus-card');
     if(current){
       card.innerHTML=current.isInitiative?focusInitiativeCard(current):focusTaskCard(current);
-    }else if(filtered.counts.total===0&&initiative?.available){
-      card.innerHTML=empty('No immediate action needed',
-        'No operational alerts are ready. All Improvement Initiatives are completed or waiting for someone else.');
+    }else if(initiative?.available&&!initiative.focus&&!initiative.next&&filtered.items.length===0){
+      card.innerHTML=empty('No immediate action available in this view',
+        'No operational alerts match this selection. All Improvement Initiatives are completed or waiting for someone else.');
     }else if(filtered.counts.total===0&&model.totals.unavailable===0){
       card.innerHTML=empty('No red or amber alerts','Nothing needs review right now.');
     }else{

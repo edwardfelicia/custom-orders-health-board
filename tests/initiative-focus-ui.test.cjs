@@ -23,7 +23,7 @@ test('The Improvement Initiatives workspace communicates fair one-at-a-time WIP'
 test('Only Start/Pause/Resume change private per-user preferences, not ClickUp',()=>{
  assert.match(app,/initiativeFocus\.transition\(state\.board,cloudData\.prefs,action,id\)/);
  assert.match(app,/window\.boardBridge\.savePreferences\(patch\)/);
- assert.match(app,/window\.confirm\([\s\S]*Pause this improvement/);
+ assert.match(app,/window\.confirm\([\s\S]*Confirm that this initiative is waiting for a decision/);
  assert.match(app,/function drawInitiativeFocus\(\)/);
  assert.match(app,/function drawInitiativeQueue\(\)/);
  assert.doesNotMatch(app,/window\.boardBridge\.saveClickUp/);
