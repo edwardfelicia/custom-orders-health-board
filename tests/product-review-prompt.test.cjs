@@ -43,7 +43,7 @@ test('Research covers full product, historical outreach, dependencies and eviden
    'Norse Foundry Product Roadmap Playbook','authorized email conversations',
    'SHOPIFY WHEN RELEVANT','questions were asked','replies or proof have already arrived',
    'Never assume Not Started means unfinished','marketing done',
-   'Consolidate NEW genuinely unanswered questions by recipient',
+   'COMMENT ROUTING GOAL','NOT force exactly one comment per person',
    'Do not infer a communication happened merely from an assignee',
    'Waiting On INDEPENDENTLY for every child task',
    'who/source/date','separate explicit user authorization',
@@ -76,4 +76,56 @@ test('Individual task prompts and four heading contract remain separate',()=>{
  assert.doesNotMatch(x,/PRODUCT-LEVEL ROADMAP REVIEW/);
  assert.match(y,/PRODUCT-LEVEL ROADMAP REVIEW/);
  assert.throws(()=>prompt.roadmapProduct({},[],[]),/Missing verified product ID/);
+});
+
+test('Product-wide prompt routes EACH comment to a verified ClickUp task or existing thread',()=>{
+ const text=prompt.roadmapProduct(product,siblings,alerts,{});
+ for(const phrase of [
+  'FOR EVERY DRAFT','Recipient (name)','Channel (ClickUp comment',
+  'Post on: [exact verified ClickUp TASK NAME](verified task URL) (Task ID)',
+  'Comment type: New comment OR Reply to existing verified thread',
+  'Related tasks: exact links','Why here: one short explanation',
+  'Copy-ready comment','OUTSIDE the copy-ready comment',
+  'Needs task/thread verification before posting','Never invent a link',
+  'Do not invent comment or thread IDs'
+ ]) assert(text.includes(phrase),phrase);
+});
+test('Multiple comments to one recipient are allowed when separate tasks require it',()=>{
+ const text=prompt.roadmapProduct(product,siblings,alerts,{});
+ for(const phrase of [
+  'FEWEST JUSTIFIED comments in the RIGHT tasks',
+  'different task branches',
+  'distinct tasks, deliverables, approvals or conversations',
+  'draft separate comments to the same person',
+  'NOT forcibly into one comment per person',
+  'combine them into one coherent task-specific comment',
+  'Minimize new comments on the main parent product task',
+  'genuinely product-wide decision',
+  'Do not treat an intermediate summary or phase parent as the default',
+  'do NOT draft a redundant new ask'
+ ]) assert(text.includes(phrase),phrase);
+});
+test('Action Summary maps draft destinations and keeps approvals/write boundaries',()=>{
+ const text=prompt.roadmapProduct(product,siblings,alerts,{});
+ for(const phrase of [
+  'Map each proposed Draft number to its exact Post on task',
+  'Proposed, not posted','Already posted, awaiting reply','Already answered',
+  'a copied draft is never evidence of a posted comment',
+  'conditional until that comment is posted and verified',
+  'Pending approval','Do not post ClickUp comments'
+ ]) assert(text.includes(phrase),phrase);
+ const headings=['1. Status Summary','2. Recommendation','3. Drafts','4. Action Summary'];
+ const positions=headings.map(h=>text.lastIndexOf(h+':'));
+ assert(positions.every((p,i)=>p>=0&&(i===0||p>positions[i-1])));
+});
+test('Comment routing rules remain limited to product-level roadmap prompt',()=>{
+ const grouped=prompt.roadmapProduct(product,siblings,alerts,{});
+ const individual=prompt.roadmap(siblings[0]);
+ const custom=prompt.order({task_id:'a',name:'Example Order',flags:[]});
+ assert(grouped.includes('COMMENT ROUTING GOAL'));
+ for(const text of [individual,custom]){
+   assert(!text.includes('COMMENT ROUTING GOAL'));
+   assert(!text.includes('FOR EVERY DRAFT'));
+   assert(!text.includes('Map each proposed Draft number'));
+ }
 });
