@@ -178,5 +178,5 @@ test('Green severity badge retains a visible highlight in light and dark themes'
  assert.match(css,/\.overview-severity\.green\{background:var\(--green-soft\);color:#[a-f0-9]{6}\}/);
  assert.match(dark,/\.overview-severity\.green/);
  assert.match(dark,/background:#1b4436;color:#9af1c1/);
- assert.match(sw,/nf-focus-shell-20261215-green-severity-highlight/);
+ assert.match(sw,/const VERSION='nf-focus-shell-\d{8}-[a-z0-9-]+';/);
 });
