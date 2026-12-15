@@ -429,7 +429,13 @@ async function main(){
     assert.equal(posted.eventType,'request-assigned');
     assert.equal(posted.recipient,'Vicky');
     assert.match(posted.sourceUrl,/^https:\/\/app\.clickup\.com\/t\//);
-    assert.match(await page.locator('#activity-history').innerText(),/Assigned Comment verified in ClickUp/);
+    const recorded=await page.evaluate(()=>Object.entries(window.__qaActivity)
+      .map(([id,data])=>({id,key:data.taskKey,type:data.eventType,url:data.sourceUrl,time:data.recordedAt})));
+    assert.equal(recorded.length,1);
+    assert.equal(recorded[0].type,'request-assigned');
+    // The subscriber refresh may finish just after the fake write is recorded.
+    await page.waitForFunction(()=>document.querySelector('#activity-history')?.textContent
+      .includes('Assigned Comment verified in ClickUp'),null,{timeout:7000});
     await page.locator('#activity-close').click();
     assert.equal(await page.locator('#activity-dialog').isVisible(),false);
     await page.locator('#followup-fab').click();
