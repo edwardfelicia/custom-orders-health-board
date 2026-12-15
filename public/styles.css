@@ -392,6 +392,7 @@ button.overview-color-pill:hover{filter:brightness(.975);text-decoration:underli
   padding:4px 8px;border-radius:6px;font-size:10px;font-weight:850}
 .overview-severity.red{background:var(--red-soft);color:#b73340}
 .overview-severity.amber{background:var(--amber-soft);color:#9b6713}
+.overview-severity.green{background:var(--green-soft);color:#237a5c}
 .overview-task-workspace{color:#496787;font-size:10px;font-weight:800}
 .overview-task-due{font-size:10px;color:#8392a4;margin-left:auto}
 .overview-task-title{margin:0 0 6px}
