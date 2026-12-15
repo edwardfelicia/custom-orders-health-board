@@ -168,7 +168,7 @@ async function main(){
           brand=rect('.brand-lockup');
         return {width:main.width,left:main.left,
           contentLeft:inner.left,brandLeft:brand.left,
-          viewport:inner.ownerDocument.documentElement.clientWidth};
+          viewport:document.documentElement.clientWidth};
       });
       assert(Math.abs(bounds.width-1416)<2,'Expected the original 1416px page cap');
       assert(Math.abs(bounds.left-(1920-1416)/2)<3,'Expected a centered page');
