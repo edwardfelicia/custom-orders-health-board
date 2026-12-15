@@ -43,7 +43,8 @@ function fixture(){
     reviews:{isHidden:(_r,kind,id)=>reviewed.has(kind+':'+id)},
     reviewed,syncId:()=> '2026-12-13T01:00:00Z',byId:id=>nodes[id],
     txt:(id,v)=>{nodes[id].textContent=String(v)},
-    empty:(heading)=>heading,focusTaskCard:item=>item.order.task_id,showFocusFeedback:()=>{}};
+    empty:(heading)=>heading,focusTaskCard:item=>item.order.task_id,showFocusFeedback:()=>{},
+    initiativeView:()=>null};
   const make=new Function(...Object.keys(deps),
     fn('drawFocus')+'\n'+fn('moveFocus')+'\nreturn {drawFocus,moveFocus};');
   const methods=make(...Object.values(deps));

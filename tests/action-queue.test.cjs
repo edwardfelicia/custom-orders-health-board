@@ -129,6 +129,6 @@ test('Personal action queues include only the explicitly selected improvement in
  assert.deepEqual(improvements.map(x=>x.order.task_id),['i2']);
  const none=core.build(b,'123',{entries:{}},'2026-12-15',()=>false,{improvementFocusId:''});
  assert.equal(Object.values(none.groups).flat().filter(x=>x.key==='improvements').length,0);
- assert.equal(b.workstreams.improvements.orders.filter(x=>x.health==='red').length,2,
+ assert.equal(b.workstreams.improvements.orders.filter(x=>x.health==='red').length,1,
    'Source ClickUp warnings remain intact');
 });

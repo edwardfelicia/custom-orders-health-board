@@ -14,7 +14,7 @@ test('The Improvement Initiatives workspace communicates fair one-at-a-time WIP'
  assert.match(html,/One improvement at a time/);
  assert.match(html,/Queue and external-input pauses do not count as personal overdue work/);
  assert.match(html,/List-wide source count, attribution unverified/);
- assert.match(html,/data-improvements-tab="today">Current \/ Waiting/);
+ assert.match(html,/data-improvements-tab="today"[^>]*>Current \/ Waiting/);
  assert.match(html,/data-improvements-tab="ontrack">Queued initiatives/);
  for(const id of ['improvements-orders','improvements-paused','improvements-ontrack-orders'])
   assert(html.includes('id="'+id+'"'));

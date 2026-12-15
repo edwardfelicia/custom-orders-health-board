@@ -94,7 +94,7 @@ test('Improvement backlog and externally waiting work never inflate personal ale
   available:true,focus:b.workstreams.improvements.orders[0],
   counts:{focus:1,waiting:0,queued:1,complete:0}
  };
- const model=out.build(b,()=>false,initiative);
+ const model=overview.build(b,()=>false,initiative);
  const stream=model.sources.find(x=>x.key==='improvements');
  assert.equal(stream.active,1);
  assert.equal(stream.red,0);
@@ -104,7 +104,7 @@ test('Improvement backlog and externally waiting work never inflate personal ale
  assert.equal(model.totals.red,2);
  assert.equal(model.totals.amber,2);
  assert.equal(b.workstreams.improvements.orders[1].health,'amber');
- const waiting=out.build(b,()=>false,{available:true,focus:null,
+ const waiting=overview.build(b,()=>false,{available:true,focus:null,
    counts:{focus:0,queued:0,waiting:2,complete:0}});
  assert.equal(waiting.sources.find(x=>x.key==='improvements').active,0);
  assert(!waiting.priorities.some(x=>x.key==='improvements'));
