@@ -291,7 +291,7 @@ async function main(){
     assert(text.includes('Drew'));
     assert(!await page.evaluate(()=>window.__qaCalls.some(c=>c[0]==='send')));
   });
-  await check('Roadmap Copy prompt includes launch, progress and safety hold',async()=>{
+  await check('Roadmap Copy Full Prompt includes launch, progress and safety hold',async()=>{
     await page.locator('[data-roadmap-tab="alerts"]').click();
     await page.locator('#roadmap-alert-list [data-claude-kind="roadmap"]').first().click();
     await page.waitForTimeout(200);
@@ -300,6 +300,25 @@ async function main(){
     assert(text.includes('Q1 2027'));
     assert(text.includes('Playbook'));
     assert(text.includes('hold all posting and ClickUp changes'));
+  });
+  await check('Copy Quick Prompt equals the on-screen Quick Investigation',async()=>{
+    const quickButton=page.locator('#roadmap-alert-list [data-quick-kind="roadmap"]').first();
+    assert.equal(await quickButton.innerText(),'Copy Quick Prompt');
+    await quickButton.click();
+    const pasted=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(pasted.includes('QUICK INVESTIGATION'));
+    assert(pasted.includes('QA Name Approval'));
+    assert(pasted.includes('STOP for explicit user approval'));
+    assert(!pasted.includes('PRODUCT-LEVEL ROADMAP REVIEW'));
+    await page.locator('#roadmap-alert-list [data-review-brief-id]').first().click();
+    assert.equal(await page.locator('#review-brief-text').inputValue(),pasted);
+    await page.locator('#review-brief-close').click();
+    const fullButton=page.locator('#roadmap-alert-list [data-claude-kind="roadmap"]').first();
+    assert.equal(await fullButton.innerText(),'Copy Full Prompt');
+    await fullButton.click();
+    const full=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(full.includes('OUTPUT CONTRACT'));
+    assert(full.length>pasted.length);
   });
   await check('On-screen Review Brief supports Quick, Full, copy and keyboard close',async()=>{
     await page.locator('#roadmap-alert-list [data-review-brief-id]').first().click();
@@ -332,8 +351,16 @@ async function main(){
     assert((await group.count())+(await individual.count())>=1,
       'The current Focus item must expose an on-screen Review Brief');
     if(await group.count()){
+      const copyQuick=page.locator('#focus-card [data-quick-product-id]');
+      const copyFull=page.locator('#focus-card [data-claude-product-id]');
+      assert.equal(await copyQuick.count(),1);
+      assert.equal(await copyFull.count(),1);
+      assert.equal(await copyFull.innerText(),'Copy Full Product Prompt');
+      await copyQuick.click();
+      const copiedQuick=await page.evaluate(()=>navigator.clipboard.readText());
       await group.click();
       const quick=await page.locator('#review-brief-text').inputValue();
+      assert.equal(quick,copiedQuick);
       assert(quick.includes('Parent product:'));
       assert(quick.includes('Snapshot child task index'));
       assert(quick.includes('PARTIAL/UNVERIFIED'));
@@ -341,9 +368,18 @@ async function main(){
       const full=await page.locator('#review-brief-text').inputValue();
       assert(full.includes('PRODUCT-LEVEL ROADMAP REVIEW'));
       assert(full.includes('FOR EVERY DRAFT'));
+      await page.locator('#review-brief-close').click();
+      await copyFull.click();
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),full);
+      await group.click();
     }else{
+      const copyQuick=page.locator('#focus-card [data-quick-id]');
+      assert.equal(await copyQuick.count(),1);
+      await copyQuick.click();
+      const pastedQuick=await page.evaluate(()=>navigator.clipboard.readText());
       await individual.first().click();
       const quick=await page.locator('#review-brief-text').inputValue();
+      assert.equal(quick,pastedQuick);
       assert(quick.includes('Product Roadmap'));
       assert(quick.includes('QA Name Approval'));
       await page.locator('#review-brief-full').click();
