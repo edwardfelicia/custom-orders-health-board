@@ -114,7 +114,16 @@ async function syntheticContext(viewport) {
   p.setDefaultTimeout(4500);
   p.on('pageerror',error=>errors.push(error.message));
   await p.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
-  await p.waitForFunction(()=>document.querySelector('#overview-source-state')?.textContent.includes('5/5'),{timeout:20000});
+  try {
+    await p.waitForFunction(
+      ()=>document.querySelector('#overview-source-state')?.textContent.includes('5/5'),
+      null,{timeout:20000});
+  } catch(error) {
+    const status=await p.locator('#overview-source-state').textContent().catch(()=>'(missing)');
+    console.error('SYNTHETIC QA STATUS (synthetic only): '+String(status).slice(0,180));
+    console.error('SYNTHETIC QA ERRORS (synthetic only): '+JSON.stringify(errors.slice(0,5)));
+    throw error;
+  }
   return {ctx,p,errors};
 }
 async function main(){
@@ -144,6 +153,12 @@ async function main(){
   });
   await ctx.close();
   const {ctx:authed,p:page,errors}=await syntheticContext({width:1440,height:900});
+  await check('ET and Manila header clocks display hours and minutes only',async()=>{
+    const eastern=await page.locator('#today-clock').innerText();
+    const manila=await page.locator('#manila-clock').innerText();
+    assert.match(eastern,/^\d{1,2}:\d{2} [AP]M$/);
+    assert.match(manila,/^\d{1,2}:\d{2} [AP]M$/);
+  });
   await check('Simulated authenticated Overview renders five sources',async()=>{
     assert.match(await page.locator('#overview-source-state').innerText(),/5\/5 sources reporting/);
     assert.equal(await page.locator('.overview-stream-card').count(),5);
