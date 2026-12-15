@@ -173,3 +173,27 @@ test('Generic options remain excluded even if an older snapshot advertises them'
  assert.equal(f.select(old,null,null,'Customer').ready,false);
  assert.equal(f.select(old,null,null,'Drew').ready,true);
 });
+
+test('Roadmap product context is shown in copied drafts, other workstreams remain unchanged',()=>{
+ const b=board([
+  row('roadmap','r1','Emily','amber',{name:'Email Blast',product_id:'parent-1',product_name:'Cat/Dog Mystery Dice Set'}),
+  row('roadmap','r2','Emily','amber',{name:'Retailer Mailer / Sale Sheet Sent'}),
+  row('custom','c1','Emily','green',{name:'Customer order'})]);
+ const chosen=f.select(b,null,null,'Emily');
+ const draft=f.message(chosen);
+ assert.match(draft,/\[Product Roadmap\] Product: Cat\/Dog Mystery Dice Set \| Email Blast/);
+ assert.match(draft,/\[Product Roadmap\] Product: Product not identified \| Retailer Mailer/);
+ assert.match(draft,/\[Custom Orders\] Customer order/);
+ assert(!draft.includes('[Custom Orders] Product:'));
+ assert.equal(f.productName(chosen.items[0]),'Cat/Dog Mystery Dice Set');
+ assert.equal(f.productName(chosen.items[2]),'');
+});
+test('Zero follow-up state is explicitly visible for teammates with no items',()=>{
+ const b=board([row('roadmap','one','Emily')]);
+ assert.equal(f.select(b,null,null,'Arra').eligible,0);
+ assert.equal(f.select(b,null,null,'Tim').eligible,0);
+ const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
+ assert.match(app,/0 follow-ups for /);
+ assert.match(app,/0 follow-ups · All clear for this teammate/);
+ assert.match(app,/teamFollowups\.productName\(item\)/);
+});
