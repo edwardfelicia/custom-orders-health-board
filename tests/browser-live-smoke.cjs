@@ -45,6 +45,14 @@ const board={
  pipeline:[{stage:'Inquiry',total:3,red:1,amber:1}],
  my_move:[customRed,customGreen],chase:[{name:'Vicky',orders:[customAmber]}],
  orders:[customRed,customAmber,customGreen],closeout:[delivered],
+ followup_index:{source:'explicit-waiting-on',people:['Vicky'],scanned_sources:5,
+  review_candidates:[],items:[
+   {key:'custom',task_id:customAmber.task_id,name:customAmber.name,url:customAmber.url,
+    waiting_on:'Vicky',status:customAmber.status,health:'amber'},
+   {key:'roadmap',task_id:roadmapQ1.task_id,name:roadmapQ1.name,url:roadmapQ1.url,
+    waiting_on:'Vicky',status:roadmapQ1.status,health:'amber',
+    product_name:'QA First Product'}
+  ]},
  parked:[task('qa-custom-parked','QA Parked Custom','parked',{is_parked:true,waiting_on:'Nobody',stage:'Inquiry'})],
  mold_tracker:{orders:[guildAmber,task('qa-guild-green','QA Guild Green','green')],counts:{active:2,red:0,amber:1,green:1,complete:0}},
  workstreams:{
@@ -77,17 +85,18 @@ const fakeAuth=[
  "(function(){",
  "window.__qaCalls=[];",
  "window.__qaPrefs={legacyMigrated:true,spotifyEnabled:false,alarmEnabled:false};",
- "window.__qaReviews={};window.__qaActions={};window.__qaFocus=null;",
+ "window.__qaReviews={};window.__qaActions={};window.__qaActivity={};window.__qaFocus=null;",
  "window.boardBridge={",
  "getViewerId:()=> '123456789',",
  "getViewerEmail:()=> 'questmaster@norsefoundry.com',",
  "getBoard:async()=>{window.__qaCalls.push(['getBoard']);return structuredClone(window.__qaBoard);},",
- "readPersonal:async()=>({prefs:window.__qaPrefs,actions:window.__qaActions,reviews:window.__qaReviews}),",
+ "readPersonal:async()=>({prefs:window.__qaPrefs,actions:window.__qaActions,reviews:window.__qaReviews,activity:window.__qaActivity}),",
  "subscribePersonal:(cb)=>{window.__qaPersonal=cb;return ()=>{};},",
  "subscribeFocus:(cb)=>{window.__qaFocusListener=cb;cb(window.NFPomodoroCore?window.NFPomodoroCore.idle():{phase:'idle'},false);return ()=>{};},",
  "subscribeSessions:(cb)=>{cb([],false);return ()=>{};},",
  "savePreferences:async patch=>{window.__qaCalls.push(['savePreferences',patch]);Object.assign(window.__qaPrefs,patch);window.__qaPersonal?.('prefs',window.__qaPrefs,false);},",
  "saveAction:async (kind,id,value)=>{window.__qaCalls.push(['saveAction',kind,id]);window.__qaActions[kind+':'+id]=value;},",
+ "createActivityEvent:async event=>{window.__qaCalls.push(['createActivityEvent',event]);const id='qaevt-'+window.__qaCalls.length;window.__qaActivity[id]={...event,recordedAt:Date.now()};window.__qaPersonal?.('activity',window.__qaActivity,false);},",
  "saveReview:async (kind,id,value)=>{window.__qaCalls.push(['saveReview',kind,id]);window.__qaReviews[kind+':'+id]=value;},",
  "clearReviews:async (kind)=>{window.__qaCalls.push(['clearReviews',kind]);for(const key of Object.keys(window.__qaReviews))if(key.startsWith(kind+':'))delete window.__qaReviews[key];},",
  "commandFocus:async (action,device,prefs)=>{window.__qaCalls.push(['commandFocus',action]);const core=window.NFPomodoroCore;const out=core.transition(window.__qaFocus,action,Date.now(),{settings:prefs,deviceId:device,nextId:'qa-session-'+window.__qaCalls.length});if(out){window.__qaFocus=out.state;window.__qaFocusListener?.(out.state,false);}return {changed:!!out,record:out?.record||null};}",
@@ -104,12 +113,12 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css',
+    'review-brief.css','activity-ui.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
     'review-state.js','overview-core.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
-    'review-brief.js','review-brief-ui.js',
+    'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
     'trend-view.js','board-app.js','pomodoro-app.js','theme.js'
   ];
   for(const file of candidates)
@@ -397,6 +406,44 @@ async function main(){
     assert.match(await page.locator('#focus-position').innerText(),/1 of 3/);
     await page.locator('#focus-next').click();
     assert.match(await page.locator('#focus-card').innerText(),/QA Future SKU/);
+  });
+  await check('User-confirmed evidence journal is explicit and smart follow-ups avoid repeat requests',async()=>{
+    await page.locator('[data-workspace="overview"]').first().click();
+    await page.locator('#focus-queue-filter').selectOption('all');
+    await page.locator('#focus-workspace-filter').selectOption('roadmap');
+    const button=page.locator('#focus-card [data-activity-kind="roadmap"]').first();
+    assert.equal(await button.count(),1);
+    await button.click();
+    assert.equal(await page.locator('#activity-dialog').isVisible(),true);
+    assert.match(await page.locator('#activity-status').innerText(),/not independently verified/i);
+    await page.locator('#activity-type').selectOption('request-assigned');
+    await page.locator('#activity-recipient').fill('Vicky');
+    // No confirmation: native form validity must prevent any cloud write.
+    const pre=await page.evaluate(()=>window.__qaCalls.filter(x=>x[0]==='createActivityEvent').length);
+    await page.locator('#activity-save').click();
+    assert.equal(await page.evaluate(()=>window.__qaCalls.filter(x=>x[0]==='createActivityEvent').length),pre);
+    await page.locator('#activity-confirm').check();
+    await page.locator('#activity-save').click();
+    await page.waitForFunction(()=>window.__qaCalls.some(x=>x[0]==='createActivityEvent'));
+    const posted=await page.evaluate(()=>window.__qaCalls.find(x=>x[0]==='createActivityEvent')[1]);
+    assert.equal(posted.eventType,'request-assigned');
+    assert.equal(posted.recipient,'Vicky');
+    assert.match(posted.sourceUrl,/^https:\/\/app\.clickup\.com\/t\//);
+    assert.match(await page.locator('#activity-history').innerText(),/Assigned Comment verified in ClickUp/);
+    await page.locator('#activity-close').click();
+    assert.equal(await page.locator('#activity-dialog').isVisible(),false);
+    await page.locator('#followup-fab').click();
+    assert.equal(await page.locator('#followup-panel').isVisible(),true);
+    const items=page.locator('#followup-items .followup-item');
+    assert.equal(await items.count(),2);
+    assert.match(await items.filter({hasText:'QA Name Approval'}).innerText(),/Excluded from draft/);
+    assert.match(await items.filter({hasText:'QA Custom Waiting'}).innerText(),/Draft candidate/);
+    await page.locator('#followup-copy').click();
+    await page.waitForTimeout(100);
+    const draft=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(draft.includes('QA Custom Waiting'));
+    assert(!draft.includes('QA Name Approval'));
+    await page.locator('#followup-fab').click();
   });
   await check('Action owner selection saves only private preferences',async()=>{
     await page.locator('#action-person').selectOption('123');
