@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="./initiative-focus.css">
   <link rel="stylesheet" href="./select-controls.css">
   <link rel="stylesheet" href="./review-brief.css">
+  <link rel="stylesheet" href="./activity-ui.css">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -706,6 +707,34 @@
       <p id="review-brief-copy-status" class="review-brief-copy-status" aria-live="polite"></p>
     </div>
   </dialog>
+  <dialog id="activity-dialog" class="activity-dialog" aria-labelledby="activity-title" aria-describedby="activity-origin">
+    <div class="activity-dialog-layout">
+      <header class="activity-dialog-head">
+        <div><span class="activity-eyebrow">PRIVATE ACTION JOURNAL · USER-CONFIRMED</span>
+          <h2 id="activity-title">Record action evidence</h2></div>
+        <button type="button" id="activity-close" aria-label="Close activity journal">×</button>
+      </header>
+      <p id="activity-origin" class="activity-muted">Task and source snapshot</p>
+      <p class="activity-warning">A record here is YOUR confirmation only. It does not independently verify an approval, message, reply, assignment, or completed ClickUp task. Do not record something that hasn't happened.</p>
+      <form id="activity-form">
+        <label for="activity-type">What did you personally verify?</label>
+        <select id="activity-type" required></select>
+        <div id="activity-recipient-row" hidden>
+          <label for="activity-recipient">Person shown on the live ClickUp Assigned Comment</label>
+          <input id="activity-recipient" maxlength="80" placeholder="Exact verified recipient" autocomplete="off">
+        </div>
+        <a id="activity-open-clickup" href="https://app.clickup.com/" target="_blank" rel="noopener noreferrer">Open exact task in ClickUp ↗</a>
+        <label class="activity-attest"><input type="checkbox" id="activity-confirm" required>
+          I checked the actual live task / approval evidence and confirm this entry is accurate.</label>
+        <button type="submit" id="activity-save" class="button button-primary">Record verified step</button>
+      </form>
+      <p id="activity-status" role="status" aria-live="polite" class="activity-muted"></p>
+      <section class="activity-history-section" aria-labelledby="activity-history-heading">
+        <h3 id="activity-history-heading">Previous user-recorded actions</h3>
+        <div id="activity-history" class="activity-history">No records loaded yet.</div>
+      </section>
+    </div>
+  </dialog>
   <aside id="auth-overlay" class="auth-overlay">
     <div class="auth-card"><div class="brand-mark">NF<span>.</span></div><h2>Private operations board</h2>
       <p>Sign in with your approved Norse Foundry Google account. Order data is not public.</p>
@@ -729,6 +758,8 @@
   <script src="./claude-prompts.js"></script>
   <script src="./review-brief.js"></script>
   <script src="./review-brief-ui.js"></script>
+  <script src="./activity-log.js"></script>
+  <script src="./activity-ui.js"></script>
   <script src="./trend-view.js"></script>
   <script src="./storage-usage.js"></script>
   <script type="module" src="./board-app.js"></script>
