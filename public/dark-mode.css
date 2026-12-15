@@ -130,7 +130,7 @@ html[data-theme="dark"] :is(
   .overview-severity.amber,.action-due
 ){background:#493821;color:#ffda98;border-color:#806037}
 html[data-theme="dark"] :is(
-  .flag.green,.health-tag.green,.tracker-badge.green,.overview-color-pill.green
+  .flag.green,.health-tag.green,.tracker-badge.green,.overview-color-pill.green,.overview-severity.green
 ){background:#1b4436;color:#9af1c1;border-color:#326a52}
 html[data-theme="dark"] .health-dot.red{box-shadow:0 0 0 3px #4c2c36}
 html[data-theme="dark"] .health-dot.amber{box-shadow:0 0 0 3px #513c25}
