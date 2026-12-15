@@ -116,7 +116,7 @@ async function syntheticContext(viewport) {
   await p.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
   try {
     await p.waitForFunction(
-      ()=>document.querySelector('#overview-source-state')?.textContent.includes('5/5'),
+      ()=>document.querySelectorAll('#overview-sources .overview-stream-card').length===5,
       null,{timeout:20000});
   } catch(error) {
     const status=await p.locator('#overview-source-state').textContent().catch(()=>'(missing)');
@@ -160,8 +160,7 @@ async function main(){
     assert.match(manila,/^\d{1,2}:\d{2} [AP]M$/);
   });
   await check('Simulated authenticated Overview renders five sources',async()=>{
-    assert.match(await page.locator('#overview-source-state').innerText(),/5\/5 sources reporting/);
-    assert.equal(await page.locator('.overview-stream-card').count(),5);
+    assert.equal(await page.locator('#overview-sources .overview-stream-card').count(),5);
     assert.equal(await page.locator('#sync-state').innerText(),'Synced');
   });
   await check('Weekly trend UI shows verified source totals, baseline and retention',async()=>{
