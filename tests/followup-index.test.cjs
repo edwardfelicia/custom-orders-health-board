@@ -168,3 +168,22 @@ test('Options without IDs cannot match an undefined ClickUp value',()=>{
  const named={custom_fields:[{id:'f',name:'Waiting On',value:{name:'Sam Taylor'}}]};
  assert.equal(metadata.waitingOn_(named,definitions),'Sam Taylor');
 });
+
+test('Roadmap follow-ups use verified ancestor product names, not task-title guesses',()=>{
+ const feeds=allFeeds();
+ for(const feed of Object.values(feeds))feed.tasks=[];
+ feeds.roadmap.tasks=[
+  {id:'product',name:'Cat/Dog Mystery Dice Set',status:{status:'in progress'}},
+  {id:'phase',name:'Marketing',parent:'product',status:{status:'in progress'}},
+  raw('blast','Emily','in progress',{name:'Email Blast',parent:'phase'}),
+  raw('orphan','Emily','in progress',{name:'Marketing Videos',parent:'missing'}),
+  raw('cycle-a','Emily','in progress',{name:'Retailer Mailer',parent:'cycle-b'}),
+  raw('cycle-b','Emily','in progress',{name:'Cyclic',parent:'cycle-a'})
+ ];
+ const output=index.collect(feeds,{},'2026-12-15T08:00:00Z');
+ const byId=id=>output.items.find(x=>x.task_id===id);
+ assert.equal(byId('blast').product_name,'Cat/Dog Mystery Dice Set');
+ assert.equal(byId('blast').product_id,'product');
+ for(const id of ['orphan','cycle-a','cycle-b'])assert.equal(byId(id).product_name,'');
+ assert(!output.items.some(x=>x.task_id==='product'));
+});
