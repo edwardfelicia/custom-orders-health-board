@@ -434,8 +434,22 @@ async function main(){
     assert.equal(recorded.length,1);
     assert.equal(recorded[0].type,'request-assigned');
     // The subscriber refresh may finish just after the fake write is recorded.
-    await page.waitForFunction(()=>document.querySelector('#activity-history')?.textContent
-      .includes('Assigned Comment verified in ClickUp'),null,{timeout:7000});
+    try {
+      await page.waitForFunction(()=>document.querySelector('#activity-history')?.textContent
+        .includes('Assigned Comment verified in ClickUp'),null,{timeout:3500});
+    }catch(error){
+      const details=await page.evaluate(()=>({
+        activity:window.__qaActivity,
+        hasCallback:typeof window.__qaPersonal,
+        normalized:window.NFActivityLog.sanitize(window.__qaActivity),
+        status:document.getElementById('activity-status')?.textContent,
+        history:document.getElementById('activity-history')?.textContent,
+        title:document.getElementById('activity-title')?.textContent
+      }));
+      console.error('JOURNAL QA DIAGNOSTICS (synthetic only): '+JSON.stringify(details));
+      await page.locator('#activity-close').click();
+      throw error;
+    }
     await page.locator('#activity-close').click();
     assert.equal(await page.locator('#activity-dialog').isVisible(),false);
     await page.locator('#followup-fab').click();
