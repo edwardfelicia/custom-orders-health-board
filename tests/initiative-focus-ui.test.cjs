@@ -60,5 +60,5 @@ test('Focus always presents one neutral initiative after alert review, with a gu
  assert.match(app,/action==='pause'\|\|action==='defer'/);
  assert.match(app,/Mark the task complete in ClickUp once finished/);
  assert.match(html,/One available Improvement Initiative always appears last/);
- assert.match(app,/No operational alerts are ready\. All Improvement Initiatives are completed or waiting/);
+ assert.match(app,/No operational alerts match this selection\. All Improvement Initiatives are completed or waiting/);
 });
