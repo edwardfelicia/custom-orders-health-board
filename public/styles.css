@@ -910,6 +910,8 @@ html[data-theme="dark"] .sync-json-growth[data-level="critical"] .sync-json-tren
 .date-tile>div{min-width:0;text-align:right}
 .date-tile span{font-size:9px;letter-spacing:.7px;white-space:nowrap}
 .date-tile strong{font-size:12px;line-height:1.45;margin-top:3px;white-space:nowrap}
+.date-tile time{display:block;color:var(--ink);font-size:13px;font-weight:750;
+  line-height:1.35;margin-top:1px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .review-reset-caption{font-size:inherit;color:inherit}
 .focus-followup-fields{
   grid-template-columns:minmax(180px,260px) minmax(0,1fr);
@@ -941,11 +943,13 @@ html[data-theme="dark"] .followup-presets button[aria-pressed="true"]{
   .followup-presets{grid-template-columns:repeat(3,minmax(0,1fr))}
   .date-tile{min-width:0;gap:10px}
   .date-tile strong{font-size:11px}
+  .date-tile time{font-size:11px}
 }
 @media(max-width:410px){
   .date-tile{gap:7px;flex-wrap:wrap}
   .date-tile span{font-size:8px}
   .date-tile strong{font-size:10px}
+  .date-tile time{font-size:10px}
   .followup-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 

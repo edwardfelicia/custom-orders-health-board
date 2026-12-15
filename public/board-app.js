@@ -321,13 +321,21 @@
     const mon=months[Number(x[1])-1];
     return (mon || '')+' '+Number(x[2])+(x[0]!==reviews.workdayKey().slice(0,4)?', '+x[0]:'');
   }
-  function calendarDate(zone){
+  function calendarDate(zone,now){
     return new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',
-      month:'short',day:'numeric',year:'numeric'}).format(new Date());
+      month:'short',day:'numeric',year:'numeric'}).format(now||new Date());
+  }
+  function calendarClock(zone,now){
+    // Render hours and minutes in each explicit zone, never seconds.
+    return new Intl.DateTimeFormat('en-US',{timeZone:zone,
+      hour:'numeric',minute:'2-digit',hour12:true}).format(now||new Date());
   }
   function updateDateTiles(){
-    txt('today-date',calendarDate('America/New_York'));
-    txt('manila-date',calendarDate('Asia/Manila'));
+    const now=new Date();
+    txt('today-date',calendarDate('America/New_York',now));
+    txt('today-clock',calendarClock('America/New_York',now));
+    txt('manila-date',calendarDate('Asia/Manila',now));
+    txt('manila-clock',calendarClock('Asia/Manila',now));
   }
   function syncTime(iso) {
     if (!iso) return 'Never synced';
@@ -2054,9 +2062,12 @@
     // A live tab resets at next midnight ET; suspended tabs catch up on focus.
     scheduleReviewRollover();
     window.setInterval(reviewDayRollover,60000);
+    // Browser-local clocks update without Firestore or ClickUp requests.
+    window.setInterval(updateDateTiles,15000);
     window.addEventListener('focus',reviewDayRollover);
+    window.addEventListener('focus',updateDateTiles);
     document.addEventListener('visibilitychange',function(){
-      if(!document.hidden)reviewDayRollover();
+      if(!document.hidden){reviewDayRollover();updateDateTiles();}
     });
   }
   if (document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
