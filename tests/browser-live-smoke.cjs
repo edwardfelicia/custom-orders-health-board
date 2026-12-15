@@ -54,7 +54,11 @@ const board={
      parking:[product('qa-parked','QA Parked Product','Parking Lot',999999,3,{actionable:0,red:0,amber:0,green:0,blocked:0})],
      held:[],unscheduled:[],source_warnings:[],
      counts:{products:2,active:3,red:1,amber:1,green:1,blocked:12,missing_dependencies:0,parking:1,hold:0,unscheduled:0,complete:0}},
-   improvements:{orders:[task('qa-improve','QA Improvement Alert','red')],counts:{active:1,red:1,amber:0,green:0,complete:0}},
+   improvements:{orders:[
+     task('qa-improve','QA Improvement Alert','red'),
+     task('qa-improve-2','QA Queued Improvement','amber',{status:'to do',due_date:'2027-02-01'}),
+     task('qa-improve-3','QA Later Improvement','green',{status:'to do',due_date:'2027-03-02'})
+   ],counts:{active:3,red:1,amber:1,green:1,complete:1}},
    adhoc:{orders:[task('qa-adhoc','QA Ad Hoc Alert','amber'),task('qa-adhoc-green','QA Ad Hoc Green','green')],counts:{active:2,red:0,amber:1,green:1,complete:0}}
  },
  trends:{version:1,timezone:'Asia/Manila',first_observed:'2026-12-14',
@@ -100,10 +104,10 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'guild-timeline.css','responsive.css','select-controls.css',
+    'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
     'review-state.js','overview-core.js','action-state.js','cloud-model.js',
     
-    'pomodoro-core.js','action-core.js','focus-queue.js','claude-prompts.js',
+    'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'trend-view.js','board-app.js','pomodoro-app.js','theme.js'
   ];
   for(const file of candidates)
@@ -320,6 +324,44 @@ async function main(){
     assert.match(await page.locator('#adhoc-orders').innerText(),/QA Ad Hoc Alert/);
     await page.locator('[data-adhoc-tab="ontrack"]').click();
     assert.match(await page.locator('#adhoc-ontrack-orders').innerText(),/QA Ad Hoc Green/);
+  });
+  await check('Improvement focus: one active, externally blocked not counted, resume after next completes',async()=>{
+    page.on('dialog',dialog=>dialog.accept());
+    await page.locator('[data-workspace="improvements"]').first().click();
+    assert.equal((await page.locator('#improvements-count-red').innerText()).trim(),'0');
+    assert.equal((await page.locator('#improvements-count-green').innerText()).trim(),'3');
+    assert.equal((await page.locator('#improvements-count-active').innerText()).trim(),'1');
+    await page.locator('#improvements-orders [data-initiative-action="start"]').click();
+    assert.equal((await page.locator('#improvements-count-red').innerText()).trim(),'1');
+    assert.equal((await page.locator('#improvements-count-green').innerText()).trim(),'2');
+    await page.locator('#improvements-orders [data-initiative-action="pause"]').click();
+    assert.equal((await page.locator('#improvements-count-red').innerText()).trim(),'0');
+    assert.equal((await page.locator('#improvements-count-amber').innerText()).trim(),'1');
+    assert.equal((await page.locator('#improvements-count-green').innerText()).trim(),'2');
+    await page.locator('#improvements-orders [data-initiative-action="start"]').click();
+    assert.match(await page.locator('#improvements-orders').innerText(),/QA Queued Improvement/);
+    assert.equal((await page.locator('#improvements-count-red').innerText()).trim(),'1');
+    assert.equal((await page.locator('#improvements-count-amber').innerText()).trim(),'1');
+    assert(await page.locator('#improvements-paused [data-initiative-action="resume"]').first().isDisabled());
+    // Only source completion frees WIP; the dashboard cannot complete a ClickUp task.
+    await page.evaluate(()=>{
+      const stream=window.__qaBoard.workstreams.improvements;
+      stream.orders=stream.orders.filter(o=>o.task_id!=='qa-improve-2');
+      stream.counts.complete=2;stream.counts.active=2;
+    });
+    await page.locator('#sync-btn').click();
+    await page.waitForFunction(()=>document.getElementById('improvements-count-active')?.textContent==='2');
+    assert.equal((await page.locator('#improvements-count-red').innerText()).trim(),'0');
+    assert.equal((await page.locator('#improvements-count-amber').innerText()).trim(),'1');
+    await page.locator('#improvements-paused [data-initiative-action="resume"]').click();
+    assert.match(await page.locator('#improvements-orders').innerText(),/QA Improvement Alert/);
+    assert.equal((await page.locator('#improvements-count-amber').innerText()).trim(),'0');
+    const calls=await page.evaluate(()=>window.__qaCalls);
+    const saves=calls.filter(x=>x[0]==='savePreferences'&&
+      Object.prototype.hasOwnProperty.call(x[1],'initiativeFocusId'));
+    assert.equal(saves.length,4);
+    assert(!calls.some(x=>['writeClickUp','send','completeClickUp'].includes(x[0])));
+    assert.deepEqual(errors,[]);
   });
   await check('Dark mode keeps roadmap links, progress, labels and review buttons readable',async()=>{
     await chooseTheme('dark');

@@ -1,9 +1,9 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261215-responsive-fold-g14';
-const FILES=['./','./index.html','./styles.css','./responsive.css','./dark-mode.css',
+const VERSION='nf-focus-shell-20261215-initiative-wip';
+const FILES=['./','./index.html','./styles.css','./responsive.css','./initiative-focus.css','./dark-mode.css',
   './focus-companion.css','./select-controls.css','./roadmap.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
-  './focus-queue.js','./product-focus.js','./overview-core.js','./team-followups.js','./storage-usage.js','./board-app.js','./auth.js',
+  './focus-queue.js','./initiative-focus.js','./product-focus.js','./overview-core.js','./team-followups.js','./storage-usage.js','./board-app.js','./auth.js',
   './cloud-gateway.js','./pomodoro-app.js','./manifest.webmanifest',
   './icon-192.png','./icon-512.png','./favicon.svg'];
 self.addEventListener('install',event=>{

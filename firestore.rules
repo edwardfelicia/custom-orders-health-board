@@ -30,7 +30,8 @@ service cloud.firestore {
           'clickUpUserId','theme','workspace','focusMinutes','shortBreakMinutes',
           'longBreakMinutes','longEvery','spotifyEnabled','alarmEnabled',
           'autoBreak','playlistUri','corner','screenAwake','focusQueue',
-          'focusHealth','focusWorkspace','focusKey','legacyMigrated','updatedAt'
+          'focusHealth','focusWorkspace','focusKey','legacyMigrated',
+          'initiativeFocusId','initiativePausedIds','updatedAt'
         ])
         && request.resource.data.updatedAt == request.time
         && request.resource.data.get('clickUpUserId','').size() <= 30
@@ -65,7 +66,16 @@ service cloud.firestore {
         && request.resource.data.get('focusWorkspace','all') in [
           'all','guild','custom','roadmap','improvements','adhoc'
         ]
-        && request.resource.data.get('focusKey','').size() <= 110;
+        && request.resource.data.get('focusKey','').size() <= 110
+        // Explicitly started one-at-a-time improvement plan. IDs are task keys
+        // only; no private notes, financial claims or ClickUp writes.
+        && request.resource.data.get('initiativeFocusId','') is string
+        && request.resource.data.get('initiativeFocusId','')
+          .matches('^([A-Za-z0-9_-]{1,90})?$')
+        && request.resource.data.get('initiativePausedIds','') is string
+        && request.resource.data.get('initiativePausedIds','').size() <= 3000
+        && request.resource.data.get('initiativePausedIds','')
+          .matches('^([A-Za-z0-9_-]{1,90}(,[A-Za-z0-9_-]{1,90}){0,29})?$');
     }
     match /privateUsers/{userId}/actions/{actionId} {
       allow get, list: if owns(userId);

@@ -57,19 +57,35 @@
     return String(a.order.name||'').localeCompare(String(b.order.name||''))||
       a.key.localeCompare(b.key);
   }
-  function build(board,isReviewed) {
+  function build(board,isReviewed,initiative) {
     const hide=typeof isReviewed==='function'?isReviewed:function(){return false;};
     const sources=[],priorities=[];
     const totals={red:0,amber:0,green:0,active:0,reviewed:0,unscored:0,
       available:0,unavailable:0,parked:Array.isArray(board&&board.parked)?board.parked.length:0};
     for(const src of SOURCES) {
-      const rows=getSource_(board,src.key);
-      const found=rows!==null;
+      const rawRows=getSource_(board,src.key);
+      const focused=src.key==='improvements'&&initiative&&initiative.available;
+      // A planned or externally blocked initiative is not a personal alert.
+      // Its original ClickUp health stays intact in the source workstream.
+      const rows=focused?(initiative.focus?[initiative.focus]:[]):rawRows;
+      const found=rawRows!==null;
       const status={key:src.key,label:src.label,reviewKind:src.reviewKind,available:found,
-        red:0,amber:0,green:0,active:0,reviewed:0,unscored:0};
+        red:0,amber:0,green:0,active:0,reviewed:0,unscored:0,
+        queued:focused?initiative.counts.queued:0,
+        waiting:focused?initiative.counts.waiting:0,
+        sourceActive:found?rawRows.length:0,
+        focused:Boolean(focused)};
       if(!found){totals.unavailable++;sources.push(status);continue;}
       totals.available++;
       status.active=rows.length;
+      if(focused){
+        // An initiative is optional WIP, not an overdue personnel score.
+        // Count the explicit single WIP item, but do NOT convert ClickUp
+        // checkpoint health to personal red/amber/green alerts.
+        totals.active+=status.active;
+        sources.push(status);
+        continue;
+      }
       for(const item of rows) {
         const health=item.health;
         if(health==='green')status.green++;

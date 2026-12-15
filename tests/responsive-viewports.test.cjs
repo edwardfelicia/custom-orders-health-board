@@ -13,7 +13,9 @@ test('Responsive styles load after all visual components and before native selec
   const c=html.indexOf('<link rel="stylesheet" href="./select-controls.css">');
   assert(a>=0&&b>a&&c>b);
   assert.match(sw,/\.\/responsive\.css/);
-  assert.match(sw,/nf-focus-shell-20261215-responsive-fold-g14/);
+  assert.match(sw,/nf-focus-shell-\d{8}-[a-z0-9-]+/);
+  assert.match(sw,/\.\/initiative-focus\.css/);
+  assert.match(sw,/\.\/initiative-focus\.js/);
 });
 
 test('All six workstreams stay accessible without page-level horizontal scrolling on Fold7',()=>{

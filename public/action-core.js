@@ -9,13 +9,16 @@
  // Roadmap tasks are launch-prioritized within their workstream.
  const WORKSTREAM_RANK={guild:0,custom:1,roadmap:2,improvements:3,adhoc:4};
  const SEV={red:0,amber:1,green:2,parked:3};
- function entries(board){
+ function entries(board,improvementFocusId){
    const out=[],seen=new Set();
+   const limitInitiatives=improvementFocusId!==undefined;
+   const chosen=String(improvementFocusId||'');
    for(const {key,name} of SOURCES){
      const rows=key==='custom'?[...(board?.orders||[]),...(board?.closeout||[])]:
        key==='guild'?(board?.mold_tracker?.orders||[]):(board?.workstreams?.[key]?.orders||[]);
      for(const order of rows){
        if(!order||!order.task_id||order.is_terminal||order.is_parked)continue;
+       if(key==='improvements'&&limitInitiatives&&String(order.task_id)!==chosen)continue;
        const k=key+':'+order.task_id;if(seen.has(k))continue;seen.add(k);out.push({key,label:name,order});
      }
    }
@@ -59,9 +62,11 @@
      nextReview:review,reviewSource:localDate?'Browser only':sourceDate?'ClickUp Next Review Date':'',
      dueReview:due,reviewed:Boolean(reviewed),ownerManual:Boolean(p.owner)};
  }
- function build(board,personId,plan,today,reviewCheck){
+ function build(board,personId,plan,today,reviewCheck,opts){
    const groups={mine:[],waiting:[],planned:[],verify:[],reviewed:[]};
-   const all=entries(board);
+   // The action plan is a personal lane, not a penalty for the improvement backlog.
+   const all=entries(board,opts&&Object.prototype.hasOwnProperty.call(opts,'improvementFocusId')?
+     opts.improvementFocusId:undefined);
    for(const x of all){
      const manual=plan?.entries?.[x.key+':'+x.order.task_id]||{};
      const checked=typeof reviewCheck==='function'&&reviewCheck(x.key,x.order.task_id,x.order);

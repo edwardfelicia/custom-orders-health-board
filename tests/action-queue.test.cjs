@@ -120,3 +120,15 @@ test('Roadmap launch period sorts before severity in every action group, while o
  assert.equal(planned.groups.planned.filter(x=>x.key==='roadmap').map(x=>x.order.task_id).join('|'),
    'q1-amber|q2-red');
 });
+
+test('Personal action queues include only the explicitly selected improvement initiative',()=>{
+ const b=board();
+ b.workstreams.improvements.orders.push(task('i2','red'),task('i3','amber'));
+ const action=core.build(b,'123',{entries:{}},'2026-12-15',()=>false,{improvementFocusId:'i2'});
+ const improvements=Object.values(action.groups).flat().filter(x=>x.key==='improvements');
+ assert.deepEqual(improvements.map(x=>x.order.task_id),['i2']);
+ const none=core.build(b,'123',{entries:{}},'2026-12-15',()=>false,{improvementFocusId:''});
+ assert.equal(Object.values(none.groups).flat().filter(x=>x.key==='improvements').length,0);
+ assert.equal(b.workstreams.improvements.orders.filter(x=>x.health==='red').length,1,
+   'Source ClickUp warnings remain intact');
+});

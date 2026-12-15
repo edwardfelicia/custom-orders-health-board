@@ -5,6 +5,7 @@
   const teamFollowups=window.NFTeamFollowups;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
+  const initiativeFocus=window.NFInitiativeFocus;
   const productFocus=window.NFProductFocus;
   const actionCore=window.NFActionCore;
   const trendView=window.NFTrendView;
@@ -17,6 +18,10 @@
   const cloudModel=window.NFCloudModel;
   let personalReady=false,cloudConnecting=false,personalUnsubscribe=null;
   let cloudViewer='',cloudData={prefs:{},actions:{},reviews:{}};
+  let initiativeSaving=false;
+  function initiativeView(){
+    return initiativeFocus?initiativeFocus.project(state.board,cloudData.prefs):null;
+  }
   function cloudStatus(message,type){
     const el=document.getElementById('cloud-save-status');
     if(!el)return;
@@ -858,7 +863,117 @@
         a.name.localeCompare(b.name);
     });
   }
+  function initiativeTaskCard(o,mode,canAct){
+    const id=String(o.task_id||''),current=mode==='focus',waiting=mode==='waiting';
+    const verb=current?'pause':waiting?'resume':'start';
+    const disabled=!personalReady||initiativeSaving||!canAct;
+    const title=current?'Pause: waiting for input':waiting?'Resume this initiative':'Start this initiative';
+    const checked=o.health==='red'||o.health==='amber';
+    const warning=current&&checked?
+      '<p class="initiative-source-warning">ClickUp reports an operational checkpoint warning. It is not a personal performance grade. '+esc((o.flags||[]).map(f=>f.reason).filter(Boolean)[0]||'Verify next action in ClickUp.')+'</p>':'';
+    return '<article class="initiative-task initiative-task-'+esc(mode)+'">'+
+      '<div class="initiative-task-head"><span class="initiative-state">'+
+        (current?'CURRENT · 1 OF 1':waiting?'WAITING · NOT ACTIVE':'QUEUED · NOT STARTED')+'</span>'+
+        '<span class="initiative-source-status">ClickUp: '+esc(o.status||'Unverified')+'</span></div>'+
+      '<h3>'+link(o)+'</h3>'+
+      '<p class="initiative-evidence">Assignee: '+esc(o.owner||'Not recorded')+
+        ' · Next ClickUp checkpoint: '+esc(fmtDay(o.due_date))+
+        ' · Updated: '+esc(o.days_since_update==null?'Unknown':o.days_since_update+'d ago')+'</p>'+
+      warning+
+      (waiting?'<p class="initiative-wait-note">Manually paused because input is needed. The ClickUp task remains open; no completion is claimed.</p>':'')+
+      '<div class="initiative-task-actions">'+
+        '<button type="button" class="initiative-control'+(current?' initiative-pause':'')+
+          '" data-initiative-action="'+verb+'" data-initiative-id="'+esc(id)+
+          '"'+(disabled?' disabled':'')+' title="'+(disabled?
+          (!personalReady?'Private cloud must be connected before changing focus':
+            'Complete or pause the current initiative before choosing another'):title)+'">'+title+'</button>'+
+        claudeButton(o,'improvements')+
+      '</div></article>';
+  }
+  function drawInitiativeFocus(){
+    const view=initiativeView(),available=Boolean(view?.available);
+    const sourceNote=byId('improvements-data-state');
+    sourceNote.hidden=available;
+    if(!available)sourceNote.textContent='Improvement Initiatives are awaiting a successful source sync. No work is scored or selected.';
+    const counts=view?.counts||{focus:0,waiting:0,queued:0,complete:0};
+    txt('improvements-count-red',counts.focus);
+    txt('improvements-count-amber',counts.waiting);
+    txt('improvements-count-green',counts.queued);
+    txt('improvements-count-active',counts.complete);
+    txt('improvements-attention-count',counts.focus);
+    txt('improvements-waiting-count',counts.waiting);
+    const current=view?.focus;
+    byId('improvements-orders').innerHTML=!available?
+      empty('Not synced yet','ClickUp data must be available before starting any initiative.'):
+      current?initiativeTaskCard(current,'focus',true):
+      '<div class="initiative-intro-empty"><strong>No initiative currently started</strong>'+
+        '<p>Only an explicitly chosen improvement counts as work in progress. '+ 
+        'Queue and waiting items do not add to your action alerts. '+ 
+        'Completing a task in ClickUp makes it eligible to leave this lane on the next sync.</p>'+
+        (view.next?'<p><strong>Suggested next:</strong> '+esc(view.next.name)+'</p>'+
+          initiativeTaskCard(view.next,'next',true):
+          '<p>No unstarted initiatives available. Check the waiting list or ClickUp.</p>')+
+      '</div>';
+    byId('improvements-paused').innerHTML=!available?
+      empty('No data yet','The waiting queue appears after the next sync.'):
+      view.waiting.length?view.waiting.map(o=>initiativeTaskCard(o,'waiting',!current)).join(''):
+      empty('Nothing is waiting on outside input','When a current initiative needs someone else, use Pause and then start another.');
+  }
+  function drawInitiativeQueue(){
+    const view=initiativeView();
+    const rows=view?.queue||[];
+    txt('improvements-ontrack-count',rows.length);
+    const q=byId('improvements-ontrack-search').value.trim().toLowerCase();
+    const sort=byId('improvements-ontrack-sort').value;
+    const matches=rows.filter(o=>!q||(o.name+' '+o.status+' '+o.owner).toLowerCase().includes(q));
+    if(sort==='name')matches.sort((a,b)=>a.name.localeCompare(b.name));
+    else if(sort==='priority')matches.sort((a,b)=>{
+      const p={urgent:0,high:1,normal:2,low:3};
+      return (p[a.priority]??4)-(p[b.priority]??4)||a.name.localeCompare(b.name);
+    });
+    byId('improvements-ontrack-orders').innerHTML=!view?.available?
+      empty('Not synced yet','Queue requires a saved ClickUp snapshot.'):
+      matches.length?matches.map(o=>initiativeTaskCard(o,'queue',!view.focus)).join(''):
+      empty(rows.length?'Nothing matches the search':'No queued improvements',
+        rows.length?'Clear the search to show other initiatives.':
+        'A new initiative can be chosen when ClickUp adds one. Waiting items have their own list.');
+  }
+  function initiativeFeedback(message,error){
+    const el=byId('improvements-focus-feedback');
+    el.hidden=!message;el.textContent=message||'';
+    el.className='initiative-feedback'+(error?' error':'');
+  }
+  async function handleInitiativeAction(button){
+    if(!state.board||initiativeSaving)return;
+    if(!personalReady||!window.boardBridge?.savePreferences){
+      initiativeFeedback('Cloud preferences are not connected. No initiative was changed.',true);return;
+    }
+    const action=button.dataset.initiativeAction,id=String(button.dataset.initiativeId||'');
+    if(action==='pause'&&!window.confirm(
+      'Pause this improvement only because you are waiting for external input? '+
+      'It will be excluded from your current work queue. Nothing changes in ClickUp.'))return;
+    if(action==='resume'&&!window.confirm(
+      'Resume this waiting initiative as your one current improvement?'))return;
+    let patch;
+    try{patch=initiativeFocus.transition(state.board,cloudData.prefs,action,id);}
+    catch(e){initiativeFeedback(e.message||'This initiative is not eligible.',true);return;}
+    initiativeSaving=true;render();
+    try{
+      cloudStatus('☁ Saving improvement focus…','pending');
+      await window.boardBridge.savePreferences(patch);
+      cloudData.prefs={...cloudData.prefs,...patch};
+      cloudStatus('☁ Improvement focus saved','ok');
+      initiativeFeedback(action==='pause'?
+        'Paused for external input. Start another initiative from the queue when ready.':
+        action==='resume'?'Resumed. This is now your one active improvement.':
+          'Started. This is your one active improvement until completed in ClickUp or paused.'); 
+    }catch(error){
+      cloudStatus('☁ Improvement change not saved','error');
+      initiativeFeedback('Nothing was confirmed across devices. '+(error.code||error.message||'Cloud save failed'),true);
+    }finally{initiativeSaving=false;render();}
+  }
   function drawWorkstream(kind) {
+    if(kind==='improvements')return drawInitiativeFocus();
     const tracker=state.board.workstreams&&state.board.workstreams[kind];
     const stream=tracker||{orders:[],counts:{active:0,red:0,amber:0,green:0,complete:0}};
     const all=stream.orders||[],counts=stream.counts||{};
@@ -885,6 +1000,7 @@
             'Open On-track for green tasks. Reviewed warnings return after the next sync if unresolved.');
   }
   function drawWorkstreamOntrack(kind) {
+    if(kind==='improvements')return drawInitiativeQueue();
     const tracker=state.board.workstreams&&state.board.workstreams[kind];
     const all=((tracker&&tracker.orders)||[]).filter(o=>o.health==='green');
     txt(kind+'-ontrack-count',all.length);
@@ -954,7 +1070,8 @@
   function drawActionFocus(){
     if(!state.board||!actionCore)return;
     const model=actionCore.build(state.board,actionPlan.personId,actionPlan,easternISO(),
-      (kind,id)=>reviews.isHidden(reviewed,kind==='guild'?'mold':kind,id,syncId()));
+      (kind,id)=>reviews.isHidden(reviewed,kind==='guild'?'mold':kind,id,syncId()),
+      {improvementFocusId:String(initiativeView()?.focus?.task_id||'')});
     const picker=byId('action-person');
     const selection=actionPlan.personId;
     picker.innerHTML='<option value="">Not selected · verify ownership</option>'+
@@ -1339,7 +1456,7 @@
     if(!state.board||!portfolio||!focusQueue||!actionCore)return;
     const model=portfolio.build(state.board,function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
-    });
+    },initiativeView());
     const now=easternISO(),groupIds=new Map();
     function productPlanId(item){
       const parent=productFocus?.parentId(item);
@@ -1407,6 +1524,18 @@
     byId('focus-card').focus({preventScroll:true});
   }
   function overviewCard(stream) {
+    if(stream.key==='improvements'&&stream.focused){
+      const count=stream.active;
+      return '<article class="overview-stream-card initiative-overview-card">'+
+        '<div class="overview-stream-heading"><h3>Improvement Initiatives</h3>'+
+          '<span>'+count+' in focus</span></div>'+
+        '<div class="initiative-overview-counts">'+
+          '<strong>'+stream.queued+' queued</strong> · '+stream.waiting+' waiting on input</div>'+
+        '<p class="initiative-overview-note">Only your explicitly started initiative contributes to action counts. Original ClickUp warnings remain in the source.</p>'+
+        '<div class="overview-stream-footer"><small>Backlog is not a personal overdue metric.</small>'+
+          '<button type="button" class="overview-open" data-overview-target="improvements" data-overview-health="all">Open focus →</button></div>'+
+      '</article>';
+    }
     const key=stream.key;
     const label=esc(stream.label);
     const controls=stream.available?
@@ -1447,7 +1576,7 @@
     if (!state.board || !portfolio || typeof portfolio.build!=='function')return;
     const model=portfolio.build(state.board,function(kind,taskId) {
       return reviews.isHidden(reviewed,kind,taskId,syncId());
-    });
+    },initiativeView());
     const totals=model.totals;
     for(const health of ['red','amber','green','active','reviewed'])
       txt('overview-count-'+health,totals[health]);
@@ -1758,6 +1887,11 @@
       const active=Number(byId('order-count').textContent)||0;
       const closeout=Number(byId('closeout-count').textContent)||0;
       scrollToPanel(myMove?'my-move':active?'all-orders':closeout?'closeout-orders':'today-panel');
+    } else if(kind==='improvements') {
+      selectWorkstreamTab('improvements','today');
+      drawInitiativeFocus();
+      scrollToPanel('improvements-orders');
+      updateCounterShortcuts();return;
     } else if(kind==='roadmap') {
       selectRoadmapTab('alerts');
       byId('roadmap-alert-search').value='';
@@ -1780,7 +1914,7 @@
     updateCounterShortcuts();
   }
   function updateCounterShortcuts() {
-    for(const kind of ['guild','custom','improvements','adhoc']) {
+    for(const kind of ['guild','custom','adhoc']) {
       const filter=byId(kind==='custom'?'health-filter':kind==='guild'?'mold-filter':kind+'-filter').value;
       const today=!byId(kind==='custom'?'today-panel':kind+'-today-panel').hidden;
       for(const h of ['red','amber'])
@@ -1967,7 +2101,7 @@
       state.overviewShowAll=!state.overviewShowAll;
       drawOverview();
     });
-    for(const kind of ['guild','custom','improvements','adhoc'])
+    for(const kind of ['guild','custom','adhoc'])
       for(const health of ['red','amber'])
         byId('show-'+kind+'-'+health).addEventListener('click',function(){
           openAttentionQueue(kind,health);
@@ -1976,6 +2110,14 @@
       const target=event.target.closest('[data-overview-target]');
       if(target&&byId('overview-workspace').contains(target))
         openAttentionQueue(target.dataset.overviewTarget,target.dataset.overviewHealth);
+    });
+    byId('show-improvements-red').addEventListener('click',function(){
+      selectWorkspace('improvements');selectWorkstreamTab('improvements','today');
+      scrollToPanel('improvements-orders');
+    });
+    byId('show-improvements-amber').addEventListener('click',function(){
+      selectWorkspace('improvements');selectWorkstreamTab('improvements','today');
+      scrollToPanel('improvements-paused');
     });
     byId('show-on-track').addEventListener('click',showOnTrackOrders);
     byId('show-guild-on-track').addEventListener('click',showGuildOnTrack);
@@ -2029,7 +2171,7 @@
     document.querySelectorAll('[data-guild-tab]').forEach(function(b){
       b.addEventListener('click',function(){selectGuildTab(this.dataset.guildTab);});
     });
-    for(const kind of ['improvements','adhoc']) {
+    for(const kind of ['adhoc']) {
       [kind+'-search',kind+'-filter',kind+'-sort'].forEach(function(id){
         byId(id).addEventListener(id===kind+'-search'?'input':'change',()=>drawWorkstream(kind));
       });
@@ -2040,6 +2182,16 @@
         b.addEventListener('click',()=>selectWorkstreamTab(kind,b.getAttribute('data-'+kind+'-tab')));
       });
     }
+    ['improvements-ontrack-search','improvements-ontrack-sort'].forEach(function(id){
+      byId(id).addEventListener(id.endsWith('-search')?'input':'change',drawInitiativeQueue);
+    });
+    document.querySelectorAll('[data-improvements-tab]').forEach(function(b){
+      b.addEventListener('click',()=>selectWorkstreamTab('improvements',b.dataset.improvementsTab));
+    });
+    byId('improvements-workspace').addEventListener('click',function(event){
+      const button=event.target.closest('button[data-initiative-action]');
+      if(button&&byId('improvements-workspace').contains(button))handleInitiativeAction(button);
+    });
     ['roadmap-search','roadmap-alert-search','roadmap-filter'].forEach(function(id){
       byId(id).addEventListener(id==='roadmap-filter'?'change':'input',drawRoadmap);
     });
