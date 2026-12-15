@@ -3,7 +3,8 @@
    display scaling and browser zoom work without device detection. */
 
 /* Keep long operational labels within cards; wide data tables scroll locally. */
-#app,.page,.workspace-panel,.section,.section-heading,.section-heading>div,
+/* Keep .page's desktop max-width from styles.css; cards alone may stretch. */
+#app,.workspace-panel,.section,.section-heading,.section-heading>div,
 .focus-section,.focus-card,.focus-task,.overview-disclosure,.overview-disclosure-body,
 .action-group,.roadmap-content,.roadmap-product,.guild-production-section{
   min-width:0;max-width:100%;
