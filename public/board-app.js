@@ -503,13 +503,13 @@
         const action=actionCore.classify({key:workstream,label:workstream,order:task},
           actionPlan.personId,manual,easternISO(),false);
         extra.action=action;
-        full+='\\n\\nDASHBOARD ACTION PLAN (read-only context; independently verify in ClickUp):'+
-          '\\nAction classification: '+action.group+
-          '\\nOwner basis: '+action.evidence+
-          '\\nNext internal review: '+(action.nextReview||'Not recorded')+
+        full+='\n\nDASHBOARD ACTION PLAN (read-only context; independently verify in ClickUp):'+
+          '\nAction classification: '+action.group+
+          '\nOwner basis: '+action.evidence+
+          '\nNext internal review: '+(action.nextReview||'Not recorded')+
           (action.nextReview?' ('+action.reviewSource+')':'')+
-          '\\nA browser-local date or ownership choice does not update ClickUp or prove a scheduled follow-up was sent.'+
-          '\\nConfirm the actual owner, task status and next review before recommending changes. Do not mark a warning cleared merely because it is scheduled.';
+          '\nA browser-local date or ownership choice does not update ClickUp or prove a scheduled follow-up was sent.'+
+          '\nConfirm the actual owner, task status and next review before recommending changes. Do not mark a warning cleared merely because it is scheduled.';
       }
     }
     try{
