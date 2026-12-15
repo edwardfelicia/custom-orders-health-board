@@ -96,7 +96,7 @@ const fakeAuth=[
  "subscribeSessions:(cb)=>{cb([],false);return ()=>{};},",
  "savePreferences:async patch=>{window.__qaCalls.push(['savePreferences',patch]);Object.assign(window.__qaPrefs,patch);window.__qaPersonal?.('prefs',window.__qaPrefs,false);},",
  "saveAction:async (kind,id,value)=>{window.__qaCalls.push(['saveAction',kind,id]);window.__qaActions[kind+':'+id]=value;},",
- "createActivityEvent:async event=>{window.__qaCalls.push(['createActivityEvent',event]);const id='qa-event-'+window.__qaCalls.length;window.__qaActivity[id]={...event,recordedAt:Date.now()};window.__qaPersonal?.('activity',window.__qaActivity,false);},",
+ "createActivityEvent:async event=>{window.__qaCalls.push(['createActivityEvent',event]);const id='qa-event-'+window.__qaCalls.length;window.__qaActivity[id]={...event,recordedAt:Date.now()};window.__qaPersonal?.('activity',window.__qaActivity,false);return {id,data:window.__qaActivity[id]};},",
  "saveReview:async (kind,id,value)=>{window.__qaCalls.push(['saveReview',kind,id]);window.__qaReviews[kind+':'+id]=value;},",
  "clearReviews:async (kind)=>{window.__qaCalls.push(['clearReviews',kind]);for(const key of Object.keys(window.__qaReviews))if(key.startsWith(kind+':'))delete window.__qaReviews[key];},",
  "commandFocus:async (action,device,prefs)=>{window.__qaCalls.push(['commandFocus',action]);const core=window.NFPomodoroCore;const out=core.transition(window.__qaFocus,action,Date.now(),{settings:prefs,deviceId:device,nextId:'qa-session-'+window.__qaCalls.length});if(out){window.__qaFocus=out.state;window.__qaFocusListener?.(out.state,false);}return {changed:!!out,record:out?.record||null};}",
