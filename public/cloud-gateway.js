@@ -114,7 +114,7 @@ export function createCloudGateway(db,viewer) {
     });
     await Promise.all(all);
   }
-  function createActivityEvent(event){
+  async function createActivityEvent(event){
     if(!event||typeof event!=='object')throw new Error('Missing event');
     const {taskKey,eventType,sourceUrl,recipient=''}=event;
     if(!/^(custom|guild|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(String(taskKey||'')))
@@ -127,9 +127,12 @@ export function createCloudGateway(db,viewer) {
       (eventType==='request-assigned'&&!recipient.trim()))throw new Error('Verified recipient required');
     const eventId=(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')?
       crypto.randomUUID():'e'+Date.now()+'_'+Math.random().toString(36).slice(2,14);
-    return setDoc(doc(activityCol(),eventId),{
-      taskKey,eventType,sourceUrl,recipient,recordedAt:serverTimestamp()
-    });
+    const ref=doc(activityCol(),eventId);
+    await setDoc(ref,{taskKey,eventType,sourceUrl,recipient,recordedAt:serverTimestamp()});
+    // Do not claim a durable cloud record from a local optimistic UI update.
+    const saved=await getDoc(ref);
+    if(!saved.exists())throw new Error('Private journal readback failed');
+    return {id:eventId,data:saved.data()};
   }
   function subscribeFocus(onData,onError){
     return onSnapshot(focusDoc(),snap=>onData(snap.exists()?snap.data():null,
