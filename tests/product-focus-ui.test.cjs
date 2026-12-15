@@ -62,7 +62,9 @@ test('Grouped Product card is compact and keeps every task directly linked',()=>
  assert.match(x,/3 closed|1 closed/);
  assert.match(x,/not verified/);
  assert.match(x,/Open Product in ClickUp/);
- assert.match(x,/Copy Product Review Prompt/);
+ assert.match(x,/Copy Full Product Prompt/);
+ assert.match(x,/Copy Quick Prompt/);
+ assert.match(x,/data-quick-product-id="prod1"/);
  assert.match(x,/data-review-product="prod1"/);
  assert.match(x,/2 selected alerts/);
  assert.match(x,/data-focus-choice="waiting"/);
