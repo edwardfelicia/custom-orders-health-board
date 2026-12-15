@@ -52,7 +52,13 @@ test('UI wiring exposes a keyboard-accessible modal without changing task copy a
  assert.match(app,/function openReviewBrief\(button\)/);
  assert.match(app,/data-review-brief-id/);
  assert.match(app,/data-review-brief-product-id/);
- assert.match(app,/Copy Product Review Prompt/);
+ assert.match(app,/Copy Full Product Prompt/);
+ assert.match(app,/Copy Quick Prompt/);
+ assert.match(app,/data-quick-id/);
+ assert.match(app,/data-quick-product-id/);
+ assert.match(app,/function quickReviewContent\(task,kind,extra\)/);
+ assert.match(app,/function copyQuickReviewPrompt\(button\)/);
+ assert.match(app,/copyQuickReviewPrompt\(quickButton\)/);
  assert.match(app,/copyClaudePrompt\(button\)/);
  assert.match(app,/copyProductReviewPrompt\(productButton\)/);
  assert.match(sw,/review-brief.css/);
@@ -83,7 +89,21 @@ test('Product-level Focus renderer contains the parent-specific Review Brief but
     url:'https://app.clickup.com/t/product-1',target_launch:'Q1 2027',project_progress:55},
   alertItems:[{health:'amber'}],siblings:[],coverageComplete:false});
  assert.match(html,/data-claude-product-id="product-1"/);
+ assert.match(html,/Copy Full Product Prompt/);
+ assert.match(html,/data-quick-product-id="product-1"/);
+ assert.match(html,/Copy Quick Prompt/);
  assert.match(html,/data-review-brief-product-id="product-1"/);
  assert.match(html,/View Review Brief/);
  assert.match(html,/Only available synced sibling tasks are shown/);
+});
+
+test('Quick copy and on-screen Quick view share one builder and source context',()=>{
+ const app=read('public/board-app.js');
+ const ui=read('public/review-brief-ui.js');
+ assert.match(app,/const quick=quickReviewContent\(task,kind,extra\)/);
+ assert.match(app,/prompt=quickReviewContent\(task,kind,extra\)/);
+ assert.match(app,/window\.NFReviewBrief\.quick\(/);
+ assert.match(app,/syncedAt:state\.board\?\.meta\?\.last_sync/);
+ assert.match(app,/Clipboard access failed\. Select View Review Brief/);
+ assert.match(ui,/area\.value=current\.mode==='quick'\?current\.quick:current\.full/);
 });

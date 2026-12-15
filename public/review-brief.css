@@ -42,3 +42,7 @@
  .review-brief-text{height:45dvh;font-size:11px}
  .review-brief-open{margin-left:4px;margin-top:4px;padding:7px 9px}
 }
+
+/* Manual-paste fallback: visually distinguish the shorter copy option. */
+.claude-copy-quick-btn{background:var(--white);color:var(--ink);border-color:var(--line)}
+.claude-copy-quick-btn:hover{background:var(--blue-soft);color:var(--blue);border-color:var(--blue)}
