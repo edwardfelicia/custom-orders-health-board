@@ -596,19 +596,21 @@
     const amount=selected.items.length;
     txt('followup-status',(amount?
       amount+' waiting on '+selected.person:
-      'No tasks waiting on '+selected.person)+
+      '0 follow-ups for '+selected.person+' · All clear')+
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''));
     copy.disabled=amount===0;
     copy.textContent='Copy draft'+(amount?' ('+amount+')':'');
     list.innerHTML=amount?selected.items.map(function(item){
       const order=item.order||{};
       const source=order.is_parked?'On hold · Waiting On':'Waiting On';
+      const product=teamFollowups.productName(item);
       return '<li class="followup-item">'+
+        (product?'<div class="followup-product">PRODUCT: '+esc(product)+'</div>':'')+
         '<a href="'+esc(order.url)+'" target="_blank" rel="noopener noreferrer">'+
           esc(order.name||'Untitled task')+' ↗</a>'+
         '<span><i class="followup-dot '+esc(item.health)+'" aria-hidden="true"></i>'+
           esc(item.label)+' · '+source+'</span></li>';
-    }).join(''):'<li class="followup-empty">Nothing to chase from verified ownership right now.</li>';
+    }).join('') :'<li class="followup-empty">0 follow-ups · All clear for this teammate.</li>';
   }
   function copyTeam(person,button){
     const selected=followupSelection(person);
