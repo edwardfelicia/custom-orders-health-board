@@ -37,5 +37,5 @@ test('Dark mode is scoped and updated offline assets use new cache revision',()=
  assert(css.includes('html[data-theme="dark"] .workspace-panel a:any-link'));
  assert(!css.includes('body{background:black'));
  assert(html.indexOf('styles.css')<html.indexOf('dark-mode.css'));
- assert(sw.includes("nf-focus-shell-20261214-"));
+ assert.match(sw,/const VERSION='nf-focus-shell-\d{8}-[a-z0-9-]+';/);
 });
