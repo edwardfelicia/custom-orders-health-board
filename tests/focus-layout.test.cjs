@@ -25,3 +25,14 @@ test('First is a separate accessible pagination action and wraps on mobile',()=>
  assert.match(js,/byId\('focus-first'\)\.disabled=!rows\.length\|\|state\.focusIndex===0/);
  assert.match(js,/byId\('focus-first'\)\.addEventListener\('click',\(\)=>moveFocus\(-state\.focusIndex\)\)/);
 });
+
+test('Dashboard content remains centered and capped on wide desktops',()=>{
+ const styles=text('public/styles.css'),responsive=text('public/responsive.css');
+ assert.match(styles,/\.page\{max-width:1416px;margin:0 auto/);
+ const stretch=responsive.match(/#app,[^{]+\{[\s\S]*?max-width:100%/);
+ assert(stretch,'Expected component overflow protection');
+ assert.doesNotMatch(stretch[0],/(?:^|,)\s*\.page(?:,|\s*\{)/,
+   'The global 100% max-width reset must not override the centered page');
+ assert.match(responsive,/@media\(max-width:1200px\)\{[\s\S]*?\.page\{padding-inline:/);
+ assert.match(responsive,/@media\(max-width:679px\)\{[\s\S]*?\.page\{padding:/);
+});
