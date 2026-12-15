@@ -1319,7 +1319,7 @@
       '<h4>'+(isGroup?'Verify product deliverables':'Verify ownership')+'</h4>'+
       (isGroup?'<p>Inspect each task, actual owner, sibling evidence, dependencies and '+
         'previous product-wide communication with the product prompt.</p>':
-        '<p>Check the task, comments and relevant messages. Use Copy prompt if you need help.</p>')+
+        '<p>Check the task, comments and relevant messages. Use Copy Quick Prompt or Copy Full Prompt when you need investigation instructions.</p>')+
       '<p class="focus-decision-caution">Keep the warning visible until the facts are clear.</p>'+
       '</div>';
     return '';
