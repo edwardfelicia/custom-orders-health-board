@@ -82,6 +82,11 @@
     }
     return{ready:true,items};
   }
+  function productName(item){
+    if(item?.key!=='roadmap')return '';
+    const name=String(item.order?.product_name||'').trim().replace(/[\r\n]+/g,' ');
+    return name||'Product not identified';
+  }
   function message(result){
     const who=personName(result?.person);
     const chosen=Array.isArray(result?.items)?result.items:[];
@@ -94,11 +99,12 @@
     chosen.forEach((item,i)=>{
       const name=String(item.order?.name||'Untitled task').replace(/[\r\n]+/g,' ').trim();
       const label=String(item.label||'ClickUp');
-      lines.push((i+1)+'. ['+label+'] '+name);
+      const product=productName(item);
+      lines.push((i+1)+'. ['+label+'] '+(product?'Product: '+product+' | ':'')+name);
       lines.push(String(item.order?.url||''));
     });
     lines.push('','Thank you, '+who+'!');
     return lines.join('\n');
   }
-  return{people,personName,verified,select,verifyCandidates,message};
+  return{people,personName,verified,select,verifyCandidates,productName,message};
 }));

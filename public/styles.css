@@ -1016,3 +1016,6 @@ html[data-theme="dark"] .product-task-health.green{background:#194936;color:#b2f
   .product-task-table{min-width:560px}
   .product-focus-meta{gap:4px 10px}
 }
+
+/* Product context belongs only to Product Roadmap follow-up rows. */
+.followup-item .followup-product{font-size:10px;line-height:1.4;font-weight:700;color:var(--muted);overflow-wrap:anywhere}

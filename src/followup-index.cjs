@@ -26,6 +26,19 @@ function safeLink(task){
   return /^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(url)?
     url:'https://app.clickup.com/t/'+encodeURIComponent(String(task?.id||''));
 }
+// Resolve a roadmap child to its verified ClickUp root task, not by
+// task-title matching or assumed proximity. Missing/cyclic ancestors stay unknown.
+function roadmapProduct(task,roots){
+  if(!task?.parent)return null;
+  const visited=new Set([String(task.id)]);let current=task;
+  while(current?.parent){
+    const id=String(current.parent);
+    if(visited.has(id))return null;
+    visited.add(id);current=roots.get(id);
+    if(!current)return null;
+  }
+  return current&&String(current.id)!==String(task.id)?current:null;
+}
 function collect(feeds,scored,stamp){
   const found=new Set(),items=[],reviewCandidates=[],candidateIds=new Set();
   const teamPeople=[],seenNames=new Set();
@@ -37,6 +50,8 @@ function collect(feeds,scored,stamp){
       if(seenNames.has(key))continue;
       seenNames.add(key);teamPeople.push(name);
     }
+    const roadmapRoots=source.key==='roadmap'?
+      new Map(tasks.filter(t=>t?.id).map(t=>[String(t.id),t])):null;
     const normalized=scored?.[source.key]||[];
     const lookup=new Map(normalized.map(o=>[String(o.task_id),o]));
     for(const task of tasks){
@@ -61,11 +76,14 @@ function collect(feeds,scored,stamp){
         }
         continue;
       }
+      const product=roadmapRoots?roadmapProduct(task,roadmapRoots):null;
       found.add(id);
       items.push({
         key:source.key,label:source.label,reviewKind:source.reviewKind,
         task_id:id,name:String(task.name||'(untitled)').slice(0,220),
         url:safeLink(task),waiting_on:waiting,
+        ...(roadmapRoots?{product_id:product?String(product.id):'',
+          product_name:product?String(product.name||'').trim().slice(0,240):''}:{}),
         status:status.slice(0,64),
         health:['red','amber','green'].includes(scoredRow?.health)?
           scoredRow.health:'unscored',
