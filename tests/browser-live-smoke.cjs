@@ -455,6 +455,19 @@ async function main(){
     await page.locator('#followup-fab').click();
     assert.equal(await page.locator('#followup-panel').isVisible(),true);
     const items=page.locator('#followup-items .followup-item');
+    if(await items.count()!==2){
+      const diag=await page.evaluate(()=>({
+        snapshotIndex:window.__qaBoard.followup_index,
+        sourcePeople:window.NFTeamFollowups.people(window.__qaBoard),
+        rawPending:window.NFTeamFollowups.pendingPeople(window.__qaBoard,null,()=>false)
+          .map(x=>({person:x.person,eligible:x.result.eligible,ids:x.result.items.map(y=>y.order.task_id)})),
+        selected:document.querySelector('#followup-status')?.textContent,
+        chips:document.querySelector('#followup-people')?.textContent,
+        list:document.querySelector('#followup-items')?.textContent,
+        activity:window.NFActivityLog.sanitize(window.__qaActivity)
+      }));
+      console.error('SMART FOLLOWUP QA DIAGNOSTICS (synthetic only): '+JSON.stringify(diag));
+    }
     assert.equal(await items.count(),2);
     assert.match(await items.filter({hasText:'QA Name Approval'}).innerText(),/Excluded from draft/);
     assert.match(await items.filter({hasText:'QA Custom Waiting'}).innerText(),/Draft candidate/);
