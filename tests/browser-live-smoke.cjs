@@ -59,6 +59,19 @@ const board={
    roadmap:{orders:[roadmapQ1,roadmapQ1green,roadmapQ2],
      products:[product('qa-product-q1','QA First Product','Q1 2027',2027*4,12.5,{actionable:2,red:0,amber:1,green:1,blocked:4}),
        product('qa-product-q2','QA Second Product','Q2 2027',2027*4+1,80,{actionable:1,red:1,amber:0,green:0,blocked:8})],
+     review_tasks:[
+       {...roadmapQ1,dependency_state:'unblocked',blocking_ids:[],missing_dependency_ids:[],is_terminal:false},
+       {...roadmapQ1green,dependency_state:'unblocked',blocking_ids:[],missing_dependency_ids:[],is_terminal:false},
+       task('qa-roadmap-proof','QA Packaging Proof','unscored',{
+         product_id:'qa-product-q1',dependency_state:'blocked',
+         blocking_ids:['qa-roadmap-q1'],missing_dependency_ids:[],is_terminal:false}),
+       task('qa-roadmap-publish','QA Publish','unscored',{
+         product_id:'qa-product-q1',dependency_state:'blocked',
+         blocking_ids:['qa-roadmap-proof'],missing_dependency_ids:[],is_terminal:false}),
+       {...roadmapQ2,dependency_state:'needs verification',
+         blocking_ids:[],missing_dependency_ids:['qa-missing-predecessor'],is_terminal:false}
+     ],
+     review_task_coverage:{total:8,included:5,complete:false},
      parking:[product('qa-parked','QA Parked Product','Parking Lot',999999,3,{actionable:0,red:0,amber:0,green:0,blocked:0})],
      held:[],unscheduled:[],source_warnings:[],
      counts:{products:2,active:3,red:1,amber:1,green:1,blocked:12,missing_dependencies:0,parking:1,hold:0,unscheduled:0,complete:0}},
@@ -113,12 +126,13 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css',
+    'review-brief.css','activity-ui.css','roadmap-decisions.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
     'review-state.js','overview-core.js','team-followups.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
+    'roadmap-decisions.js','roadmap-decision-ui.js',
     'trend-view.js','board-app.js','pomodoro-app.js','theme.js'
   ];
   for(const file of candidates)
@@ -288,6 +302,42 @@ async function main(){
     assert.equal((await page.locator('#roadmap-attention-count').innerText()).trim(),'2');
     await page.locator('#roadmap-reviewed-bar [data-undo-reviews]').click();
     assert.equal(await page.locator('#roadmap-alert-list .roadmap-product').count(),2);
+  });
+  await check('Roadmap dependency candidates expose limited evidence and copy-only Drew briefing',async()=>{
+    await page.locator('[data-workspace="roadmap"]').first().click();
+    await page.locator('[data-roadmap-tab="dependencies"]').click();
+    const cards=page.locator('#roadmap-dependency-list .roadmap-dependency-card');
+    assert.equal(await cards.count(),2);
+    assert.match(await page.locator('#roadmap-dependency-coverage').innerText(),/partial dependency coverage/i);
+    const q1=cards.filter({hasText:'QA First Product'});
+    assert.match(await q1.innerText(),/QA Name Approval/);
+    assert.match(await q1.innerText(),/QA Packaging Proof/);
+    assert.match(await q1.innerText(),/QA Publish/);
+    assert.match(await q1.innerText(),/known downstream task/);
+    assert.match(await q1.innerText(),/PARTIAL\/UNVERIFIED coverage/);
+    await q1.locator('[data-roadmap-drew-id]').click();
+    const dialog=page.locator('#roadmap-decision-dialog');
+    assert.equal(await dialog.isVisible(),true);
+    const brief=await page.locator('#roadmap-decision-text').inputValue();
+    assert.match(brief,/DREW DECISION BRIEF/);
+    assert.match(brief,/STOP for explicit user approval/);
+    assert.match(brief,/PARTIAL\/UNVERIFIED/);
+    assert.match(brief,/qa-roadmap-q1/);
+    await page.locator('#roadmap-decision-copy').click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),brief);
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.isVisible(),false);
+    await page.locator('#roadmap-dependency-search').fill('Second Product');
+    assert.equal(await cards.count(),1);
+    assert.match(await cards.first().innerText(),/qa-missing-predecessor/);
+    await page.locator('#roadmap-dependency-search').fill('');
+    await page.locator('#roadmap-drew-digest').click();
+    const digest=await page.locator('#roadmap-decision-text').inputValue();
+    assert.match(digest,/DREW ROADMAP DECISION DIGEST/);
+    assert.match(digest,/QA Parked Product/);
+    assert.match(digest,/NOT a validated critical path/);
+    await page.locator('#roadmap-decision-close').click();
+    assert.equal(await dialog.isVisible(),false);
   });
   await check('Parking Lot kept separate and Drew review draft is copy-only',async()=>{
     await page.locator('[data-roadmap-tab="parking"]').click();
@@ -732,7 +782,7 @@ async function main(){
       overview:[null],
       guild:['today','ontrack','timeline'],
       custom:['today','ontrack','history'],
-      roadmap:['products','alerts','parking'],
+      roadmap:['products','alerts','dependencies','parking'],
       improvements:['today','ontrack'],
       adhoc:['today','ontrack']
     };
