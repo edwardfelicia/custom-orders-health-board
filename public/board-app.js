@@ -4,6 +4,7 @@
   const portfolio=window.NFOverview;
   const teamFollowups=window.NFTeamFollowups;
   const followupComposer=window.NFFollowupComposer;
+  const followupTracker=window.NFFollowupTracker;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
   const initiativeFocus=window.NFInitiativeFocus;
@@ -82,6 +83,8 @@
     else if(kind==='reviews')reviewed=cloudModel.reviews(cloudData.reviews);
     else if(kind==='activity')activityEvents=activityCore?.sanitize(cloudData.activity)||[];
     activityUI?.update(activityEvents,personalReady);
+    followupTracker?.update(activityEvents,personalReady&&
+      typeof window.boardBridge?.createActivityEvents==='function');
     if(fromCache)cloudStatus('☁ Cached · waiting for server','pending');
     else cloudStatus('☁ Saved to cloud','ok');
     if(state.board)render();
@@ -474,9 +477,9 @@
     byId('my-move').innerHTML=rows.length?rows.map(tinyOrder).join(''):
       empty('Your queue is clear','Nothing needing your move in this view.');
   }
-  function journalSummary(kind,id){
+  function journalSummary(kind,id,person=''){
     const key=activityCore?.taskKey(kind,id);
-    return key?activityCore.summary(activityEvents,key):null;
+    return key?activityCore.summary(activityEvents,key,person):null;
   }
   function activityButton(kind,id){
     const key=activityCore?.taskKey(kind,id);
@@ -494,7 +497,7 @@
   }
   function followupDecision(item){
     const order=item.order||{},id=order.task_id;
-    const record=journalSummary(item.key,id)||activityCore.summary([],item.key+':'+id);
+    const record=journalSummary(item.key,id,order.waiting_on)||activityCore.summary([],item.key+':'+id);
     const date=actionStore.get(actionPlan,item.key,id).review||order.next_review_on||'';
     return activityCore.followupStatus(record,date,easternISO());
   }
@@ -762,6 +765,90 @@
       return reviews.isHidden(reviewed,kind,id,syncId());
     },person);
   }
+  function openFollowupTracker(person,preselected=[],mode='chat-sent',trigger){
+    if(!activityCore||!followupTracker)return;
+    const who=teamFollowups.personName(person);
+    if(!who)return;
+    const selected=followupSelection(who);
+    const items=selected?.items||[];
+    const keys=(Array.isArray(preselected)?preselected:[]).map(item=>
+      typeof item==='string'?item:activityCore.taskKey(item?.key,item?.order?.task_id)).filter(Boolean);
+    const open=followupTracker.open({
+      person:who,items,preselectedKeys:keys,mode,
+      events:activityEvents,today:easternISO(),syncedAt:state.board?.meta?.last_sync||'',
+      ready:personalReady&&typeof window.boardBridge?.createActivityEvents==='function'
+    },async details=>{
+      if(!personalReady||typeof window.boardBridge?.createActivityEvents!=='function')
+        throw Error('Private cloud is not connected. Nothing was saved.');
+      if(details.person!==who||!['chat-sent','chat-reply-observed','chat-checkback-scheduled']
+        .includes(details.eventType))throw Error('Invalid manual confirmation');
+      const fresh=followupSelection(who);
+      const allowed=new Set((fresh?.items||[]).map(item=>
+        activityCore.taskKey(item.key,item.order?.task_id)));
+      for(const entry of activityCore.chatHistory(activityEvents,who))
+        allowed.add(entry.taskKey);
+      if(!details.items?.length||details.items.some(item=>!allowed.has(item.key)))
+        throw Error('Task evidence changed. Refresh the live source and reopen history.');
+      const records=details.items.map(item=>({
+        taskKey:item.key,eventType:details.eventType,
+        sourceUrl:item.sourceUrl,recipient:who,reviewOn:details.reviewOn||''
+      }));
+      const stored=await window.boardBridge.createActivityEvents(records);
+      if(!Array.isArray(stored)||stored.length!==records.length)
+        throw Error('Cloud confirmation incomplete. Check saved history before retrying.');
+      const verified=stored.map(entry=>activityCore.normalize(entry?.data,entry?.id));
+      if(verified.some((entry,i)=>!entry||entry.taskKey!==records[i].taskKey||
+        entry.recipient.toLowerCase()!==who.toLowerCase()||
+        entry.eventType!==details.eventType))
+        throw Error('Cloud readback mismatch. Check saved history before retrying.');
+      const merged=new Map(activityEvents.map(event=>[event.id,event]));
+      verified.forEach(event=>merged.set(event.id,event));
+      activityEvents=[...merged.values()].sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id)).slice(0,500);
+      activityUI?.update(activityEvents,true);
+      followupTracker?.update(activityEvents,true);
+      cloudStatus('☁ Manual Chat evidence saved to private cloud','ok');
+      if(state.board)render();
+      return verified;
+    },trigger);
+    if(!open)setNotice('No current or past Chat follow-up items for '+who+'.','error');
+  }
+  function drawContactHistory(byPerson){
+    const selected=byPerson.find(entry=>entry.person===state.followupPerson)?.result;
+    const who=selected?.person||'';
+    const events=activityCore?.chatHistory(activityEvents,who)||[];
+    const fallback=events[0]?.recipient||'';
+    const button=byId('followup-history-open');
+    button.disabled=!who&&!fallback;
+    button.textContent='Record / review'+(who?' '+who:'');
+    if(selected?.items?.length){
+      const totals=activityCore.teamSummary(selected.items,activityEvents,easternISO(),item=>
+        actionStore.get(actionPlan,item.key,item.order?.task_id).review||
+        item.order?.next_review_on||'');
+      txt('followup-contact-summary','Google Chat (manually recorded): '+
+        totals.contacted+'/'+totals.visible+' contacted · '+totals.awaiting+
+        ' awaiting · '+totals.due+' check-backs due · '+totals.replied+
+        ' replies · '+totals.unrecorded+' without a Chat send record.');
+    }else{
+      txt('followup-contact-summary',events.length?
+        'No current Waiting On teammate selected · '+events.length+
+        ' recent manually recorded Chat events are available.':
+        'No manually recorded Google Chat contact yet. Copying a draft does not create a record.');
+    }
+    txt('followup-contact-count',events.length);
+    const list=byId('followup-contact-events');
+    list.innerHTML=events.slice(0,10).map(e=>{
+      const label=activityCore.TYPES.find(t=>t.id===e.eventType)?.label||e.eventType;
+      const id=e.taskKey.split(':')[1];
+      const known=state.board?.followup_index?.items?.find(row=>
+        String(row.task_id)===id)?.name||'Task '+id;
+      return '<li><button type="button" data-followup-history-person="'+esc(e.recipient)+
+        '" data-followup-history-task="'+esc(e.taskKey)+'">'+
+        esc(label)+' · '+esc(known)+'</button><span>'+
+        esc(activityCore.compactTime(e))+
+        (e.reviewOn?' · Check back '+esc(e.reviewOn):'')+
+        ' · User-confirmed, not independently verified</span></li>';
+    }).join('')||'<li><span>No manual Google Chat history for this teammate yet.</span></li>';
+  }
   function drawTeamFollowups(){
     if(!teamFollowups)return;
     const reviewedHere=function(kind,id){
@@ -790,6 +877,7 @@
         el.dataset.followupPerson===focusedPerson);
       if(button)button.focus({preventScroll:true});
     }
+    drawContactHistory(byPerson);
     const candidates=teamFollowups.verifyCandidates(state.board,reviewedHere);
     const reviewBox=byId('waiting-on-review'),
       indicator=byId('followup-review-indicator'),
@@ -868,6 +956,8 @@
     },copyText,button,(count,who)=>{
       setNotice('Copied '+count+' selected Waiting On task'+(count===1?'':'s')+
         ' for '+who+'. Review prior contact and live ClickUp before sending. Nothing was sent automatically.');
+    },record=>{
+      openFollowupTracker(record.person,record.items,'chat-sent',button);
     });
     if(!opened)setNotice('Unable to open the copy-only follow-up preview. Please refresh and retry.','error');
   }
@@ -2448,6 +2538,18 @@
       });
     }
     byId('followup-panel').addEventListener('click',function(event){
+      const historyEntry=event.target.closest('button[data-followup-history-person]');
+      if(historyEntry){
+        openFollowupTracker(historyEntry.dataset.followupHistoryPerson,
+          [historyEntry.dataset.followupHistoryTask],'chat-reply-observed',historyEntry);
+        return;
+      }
+      if(event.target.closest('#followup-history-open')){
+        const recent=activityCore.chatHistory(activityEvents);
+        const person=state.followupPerson||recent[0]?.recipient||'';
+        if(person)openFollowupTracker(person,[],'chat-sent',event.target);
+        return;
+      }
       const activity=event.target.closest('[data-activity-kind][data-activity-id]');
       if(activity){openActivity(activity);return;}
       const button=event.target.closest('[data-followup-person]');
