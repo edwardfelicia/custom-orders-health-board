@@ -1,0 +1,97 @@
+/* Consistent operational button spacing and text alignment across workstreams.
+ * Keep existing button colors and state styles; do not affect navigation/stat cards.
+ */
+#app button{box-sizing:border-box;text-indent:0}
+#app :is(.overview-task-actions,.workstream-task-controls,.action-task-footer,
+  .roadmap-task-actions,.focus-task-primary,.focus-task-actions,
+  .roadmap-product-actions,.roadmap-decision-toolbar,.roadmap-decision-actions,
+  .review-brief-controls,.review-brief-footer){
+  align-items:center;gap:8px;flex-wrap:wrap;min-width:0;
+}
+#app .prompt-actions{
+  display:inline-flex;align-items:center;justify-content:flex-start;
+  flex-wrap:wrap;gap:8px;max-width:100%;min-width:0;
+  margin:6px 0;vertical-align:middle;
+}
+#app :is(.overview-task-actions,.workstream-task-controls,.action-task-footer,
+  .roadmap-task-actions,.focus-task-primary,.focus-task-actions)>.prompt-actions{
+  margin:0;
+}
+#app .roadmap-product-actions{
+  display:flex;justify-content:flex-start;
+  margin:0;padding:0 18px 14px;
+  gap:8px;min-width:0;
+}
+#app :is(.prompt-actions,.roadmap-product-actions,.roadmap-task-actions,
+  .overview-task-actions,.focus-task-primary,.focus-task-actions,
+  .workstream-task-controls,.action-task-footer,.review-brief-controls,
+  .review-brief-footer,.roadmap-decision-actions)
+  > :is(button,.overview-open,.review-control){
+  margin:0;box-sizing:border-box;
+  min-height:36px;display:inline-flex;align-items:center;justify-content:center;
+  max-width:100%;min-width:0;
+  text-align:center;text-indent:0;line-height:1.3;
+  white-space:normal;overflow-wrap:anywhere;
+  vertical-align:middle;
+}
+#app :is(.prompt-actions,.roadmap-product-actions)
+  > :is(.claude-copy-btn,.review-brief-open,.button){
+  padding:9px 12px;font-size:11px;font-weight:750;
+}
+#app .roadmap-product-actions>[data-roadmap-drew-id]{
+  border:1px solid var(--line);background:var(--blue-soft);color:var(--blue);
+}
+#app .roadmap-product-actions>[data-roadmap-drew-id]:hover{
+  filter:brightness(.97);
+}
+#app .product-task-table .activity-open{
+  display:inline-flex;align-items:center;justify-content:center;
+  margin:7px 0 2px;padding:8px 10px;
+}
+#app :is(.prompt-actions,.roadmap-product-actions,.roadmap-task-actions,
+  .focus-task-primary,.overview-task-actions,.action-task-footer)
+  :is(button,a):focus-visible{
+  outline:3px solid var(--blue);outline-offset:2px;
+}
+@media(max-width:680px){
+  #app .roadmap-product-actions{
+    padding:0 14px 13px;display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  #app .roadmap-product-actions>button{
+    width:100%;min-height:44px;white-space:normal;
+  }
+  #app .prompt-actions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;gap:7px;max-width:100%;
+  }
+  #app .prompt-actions>button{
+    min-height:44px;width:100%;white-space:normal;
+  }
+  #app .prompt-actions>.review-brief-open{grid-column:1/-1}
+  #app .product-focus-card .focus-task-primary{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  #app .product-focus-card .focus-task-primary>.overview-open,
+  #app .product-focus-card .focus-task-primary>.activity-open,
+  #app .product-focus-card .focus-task-primary>.activity-inline{
+    grid-column:1/-1;
+  }
+  #app .product-focus-card .focus-task-primary>button{
+    width:100%;min-height:44px;white-space:normal;
+  }
+  #app .overview-task-actions>.prompt-actions,
+  #app .focus-task-primary>.prompt-actions,
+  #app .roadmap-task-actions>.prompt-actions{
+    flex:1 1 100%;
+  }
+  #app :is(.review-brief-controls,.roadmap-decision-actions,.review-brief-footer)>button{
+    min-height:42px;
+  }
+}
+@media(max-width:390px){
+  #app .roadmap-product-actions{grid-template-columns:minmax(0,1fr)}
+  #app .product-focus-card .focus-task-primary{
+    grid-template-columns:minmax(0,1fr);
+  }
+}

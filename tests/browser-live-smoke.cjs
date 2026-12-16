@@ -126,13 +126,13 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css','roadmap-decisions.css',
+    'review-brief.css','activity-ui.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
     'review-state.js','overview-core.js','team-followups.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
-    'roadmap-decisions.js','roadmap-decision-ui.js',
+    'roadmap-decisions.js','roadmap-decision-ui.js','product-review-context.js',
     'trend-view.js','board-app.js','pomodoro-app.js','theme.js'
   ];
   for(const file of candidates)
@@ -302,6 +302,83 @@ async function main(){
     assert.equal((await page.locator('#roadmap-attention-count').innerText()).trim(),'2');
     await page.locator('#roadmap-reviewed-bar [data-undo-reviews]').click();
     assert.equal(await page.locator('#roadmap-alert-list .roadmap-product').count(),2);
+  });
+  await check('Whole-product Full Prompt remains available after alert Reviewed, with Quick and on-screen fallback',async()=>{
+    await page.locator('[data-workspace="roadmap"]').first().click();
+    await page.locator('[data-roadmap-tab="products"]').click();
+    const card=page.locator('#roadmap-products-list .roadmap-product').filter({hasText:'QA First Product'});
+    assert.equal(await card.count(),1);
+    const bar=card.locator('.roadmap-product-actions');
+    const controls=bar.locator('button');
+    assert.equal(await controls.count(),4);
+    const fullButton=bar.locator('[data-roadmap-product-prompt-mode="full"]');
+    const quickButton=bar.locator('[data-roadmap-product-prompt-mode="quick"]');
+    const viewButton=bar.locator('[data-roadmap-product-prompt-mode="view"]');
+    assert.equal(await fullButton.innerText(),'Copy Full Product Prompt');
+    assert.equal(await quickButton.innerText(),'Copy Quick Prompt');
+    assert.equal(await viewButton.innerText(),'View Review Brief');
+    await fullButton.click();
+    const original=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(original.includes('PRODUCT-LEVEL ROADMAP REVIEW'));
+    assert(original.includes('QA First Product'));
+    assert(original.includes('QA Name Approval'));
+    assert(original.includes('QA Ready Listing'));
+    assert(original.includes('QA Packaging Proof'));
+    assert(original.includes('QA Publish'));
+    assert(original.includes('PARTIAL OR NOT VERIFIED'));
+    assert(original.includes('LAUNCH PRIORITIES HANDOFF'));
+    assert(original.includes('explicit user authorization'));
+    await quickButton.click();
+    const short=await page.evaluate(()=>navigator.clipboard.readText());
+    assert(short.includes('QUICK INVESTIGATION'));
+    assert(short.includes('Parent product: QA First Product'));
+    assert(short.includes('QA Packaging Proof'));
+    assert(short.includes('STOP for explicit user approval'));
+    await viewButton.click();
+    const modal=page.locator('#review-brief-dialog');
+    assert.equal(await modal.isVisible(),true);
+    assert.equal(await page.locator('#review-brief-text').inputValue(),short);
+    await page.locator('#review-brief-full').click();
+    assert.equal(await page.locator('#review-brief-text').inputValue(),original);
+    await page.keyboard.press('Escape');
+    assert.equal(await modal.isVisible(),false);
+    assert.equal(await viewButton.evaluate(e=>document.activeElement===e),true);
+    // Mark the ONLY Q1 Amber alert Reviewed. The parent must remain searchable,
+    // and copying its whole-product prompt must not unmark it or change ClickUp.
+    await page.locator('[data-roadmap-tab="alerts"]').click();
+    await page.evaluate(()=>{
+      const box=document.querySelector('#roadmap-alert-list [data-review-kind="roadmap"][data-review-id="qa-roadmap-q1"]');
+      if(!box)throw Error('Q1 review checkbox missing');
+      box.checked=true;box.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    assert.equal(await page.locator('#roadmap-alert-list .roadmap-product').count(),1);
+    await page.locator('[data-roadmap-tab="products"]').click();
+    await page.locator('#roadmap-search').fill('First Product');
+    assert.equal(await card.count(),1);
+    await fullButton.click();
+    const after=await page.evaluate(()=>navigator.clipboard.readText());
+    assert.equal(after,original);
+    assert.equal(await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='saveReview').length)>0,true);
+    await page.locator('#roadmap-search').fill('');
+    await page.locator('[data-roadmap-tab="alerts"]').click();
+    assert.equal((await page.locator('#roadmap-reviewed-bar [data-reviewed-count]').innerText()).trim(),'1');
+    await page.locator('#roadmap-reviewed-bar [data-undo-reviews]').click();
+    await page.locator('[data-roadmap-tab="products"]').click();
+    // Keep all later synthetic checks independent from this review marker.
+    const layout=await bar.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      const nodes=[...el.querySelectorAll('button')];
+      const rects=nodes.map(n=>n.getBoundingClientRect());
+      const margins=nodes.map(n=>getComputedStyle(n).marginLeft);
+      return {inside:rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1),
+        nonoverlapping:rects.every((r,i)=>rects.every((b,j)=>
+          i===j||r.right<=b.left+1||b.right<=r.left+1||
+          r.bottom<=b.top+1||b.bottom<=r.top+1)),
+        margins,heights:rects.map(r=>r.height)};
+    });
+    assert(layout.inside&&layout.nonoverlapping,'Product action buttons should be aligned and not overlap');
+    assert(layout.margins.every(m=>m==='0px'));
+    assert(layout.heights.every(h=>h>=35));
   });
   await check('Roadmap dependency candidates expose limited evidence and copy-only Drew briefing',async()=>{
     await page.locator('[data-workspace="roadmap"]').first().click();
@@ -868,6 +945,25 @@ async function main(){
             const result=await screen();
             maxExcess=Math.max(maxExcess,result.excess);
             checkLayout(label,workspace+(tab?' / '+tab:''),result);
+            if(workspace==='roadmap'&&tab==='products'){
+              const buttons=await layout.evaluate(()=>{
+                const bars=[...document.querySelectorAll('#roadmap-products-list .roadmap-product-actions')];
+                return bars.map(bar=>{
+                  const box=bar.getBoundingClientRect(),nodes=[...bar.querySelectorAll('button')];
+                  const rects=nodes.map(n=>n.getBoundingClientRect());
+                  return{count:nodes.length,
+                    inside:rects.every(r=>r.left>=box.left-2&&r.right<=box.right+2),
+                    zeroIndent:nodes.every(n=>getComputedStyle(n).textIndent==='0px'),
+                    spaced:rects.every((r,i)=>rects.every((b,j)=>
+                      i===j||r.right<=b.left+1||b.right<=r.left+1||
+                      r.bottom<=b.top+1||b.bottom<=r.top+1)),
+                    tapTargets:rects.every(r=>r.height>=35)};
+                });
+              });
+              if(buttons.length!==2||buttons.some(b=>b.count!==4||!b.inside||
+                !b.zeroIndent||!b.spaced||!b.tapTargets))
+                issues.push(label+' / Product actions misaligned: '+JSON.stringify(buttons));
+            }
           }
         }
         await layout.evaluate(()=>document.getElementById('pomo-launcher').click());
