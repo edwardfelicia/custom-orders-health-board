@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="./select-controls.css">
   <link rel="stylesheet" href="./review-brief.css">
   <link rel="stylesheet" href="./activity-ui.css">
+  <link rel="stylesheet" href="./followup-composer.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
 <body>
@@ -691,9 +692,53 @@
     </details>
     <footer class="followup-footer">
       <span>All visible Waiting On tasks · Verify earlier contact before sending</span>
-      <button type="button" id="followup-copy" class="followup-copy" disabled>Copy all for Chat</button>
+      <button type="button" id="followup-copy" class="followup-copy" disabled>Preview &amp; copy</button>
     </footer>
   </aside>
+
+  <dialog id="followup-composer-dialog" class="followup-composer-dialog"
+    aria-labelledby="followup-composer-title" aria-describedby="followup-composer-provenance">
+    <div class="followup-composer-layout">
+      <header class="followup-composer-head">
+        <div>
+          <span class="followup-composer-eyebrow">COPY-ONLY · GOOGLE CHAT</span>
+          <h2 id="followup-composer-title">Follow-up message preview</h2>
+        </div>
+        <button type="button" id="followup-composer-close" class="followup-composer-close"
+          aria-label="Close follow-up preview">×</button>
+      </header>
+      <p id="followup-composer-provenance" class="followup-composer-provenance">Read-only ClickUp snapshot.</p>
+      <p class="followup-composer-note">All visible tasks are selected initially. Items marked “Verify before sending” may already have a recorded request, reply, completion, or scheduled review. Check live ClickUp and past messages before sending. The dashboard only copies text.</p>
+      <div class="followup-composer-grid">
+        <section class="followup-composer-side" aria-labelledby="followup-composer-select-title">
+          <h3 id="followup-composer-select-title">Tasks to include</h3>
+          <div class="followup-composer-controls" role="group" aria-label="Select tasks">
+            <button type="button" id="followup-composer-select-all">Select all</button>
+            <button type="button" id="followup-composer-select-candidates">Check-in candidates</button>
+            <button type="button" id="followup-composer-select-none">Clear</button>
+          </div>
+          <p id="followup-composer-selected-count" class="followup-composer-selected-count" aria-live="polite"></p>
+          <ul id="followup-composer-items" class="followup-composer-items" aria-label="Visible tasks and evidence checks"></ul>
+        </section>
+        <section class="followup-composer-side" aria-labelledby="followup-composer-preview-title">
+          <div class="followup-composer-preview-heading">
+            <h3 id="followup-composer-preview-title">Google Chat message · editable</h3>
+            <button type="button" id="followup-composer-regenerate" class="followup-composer-regenerate">Regenerate preview</button>
+          </div>
+          <p id="followup-composer-risk" class="followup-composer-risk"></p>
+          <textarea id="followup-composer-text" class="followup-composer-text" spellcheck="true"
+            aria-label="Editable Google Chat follow-up message"
+            aria-describedby="followup-composer-hint followup-composer-risk"></textarea>
+          <p id="followup-composer-hint" class="followup-composer-hint" role="status"></p>
+        </section>
+      </div>
+      <footer class="followup-composer-footer">
+        <p id="followup-composer-feedback" class="followup-composer-feedback" role="status" aria-live="polite"></p>
+        <button type="button" id="followup-composer-copy" class="followup-composer-copy"
+          disabled>Copy selected tasks</button>
+      </footer>
+    </div>
+  </dialog>
 
   <dialog id="review-brief-dialog" class="review-brief-dialog" aria-labelledby="review-brief-title" aria-describedby="review-brief-source">
     <div class="review-brief-layout">
@@ -775,6 +820,7 @@
   <script type="module" src="./auth.js"></script>
   <script src="./overview-core.js"></script>
   <script src="./team-followups.js"></script>
+  <script src="./followup-composer.js"></script>
   <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
   <script src="./cloud-model.js"></script>

@@ -87,7 +87,9 @@ test('The floating native popover creates teammate buttons from the live option 
  assert(html.indexOf('src="./team-followups.js"')<html.indexOf('src="./board-app.js"'));
  assert.match(app,/drawTeamFollowups\(\)/);
  assert.match(app,/copyTeam\(state\.followupPerson,this\)/);
+ assert.match(html,/id="followup-composer-dialog"/);
  assert.match(app,/teamFollowups\.select\(state\.board,portfolio/);
+ assert.match(app,/followupComposer\?\.open\(/);
  assert.match(app,/reviews\.isHidden\(reviewed,kind,id,syncId\(\)\)/);
  assert.match(app,/Nothing was sent automatically/);
  assert(!app.includes('sendMessage('));
@@ -221,7 +223,7 @@ test('All-zero or unavailable data renders no buttons; app handles empty state',
  assert.match(app,/if\(!byPerson\.length\)/);
  assert.match(app,/No one to follow up with right now/);
  assert.match(app,/No verified follow-ups in available sources/);
- assert.match(app,/copy\.disabled=true;copy\.textContent='Copy draft';return;/);
+ assert.match(app,/copy\.disabled=true;copy\.textContent='Preview & copy';return;/);
  assert.match(css,/#followup-people\[hidden\]\{display:none\}/);
 });
 

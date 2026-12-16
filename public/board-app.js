@@ -3,6 +3,7 @@
   const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:''};
   const portfolio=window.NFOverview;
   const teamFollowups=window.NFTeamFollowups;
+  const followupComposer=window.NFFollowupComposer;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
   const initiativeFocus=window.NFInitiativeFocus;
@@ -818,14 +819,14 @@
           unavailable+' sources unavailable':'No teammate follow-ups right now.');
       list.innerHTML=ready?
         '<li class="followup-empty">No one to follow up with right now.</li>':'';
-      copy.disabled=true;copy.textContent='Copy draft';return;
+      copy.disabled=true;copy.textContent='Preview & copy';return;
     }
     const selected=byPerson.find(entry=>entry.person===state.followupPerson)?.result;
     if(!selected||!selected.ready){
       txt('followup-status',state.board?.followup_index?.source==='explicit-waiting-on'?
         'No teammates in the ClickUp Waiting On options yet.':
         'Waiting for the latest ClickUp sync.');
-      list.innerHTML='';copy.disabled=true;copy.textContent='Copy draft';return;
+      list.innerHTML='';copy.disabled=true;copy.textContent='Preview & copy';return;
     }
     const amount=selected.items.length;
     const candidate=selected.items.filter(item=>followupDecision(item).draftEligible);
@@ -835,8 +836,8 @@
       '0 follow-ups for '+selected.person+' · All clear')+
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''));
     copy.disabled=amount===0;
-    copy.textContent='Copy all '+amount+' for Chat';
-    copy.title='Includes every visible Waiting On task, including scheduled or previously contacted items. Check live ClickUp and earlier messages before sending.';
+    copy.textContent='Preview & copy '+amount;
+    copy.title='Preview, select, and edit a Google Chat draft. All visible tasks are initially selected; no message is sent.';
     list.innerHTML=amount?selected.items.map(function(item){
       const order=item.order||{};
       const source=order.is_parked?'On hold · Waiting On':'Waiting On';
@@ -857,28 +858,18 @@
   }
   function copyTeam(person,button){
     const selected=followupSelection(person);
-    const chosen=selected?.items||[];
-    const verifyFirst=chosen.filter(item=>!followupDecision(item).draftEligible).length;
-    const draft=chosen.length?teamFollowups.message(selected):'';
-    if(!draft){
-      setNotice('No verified Waiting On tasks to copy for '+person+'.');
-      return;
+    if(!selected?.ready||!selected.items?.length){
+      setNotice('No visible Waiting On tasks for '+person+' to preview.');return;
     }
-    const original=button.textContent;
-    copyText(draft).then(function(){
-      if(button.isConnected)button.textContent='Copied ✓';
-      const notice='Copied all '+chosen.length+' Waiting On tasks for '+person+
-        ' in Google Chat format. '+(verifyFirst?verifyFirst+' need verification before messaging. ':'')+
-        'Check live ClickUp and earlier messages before sending. Nothing was sent automatically.';
-      setNotice(notice);
-      if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
-      setTimeout(function(){
-        if(button.isConnected)button.textContent=original;
-        if(state.followupPerson===person)drawTeamFollowups();
-      },2200);
-    }).catch(function(){
-      setNotice('Unable to copy '+person+' draft. Check clipboard permissions.','error');
+    const entries=selected.items.map(item=>({item,decision:followupDecision(item)}));
+    const opened=followupComposer?.open({
+      person:selected.person,entries,syncedAt:state.board?.meta?.last_sync||'',
+      unavailable:selected.unavailable
+    },copyText,button,(count,who)=>{
+      setNotice('Copied '+count+' selected Waiting On task'+(count===1?'':'s')+
+        ' for '+who+'. Review prior contact and live ClickUp before sending. Nothing was sent automatically.');
     });
+    if(!opened)setNotice('Unable to open the copy-only follow-up preview. Please refresh and retry.','error');
   }
   function copyChase(name, button) {
     if(name==='Vicky'){copyTeam('Vicky',button);return;}
