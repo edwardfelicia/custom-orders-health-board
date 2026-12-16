@@ -10,7 +10,7 @@ function row(id,name,who='Emily',more={}){
 }
 const board={followup_index:{source:'explicit-waiting-on',scanned_sources:5,
  people:['Emily'],items:[
-  row('video','Marketing Videos',{toString:()=> 'Emily'},{product_id:'parent1',product_name:'Dice'}),
+  row('video','Marketing Videos','Emily',{product_id:'parent1',product_name:'Dice'}),
   row('mailer','Retailer Mailer','Emily',{product_id:'parent1',product_name:'Dice'}),
   row('name','Final Product Name','Emily',{product_id:'parent2',product_name:'Counter Dice'})
 ]}};
@@ -49,7 +49,7 @@ test('Evidence and copy safeguards are retained; no automatic sends or ClickUp w
  assert.match(ui,/decision\.draftEligible/);
  assert.match(ui,/current\.stale/);
  assert.match(ui,/current\.edited/);
- assert.match(ui,/textarea/); // manual editing stays on screen
+ assert.match(ui,/followup-composer-text/); // manual editing stays on screen
  assert.match(ui,/session\.copyText\(area\.value\)/);
  assert.match(ui,/https:\/\/app\.clickup\.com\/t\/'\+id/);
  assert.match(ui,/nothing was sent|Nothing was sent/i);
