@@ -830,12 +830,13 @@
     const amount=selected.items.length;
     const candidate=selected.items.filter(item=>followupDecision(item).draftEligible);
     txt('followup-status',(amount?amount+' Waiting On '+selected.person+' · '+
-      candidate.length+' potential new draft(s) · '+(amount-candidate.length)+
-      ' records to verify before recontact':
+      candidate.length+' possible check-in(s) · '+(amount-candidate.length)+
+      ' need verification before messaging':
       '0 follow-ups for '+selected.person+' · All clear')+
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''));
-    copy.disabled=candidate.length===0;
-    copy.textContent='Copy proposed draft'+(candidate.length?' ('+candidate.length+')':'');
+    copy.disabled=amount===0;
+    copy.textContent='Copy all '+amount+' for Chat';
+    copy.title='Includes every visible Waiting On task, including scheduled or previously contacted items. Check live ClickUp and earlier messages before sending.';
     list.innerHTML=amount?selected.items.map(function(item){
       const order=item.order||{};
       const source=order.is_parked?'On hold · Waiting On':'Waiting On';
@@ -848,7 +849,7 @@
         '<span><i class="followup-dot '+esc(item.health)+'" aria-hidden="true"></i>'+
           esc(item.label)+' · '+source+'</span>'+
         '<span class="activity-followup-status" data-kind="'+esc(decision.kind)+'">'+
-          esc(decision.text)+' · '+(decision.draftEligible?'Draft candidate':'Excluded from draft')+
+          esc(decision.text)+' · '+(decision.draftEligible?'Check-in candidate':'Verify before sending')+
           '</span><small>'+esc(decision.reason)+'</small>'+
         activityButton(item.key,order.task_id)+
         '</li>';
@@ -856,17 +857,19 @@
   }
   function copyTeam(person,button){
     const selected=followupSelection(person);
-    const candidate=selected?.items?.filter(item=>followupDecision(item).draftEligible)||[];
-    const draft=candidate.length?teamFollowups.message({...selected,items:candidate}):'';
+    const chosen=selected?.items||[];
+    const verifyFirst=chosen.filter(item=>!followupDecision(item).draftEligible).length;
+    const draft=chosen.length?teamFollowups.message(selected):'';
     if(!draft){
-      setNotice('No new follow-up draft recommended. Check recorded requests, replies, scheduled reviews and live ClickUp before recontact.');
+      setNotice('No verified Waiting On tasks to copy for '+person+'.');
       return;
     }
     const original=button.textContent;
     copyText(draft).then(function(){
       if(button.isConnected)button.textContent='Copied ✓';
-      const notice='Copied '+candidate.length+' candidate links for '+person+
-        '. Check ClickUp before sending; recorded requests and scheduled future reviews were excluded. Nothing was sent automatically.';
+      const notice='Copied all '+chosen.length+' Waiting On tasks for '+person+
+        ' in Google Chat format. '+(verifyFirst?verifyFirst+' need verification before messaging. ':'')+
+        'Check live ClickUp and earlier messages before sending. Nothing was sent automatically.';
       setNotice(notice);
       if(byId('followup-panel').matches(':popover-open'))txt('followup-status',notice);
       setTimeout(function(){

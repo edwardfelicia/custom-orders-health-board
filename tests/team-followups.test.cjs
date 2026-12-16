@@ -48,7 +48,8 @@ test('More than ten real Waiting On tasks are all included and draft is not trun
  assert.equal(selected.items.length,16);
  assert.equal(selected.eligible,16);
  const message=f.message(selected);
- assert(message.includes('16. [Custom Orders] Task t15'));
+ assert(message.includes('• Task t15'));
+ assert.equal((message.match(/Custom Orders/g)||[]).length,1);
  assert.equal((message.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,16);
 });
 test('Hidden reviewed tasks, bad links, duplicates, unknown lists are omitted',()=>{
@@ -181,10 +182,10 @@ test('Roadmap product context is shown in copied drafts, other workstreams remai
   row('custom','c1','Emily','green',{name:'Customer order'})]);
  const chosen=f.select(b,null,null,'Emily');
  const draft=f.message(chosen);
- assert.match(draft,/\[Product Roadmap\] Product: Cat\/Dog Mystery Dice Set \| Email Blast/);
- assert.match(draft,/\[Product Roadmap\] Product: Product not identified \| Retailer Mailer/);
- assert.match(draft,/\[Custom Orders\] Customer order/);
- assert(!draft.includes('[Custom Orders] Product:'));
+ assert.match(draft,/Product Roadmap — Cat\/Dog Mystery Dice Set\n• Email Blast/);
+ assert.match(draft,/Product Roadmap — Product not identified\n• Retailer Mailer/);
+ assert.match(draft,/Custom Orders\n• Customer order/);
+ assert(!draft.includes('Custom Orders — Product:'));
  assert.equal(f.productName(chosen.items[0]),'Cat/Dog Mystery Dice Set');
  assert.equal(f.productName(chosen.items[2]),'');
 });
@@ -222,4 +223,44 @@ test('All-zero or unavailable data renders no buttons; app handles empty state',
  assert.match(app,/No verified follow-ups in available sources/);
  assert.match(app,/copy\.disabled=true;copy\.textContent='Copy draft';return;/);
  assert.match(css,/#followup-people\[hidden\]\{display:none\}/);
+});
+
+test('Google Chat draft includes all visible teammate tasks in clean parent-product groups',()=>{
+ const b=board([
+  row('roadmap','video','Emily','amber',{name:'Marketing Videos (As Needed)',
+   product_id:'catdog',product_name:'Cat/Dog Mystery Dice Set'}),
+  row('roadmap','mailer','Emily','green',{name:'Retailer Mailer / Sale Sheet Sent',
+   product_id:'catdog',product_name:'Cat/Dog Mystery Dice Set'}),
+  row('adhoc','plush','Emily','green',{name:'Plushie Boulders | Archive old listings'}),
+  row('roadmap','name','Emily','amber',{name:'Final Product & Variant/s Name',
+   product_id:'silicone',product_name:'Silicone +1/+1 and -1/-1 Counter Dice (16mm, 10-pack)'}),
+  row('roadmap','blast','Emily','amber',{name:'Email Blast',
+   product_id:'catdog',product_name:'Cat/Dog Mystery Dice Set'})
+ ]);
+ const selected=f.select(b,null,null,'Emily');
+ const message=f.message(selected);
+ assert.equal(selected.items.length,5);
+ assert.equal((message.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,5);
+ assert.equal((message.match(/Product Roadmap — Cat\/Dog Mystery Dice Set/g)||[]).length,1);
+ assert.match(message,/Product Roadmap — Cat\/Dog Mystery Dice Set\n• Marketing Videos \(As Needed\)\n  https:\/\/app\.clickup\.com\/t\/video/);
+ assert.match(message,/• Retailer Mailer \/ Sale Sheet Sent\n  https:\/\/app\.clickup\.com\/t\/mailer/);
+ assert.match(message,/• Email Blast\n  https:\/\/app\.clickup\.com\/t\/blast/);
+ assert.match(message,/Ad Hoc Tasks\n• Plushie Boulders \| Archive old listings/);
+ assert.match(message,/Silicone \+1\/\+1 and -1\/-1 Counter Dice/);
+ assert(!message.includes('[Product Roadmap]'));
+ assert(!/\n\d+\.\s/.test(message),'Avoid Google Chat auto-numbering on paste');
+ assert(!message.includes(']('),'Avoid Markdown link syntax in pasted Chat messages');
+});
+test('Chat text sanitizes inline source line breaks and does not infer missing product parents',()=>{
+ const selected=f.select(board([
+  row('roadmap','orphan-a','Emily','amber',{name:'Email\nBlast',
+   product_name:'Cat/Dog Mystery Dice Set'}),
+  row('roadmap','orphan-b','Emily','amber',{name:'Retailer\tMailer',
+   product_name:'Cat/Dog Mystery Dice Set'})
+ ]),null,null,'Emily');
+ const message=f.message(selected);
+ assert.equal((message.match(/Product Roadmap — Cat\/Dog Mystery Dice Set/g)||[]).length,2);
+ assert.match(message,/• Email Blast\n  https:/);
+ assert.match(message,/• Retailer Mailer\n  https:/);
+ assert(!message.includes('Email\nBlast'));
 });

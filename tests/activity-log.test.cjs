@@ -74,6 +74,8 @@ test('UI keeps explicit confirmation and explains recorded evidence is not indep
  assert.match(ui,/confirmed=\$\('activity-confirm'\)\.checked/);
  assert.match(board,/function followupDecision\(item\)/);
  assert.match(board,/candidate=selected\.items\.filter\(item=>followupDecision\(item\)\.draftEligible\)/);
+ assert.match(board,/teamFollowups\.message\(selected\)/);
+ assert.doesNotMatch(board,/teamFollowups\.message\(\{\.\.\.selected,items:candidate\}\)/);
  assert.match(board,/function openActivity\(button\)/);
  assert.match(board,/activityButton\('roadmap',t\.task_id\)/);
  assert.match(board,/activityButton\(item\.key,o\.task_id\)/);

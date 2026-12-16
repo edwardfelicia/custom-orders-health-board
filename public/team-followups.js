@@ -94,23 +94,43 @@
     const name=String(item.order?.product_name||'').trim().replace(/[\r\n]+/g,' ');
     return name||'Product not identified';
   }
+  // Clipboard-only Google Chat text. Include every visible Waiting On item,
+  // even when evidence or a scheduled review warrants verification first.
+  // Group roadmap children only by an explicit parent product ID.
   function message(result){
     const who=personName(result?.person);
-    const chosen=Array.isArray(result?.items)?result.items:[];
+    const chosen=(Array.isArray(result?.items)?result.items:[]).filter(item=>
+      /^https:\/\/app\.clickup\.com\/[^\s<>"']+$/i.test(String(item?.order?.url||'')));
     if(!who||!chosen.length)return'';
     const lines=[
       'Hi '+who+'! Hope you are doing well.','',
-      'I am clearing the ClickUp items currently marked as Waiting On: '+who+
-        '. Could you share the latest status or let me know which ones need clarification?',''
+      'Could you share a quick status on the '+chosen.length+' ClickUp item'+
+        (chosen.length===1?'':'s')+' currently marked Waiting On: '+who+
+        '? If any already have an update, a link to the latest ClickUp note is enough.',''
     ];
-    chosen.forEach((item,i)=>{
-      const name=String(item.order?.name||'Untitled task').replace(/[\r\n]+/g,' ').trim();
-      const label=String(item.label||'ClickUp');
-      const product=productName(item);
-      lines.push((i+1)+'. ['+label+'] '+(product?'Product: '+product+' | ':'')+name);
-      lines.push(String(item.order?.url||''));
-    });
-    lines.push('','Thank you, '+who+'!');
+    const groups=new Map();
+    for(const item of chosen){
+      const parent=String(item.order?.product_id||'').trim();
+      const key=item.key==='roadmap'?
+        'roadmap:'+(parent?'parent:'+parent:'unverified-task:'+String(item.order?.task_id||'')):
+        'workstream:'+String(item.key||'');
+      if(!groups.has(key)){
+        groups.set(key,{label:String(item.label||'ClickUp')+
+          (item.key==='roadmap'?' — '+productName(item):''),items:[]});
+      }
+      groups.get(key).items.push(item);
+    }
+    for(const group of groups.values()){
+      lines.push(group.label);
+      for(const item of group.items){
+        const name=String(item.order?.name||'Untitled task')
+          .replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim();
+        lines.push('• '+(name||'Untitled task'));
+        lines.push('  '+String(item.order.url));
+      }
+      lines.push('');
+    }
+    lines.push('Thank you, '+who+'!');
     return lines.join('\n');
   }
   return{people,personName,verified,select,pendingPeople,verifyCandidates,productName,message};
