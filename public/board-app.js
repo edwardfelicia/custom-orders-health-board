@@ -7,6 +7,8 @@
   const focusQueue=window.NFFocusQueue;
   const initiativeFocus=window.NFInitiativeFocus;
   const productFocus=window.NFProductFocus;
+  const roadmapDecisions=window.NFRoadmapDecisions;
+  const roadmapDecisionUI=window.NFRoadmapDecisionUI;
   const actionCore=window.NFActionCore;
   const trendView=window.NFTrendView;
   const storageMeter=window.NFStorageUsage;
@@ -1568,7 +1570,10 @@
           '">Copy Quick Prompt</button>'+
         '<button type="button" class="review-brief-open" data-review-brief-product-id="'+
           esc(item.productId)+'" aria-label="View AI review brief for '+esc(title)+
-          '">View Review Brief</button>'+activityButton('roadmap',item.productId)+journalBadge('roadmap',item.productId)+
+          '">View Review Brief</button>'+
+        '<button type="button" class="review-brief-open" data-roadmap-drew-id="'+esc(item.productId)+
+          '" aria-label="View Drew decision brief for '+esc(title)+'">View Drew Brief</button>'+
+        activityButton('roadmap',item.productId)+journalBadge('roadmap',item.productId)+
       '</div>'+
       '<section class="focus-decide" aria-label="Choose next step for this product">'+
         '<div class="focus-field-title">Next step for this product</div>'+
@@ -1916,13 +1921,14 @@
       ' · '+esc(p.blocked)+' dependency-blocked'+(p.needs_verification?' · '+esc(p.needs_verification)+' to verify':'')+
       '</div></div><span class="roadmap-period">'+esc(p.target_launch)+'</span></div>'+
       roadmapProgress(p)+
+      '<div class="roadmap-decision-shortcut"><button type="button" class="button" data-roadmap-drew-id="'+esc(p.task_id)+'">View Drew Brief</button></div>'+
       '<details><summary>'+esc(items.length)+' actionable task'+(items.length===1?'':'s')+
       ' · '+esc(p.red)+' red, '+esc(p.amber)+' amber, '+esc(p.green)+' green</summary>'+
       (sorted.length?sorted.map(roadmapTaskLine).join(''):'<div class="roadmap-empty">No verified unblocked work for this product.</div>')+
       '</details></article>';
   }
   function selectRoadmapTab(tab){
-    const valid=['products','alerts','parking'];
+    const valid=['products','alerts','dependencies','parking'];
     if(!valid.includes(tab))tab='products';
     for(const key of valid)byId('roadmap-'+key+'-panel').hidden=key!==tab;
     document.querySelectorAll('[data-roadmap-tab]').forEach(button=>{
@@ -1937,6 +1943,79 @@
       esc(p.target_launch)+' · ClickUp progress: '+
       (p.project_progress===null?'Unknown':Number(p.project_progress.toFixed(1))+'%')+
       '</small></div>').join(''):'<p class="roadmap-empty">None in this group.</p>';
+  }
+  function roadmapDecisionsFor(productId){
+    if(!roadmapDecisions||!roadmapData())return null;
+    const product=(roadmapData().products||[]).find(p=>String(p.task_id)===String(productId));
+    return product?roadmapDecisions.analyze(product,roadmapData()):null;
+  }
+  function openDrewBrief(productId,trigger){
+    const analysis=roadmapDecisionsFor(productId);
+    if(!analysis){setNotice('No verified scheduled product was found for this decision draft.','error');return;}
+    const prompt=roadmapDecisions.decisionBrief(analysis,state.board?.meta?.last_sync||'');
+    if(!roadmapDecisionUI?.open('Drew brief: '+analysis.product.name,prompt,
+      state.board?.meta?.last_sync||'',trigger))
+      setNotice('Could not display the on-screen decision brief.','error');
+  }
+  function openDrewDigest(trigger){
+    if(!roadmapDecisions||!roadmapData()){
+      setNotice('A verified Roadmap snapshot is required to prepare the management digest.','error');return;
+    }
+    const prompt=roadmapDecisions.portfolioBrief(roadmapData(),state.board?.meta?.last_sync||'');
+    if(!roadmapDecisionUI?.open('Drew: Product Roadmap decision digest',prompt,
+      state.board?.meta?.last_sync||'',trigger))
+      setNotice('Could not display the Roadmap decision digest.','error');
+  }
+  function drawRoadmapDependencies(){
+    const target=byId('roadmap-dependency-list'),status=byId('roadmap-dependency-coverage');
+    if(!target||!status||!roadmapDecisions)return;
+    const source=roadmapData(),analyses=roadmapDecisions.portfolio(source);
+    const filter=byId('roadmap-dependency-search').value.trim().toLowerCase();
+    const cards=analyses.filter(a=>!filter||
+      (a.product.name+' '+a.product.cohort+' '+a.candidates.map(t=>t.name).join(' '))
+        .toLowerCase().includes(filter));
+    const partial=analyses.filter(a=>!a.coverage.complete).length;
+    const unknown=analyses.reduce((sum,a)=>sum+a.unresolved.length,0);
+    status.textContent=source?
+      analyses.length+' scheduled product(s) · '+partial+
+      ' with partial dependency coverage · '+unknown+
+      ' missing/out-of-snapshot prerequisite reference(s).'+
+      ' Dependency chain candidates are NOT a validated duration-based critical path.':
+      'Roadmap snapshot unavailable. No dependency path is claimed.';
+    target.innerHTML=cards.length?cards.map(a=>{
+      const p=a.product;
+      const caution=a.cautions.map(x=>'<p class="roadmap-dependency-note">'+esc(x)+'</p>').join('');
+      const candidates=a.candidates.filter(t=>t.unblocks>0||t.state==='blocked'||
+        t.state==='needs verification').slice(0,6);
+      const rows=candidates.map(t=>{
+        const chain=t.chain.map(id=>{
+          const task=a.taskMap.get(id);
+          return esc(task?.name||id);
+        }).join(' → ');
+        return '<li class="roadmap-dependency-task"><strong><a target="_blank" rel="noopener noreferrer" href="'+
+          esc(t.url)+'">'+esc(t.name)+'</a></strong> · '+esc(t.state)+
+          ' · '+t.unblocks+' known downstream task(s)'+
+          '<small>Known dependency chain: '+(chain||'Not reconstructed')+
+          '</small><small>ClickUp assignee: '+esc(t.assignees.join(', ')||'Not verified')+
+          (t.waitingOn?' · Waiting On: '+esc(t.waitingOn):'')+
+          '</small></li>';
+      }).join('');
+      return '<article class="roadmap-dependency-card">'+
+        '<header class="roadmap-dependency-head"><div><h3><a href="'+esc(p.url)+
+          '" target="_blank" rel="noopener noreferrer">'+esc(p.name)+'</a></h3>'+
+          '<small>'+esc(p.cohort)+' · ClickUp progress: '+(p.progress===null?'Not recorded':p.progress+'%')+
+          ' · '+(a.coverage.complete?'Sibling feed marked complete':'PARTIAL/UNVERIFIED coverage')+
+          '</small></div><button type="button" class="button" data-roadmap-drew-id="'+esc(p.id)+
+          '">View Drew Brief</button></header>'+
+        '<div class="roadmap-dependency-badges"><span>'+a.counts.unblocked+' unblocked</span>'+
+          '<span>'+a.counts.blocked+' blocked</span><span>'+a.counts['needs verification']+
+          ' dependency checks</span><span>'+a.coverage.shown+' child records available</span></div>'+
+        caution+(rows?'<ol class="roadmap-dependency-list">'+rows+'</ol>':
+          '<p class="roadmap-dependency-note">No reconstructable dependency gate candidates from this snapshot. Verify live dependencies before claiming a critical path.</p>')+
+        '</article>';
+    }).join(''):empty(!source?'Roadmap snapshot unavailable':'No matching dependency candidates',
+      !source?'Run the read-only sync before investigating.':
+        'Search for a product or task, or inspect the complete Roadmap in ClickUp.');
   }
   function drawRoadmap(){
     if(!state.board)return;
@@ -1974,6 +2053,7 @@
         !data?'Awaiting a verified source sync.':'Only red or amber tasks with resolved dependencies appear here.');
     byId('roadmap-parking-list').innerHTML=roadmapSimpleList(data?.parking||[]);
     byId('roadmap-other-list').innerHTML=roadmapSimpleList([...(data?.held||[]),...(data?.unscheduled||[])]);
+    drawRoadmapDependencies();
   }
   function copyRoadmapReview(){
     const rows=roadmapData()?.parking||[];
@@ -2453,13 +2533,21 @@
       const button=event.target.closest('button[data-initiative-action]');
       if(button&&byId('improvements-workspace').contains(button))handleInitiativeAction(button);
     });
-    ['roadmap-search','roadmap-alert-search','roadmap-filter'].forEach(function(id){
+    ['roadmap-search','roadmap-alert-search','roadmap-filter','roadmap-dependency-search'].forEach(function(id){
       byId(id).addEventListener(id==='roadmap-filter'?'change':'input',drawRoadmap);
     });
     document.querySelectorAll('[data-roadmap-tab]').forEach(function(button){
       button.addEventListener('click',()=>selectRoadmapTab(button.dataset.roadmapTab));
     });
     byId('roadmap-copy-review').addEventListener('click',copyRoadmapReview);
+    byId('roadmap-drew-digest').addEventListener('click',function(){openDrewDigest(this);});
+    for(const container of ['roadmap-workspace','overview-workspace']){
+      byId(container).addEventListener('click',function(event){
+        const button=event.target.closest('[data-roadmap-drew-id]');
+        if(button&&byId(container).contains(button))
+          openDrewBrief(button.dataset.roadmapDrewId,button);
+      });
+    }
     document.querySelectorAll('[data-workspace]').forEach(function(b){
       b.addEventListener('click',function(){selectWorkspace(this.dataset.workspace);});
     });
