@@ -18,6 +18,7 @@
  gap:15px;min-width:0}
 .followup-composer-side{display:flex;flex-direction:column;gap:9px;min-width:0}
 .followup-composer-side h3{font-size:13px;font-weight:780;line-height:1.4;margin:0}
+.followup-composer-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
 .followup-composer-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .followup-composer-controls button,.followup-composer-regenerate{padding:8px 10px;
  min-height:36px;background:var(--white);color:var(--ink);border:1px solid var(--line);
