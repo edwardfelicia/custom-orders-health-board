@@ -178,7 +178,9 @@
      if(current!==session)return;
      if(!Array.isArray(verified)||verified.length!==items.length)
        throw Error('Saved record count could not be verified. Refresh history before retrying.');
-     session.events=[...verified,...session.events]
+     const merged=new Map(session.events.map(event=>[event.id,event]));
+     verified.forEach(event=>merged.set(event.id,event));
+     session.events=[...merged.values()]
        .sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id)).slice(0,500);
      session.selected.clear();
      $('followup-tracker-confirm').checked=false;
