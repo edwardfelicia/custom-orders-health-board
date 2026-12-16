@@ -1,5 +1,5 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261217-whole-product-actions';
+const VERSION='nf-focus-shell-20261217-followup-google-chat-all';
 const FILES=['./','./index.html','./styles.css','./responsive.css','./initiative-focus.css','./dark-mode.css',
   './focus-companion.css','./select-controls.css','./review-brief.css','./activity-ui.css','./button-alignment.css','./roadmap.css','./roadmap-decisions.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',

@@ -596,13 +596,17 @@ async function main(){
       console.error('SMART FOLLOWUP QA DIAGNOSTICS (synthetic only): '+JSON.stringify(diag));
     }
     assert.equal(await items.count(),2);
-    assert.match(await items.filter({hasText:'QA Name Approval'}).innerText(),/Excluded from draft/);
-    assert.match(await items.filter({hasText:'QA Custom Waiting'}).innerText(),/Draft candidate/);
+    assert.match(await items.filter({hasText:'QA Name Approval'}).innerText(),/Verify before sending/);
+    assert.match(await items.filter({hasText:'QA Custom Waiting'}).innerText(),/Check-in candidate/);
+    assert.match(await page.locator('#followup-copy').innerText(),/Copy all 2 for Chat/);
     await page.locator('#followup-copy').click();
     await page.waitForTimeout(100);
     const draft=await page.evaluate(()=>navigator.clipboard.readText());
     assert(draft.includes('QA Custom Waiting'));
-    assert(!draft.includes('QA Name Approval'));
+    assert(draft.includes('QA Name Approval'));
+    assert(draft.includes('Product Roadmap — QA First Product'));
+    assert.equal((draft.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,2);
+    assert(!draft.includes('[Product Roadmap]'));
     await page.locator('#followup-fab').click();
   });
   await check('Action owner selection saves only private preferences',async()=>{
