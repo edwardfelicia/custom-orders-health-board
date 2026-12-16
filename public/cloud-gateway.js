@@ -1,7 +1,7 @@
 /* Authenticated cloud gateway. The Firestore rules, not this JS, enforce access.
  * Writes only per-user plans, preferences and time tracking. ClickUp remains GET-only.
  */
-import {collection,doc,getDoc,getDocs,setDoc,deleteDoc,onSnapshot,query,orderBy,limit,
+import {collection,doc,getDoc,getDocFromServer,getDocs,setDoc,deleteDoc,onSnapshot,query,orderBy,limit,
   runTransaction,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 export function createCloudGateway(db,viewer) {
@@ -114,25 +114,66 @@ export function createCloudGateway(db,viewer) {
     });
     await Promise.all(all);
   }
-  async function createActivityEvent(event){
+  // The immutable private journal records the user's assertion, not a message
+  // from Google Chat and never an automatic ClickUp action. No message body stored.
+  function validReviewDate(value){
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+    const d=new Date(value+'T00:00:00Z');
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;
+  }
+  function prepareActivity(event){
     if(!event||typeof event!=='object')throw new Error('Missing event');
-    const {taskKey,eventType,sourceUrl,recipient=''}=event;
+    const {taskKey,eventType,sourceUrl,recipient='',reviewOn=''}=event;
     if(!/^(custom|guild|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(String(taskKey||'')))
       throw new Error('Invalid task reference');
     if(!['investigated','recommended','approved','request-assigned','reply-observed',
-      'completed','needs-verification'].includes(eventType))throw new Error('Invalid event type');
+      'completed','needs-verification','chat-sent','chat-reply-observed',
+      'chat-checkback-scheduled'].includes(eventType))throw new Error('Invalid event type');
     if(!/^https:\/\/app\.clickup\.com\/t\/[A-Za-z0-9_-]{1,90}\/?$/.test(String(sourceUrl||'')))
       throw new Error('Link must be the exact ClickUp task URL with no query strings');
-    if(typeof recipient!=='string'||recipient.length>80||
-      (eventType==='request-assigned'&&!recipient.trim()))throw new Error('Verified recipient required');
+    if(sourceUrl.replace(/\/$/,'').split('/').pop()!==taskKey.split(':')[1])
+      throw new Error('Task link does not match the exact task reference');
+    if(typeof recipient!=='string'||recipient.length>80||/[\r\n<>]/.test(recipient))
+      throw new Error('Invalid verified recipient');
+    const who=recipient.trim();
+    const chat=['chat-sent','chat-reply-observed','chat-checkback-scheduled'].includes(eventType);
+    if((eventType==='request-assigned'||chat)&&!who)
+      throw new Error('Verified recipient required');
+    if(typeof reviewOn!=='string'||(reviewOn&&!validReviewDate(reviewOn)))
+      throw new Error('Invalid check-back date');
+    if(reviewOn&&!['chat-sent','chat-checkback-scheduled'].includes(eventType))
+      throw new Error('Date is only allowed on a manually recorded chat send or check-back');
+    if(eventType==='chat-checkback-scheduled'&&!reviewOn)
+      throw new Error('A check-back date is required');
+    return {taskKey,eventType,sourceUrl,recipient:who,reviewOn};
+  }
+  async function createActivityEvent(event){
+    const payload=prepareActivity(event);
     const eventId=(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')?
       crypto.randomUUID():'e'+Date.now()+'_'+Math.random().toString(36).slice(2,14);
     const ref=doc(activityCol(),eventId);
-    await setDoc(ref,{taskKey,eventType,sourceUrl,recipient,recordedAt:serverTimestamp()});
-    // Do not claim a durable cloud record from a local optimistic UI update.
-    const saved=await getDoc(ref);
+    await setDoc(ref,{...payload,recordedAt:serverTimestamp()});
+    const saved=await getDocFromServer(ref);
     if(!saved.exists())throw new Error('Private journal readback failed');
     return {id:eventId,data:saved.data()};
+  }
+  async function createActivityEvents(events){
+    if(!Array.isArray(events)||!events.length||events.length>100)
+      throw new Error('Select between 1 and 100 tasks to record');
+    const records=events.map(prepareActivity);
+    if(new Set(records.map(e=>e.taskKey)).size!==records.length)
+      throw new Error('Duplicate task in one manual confirmation');
+    if(new Set(records.map(e=>e.eventType)).size!==1||
+      new Set(records.map(e=>e.recipient.toLowerCase())).size!==1)
+      throw new Error('Batch must confirm one recipient and one type of action');
+    const refs=records.map(()=>doc(activityCol()));
+    const batch=writeBatch(db);
+    records.forEach((record,i)=>batch.set(refs[i],{...record,recordedAt:serverTimestamp()}));
+    await batch.commit(); // Atomic: no partially recorded task set.
+    const saved=await Promise.all(refs.map(ref=>getDocFromServer(ref)));
+    if(saved.some(doc=>!doc.exists()))
+      throw new Error('Cloud write completed but readback is uncertain. Refresh history before retrying.');
+    return saved.map((snap,i)=>({id:refs[i].id,data:snap.data()}));
   }
   function subscribeFocus(onData,onError){
     return onSnapshot(focusDoc(),snap=>onData(snap.exists()?snap.data():null,
@@ -162,5 +203,5 @@ export function createCloudGateway(db,viewer) {
     });
   }
   return{readPersonal,subscribePersonal,savePreferences,saveAction,saveReview,
-    saveReviewsBatch,clearReviews,createActivityEvent,subscribeFocus,subscribeSessions,commandFocus};
+    saveReviewsBatch,clearReviews,createActivityEvent,createActivityEvents,subscribeFocus,subscribeSessions,commandFocus};
 }
