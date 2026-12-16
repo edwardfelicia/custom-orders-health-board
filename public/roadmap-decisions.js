@@ -96,7 +96,7 @@
    if(!complete)cautions.push(hasReview?
      'Partial child-task coverage; some dependency links or downstream tasks may be absent.':
      'Full sibling task feed unavailable; using action-ready tasks only. Dependencies cannot be fully reconstructed.');
-   if(unresolved.size)cautions.push(unresolved.size+' prerequisite ID(s) missing from the available snapshot; confirm in live ClickUp.');
+   if(unresolved.size)cautions.push(unresolved.size+' prerequisite ID(s) missing/outside the available snapshot: '+[...unresolved].slice(0,12).join(', ')+(unresolved.size>12?' (additional IDs omitted)':'')+'. Confirm in live ClickUp.');
    if(cycles.size)cautions.push('Cycle detected in available dependency references; verify the actual ClickUp graph.');
    if(tasks.some(t=>t.state==='unverified'))cautions.push('Some tasks have unverified dependency state.');
    if(!tasks.length)cautions.push('No usable child-task records for this product in the available snapshot.');
