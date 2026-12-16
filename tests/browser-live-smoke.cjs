@@ -358,10 +358,12 @@ async function main(){
     await fullButton.click();
     const after=await page.evaluate(()=>navigator.clipboard.readText());
     assert.equal(after,original);
-    assert.equal((await page.locator('#roadmap-reviewed-bar [data-reviewed-count]').innerText()).trim(),'1');
     assert.equal(await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='saveReview').length)>0,true);
     await page.locator('#roadmap-search').fill('');
+    await page.locator('[data-roadmap-tab="alerts"]').click();
+    assert.equal((await page.locator('#roadmap-reviewed-bar [data-reviewed-count]').innerText()).trim(),'1');
     await page.locator('#roadmap-reviewed-bar [data-undo-reviews]').click();
+    await page.locator('[data-roadmap-tab="products"]').click();
     // Keep all later synthetic checks independent from this review marker.
     const layout=await bar.evaluate(el=>{
       const box=el.getBoundingClientRect();
