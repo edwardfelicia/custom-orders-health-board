@@ -48,3 +48,7 @@
  .activity-dialog{max-height:94dvh}
  .activity-open{font-size:10px;padding:7px}
 }
+
+#activity-review-row{display:flex;flex-direction:column;gap:6px}
+#activity-review-row[hidden]{display:none}
+#activity-review-date{font:inherit;padding:10px 12px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);max-width:100%}

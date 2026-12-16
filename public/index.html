@@ -842,8 +842,12 @@
         <label for="activity-type">What did you personally verify?</label>
         <select id="activity-type" required></select>
         <div id="activity-recipient-row" hidden>
-          <label for="activity-recipient">Person shown on the live ClickUp Assigned Comment</label>
+          <label id="activity-recipient-label" for="activity-recipient">Person shown on the live ClickUp Assigned Comment</label>
           <input id="activity-recipient" maxlength="80" placeholder="Exact verified recipient" autocomplete="off">
+        </div>
+        <div id="activity-review-row" hidden>
+          <label for="activity-review-date">Next check-back (optional after sending, required when scheduling)</label>
+          <input type="date" id="activity-review-date">
         </div>
         <a id="activity-open-clickup" href="https://app.clickup.com/" target="_blank" rel="noopener noreferrer">Open exact task in ClickUp ↗</a>
         <label class="activity-attest"><input type="checkbox" id="activity-confirm" required>

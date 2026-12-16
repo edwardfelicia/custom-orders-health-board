@@ -20,6 +20,7 @@
      title.textContent=label+' · '+core().compactTime(event);
      li.appendChild(title);
      if(event.recipient){const who=document.createElement('span');who.textContent=' · Recipient: '+event.recipient;li.appendChild(who);}
+     if(event.reviewOn){const date=document.createElement('span');date.textContent=' · Next check-back: '+event.reviewOn;li.appendChild(date);}
      const link=document.createElement('a');link.href=event.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent=' Open ClickUp task ↗';
      li.appendChild(link);list.appendChild(li);
    }
@@ -30,7 +31,14 @@
    $('activity-title').textContent=active.title;
    $('activity-origin').textContent='Task '+active.key+' · Snapshot '+(active.syncedAt||'not verified');
    $('activity-open-clickup').href=active.url;
-   $('activity-recipient-row').hidden=$('activity-type').value!=='request-assigned';
+   const kind=$('activity-type').value,chat=kind.startsWith('chat-');
+   $('activity-recipient-row').hidden=kind!=='request-assigned'&&!chat;
+   $('activity-recipient-label').textContent=kind==='request-assigned'?
+     'Person shown on the live ClickUp Assigned Comment':
+     'Person you personally contacted / verified in Google Chat';
+   $('activity-review-row').hidden=!['chat-sent','chat-checkback-scheduled'].includes(kind);
+   $('activity-review-date').disabled=$('activity-review-row').hidden;
+   $('activity-review-date').required=kind==='chat-checkback-scheduled';
    $('activity-save').disabled=busy||!active.ready;
    $('activity-status').textContent=active.ready?'Private per-user cloud journal · entries are user-confirmed, not independently verified.':
      'Private cloud not connected. Recording is unavailable; nothing will be saved.';
@@ -53,17 +61,27 @@
      if(!active||!active.ready||busy||!saveHandler)return;
      const confirmed=$('activity-confirm').checked;
      if(!confirmed){$('activity-status').textContent='Confirm you personally checked the evidence before recording.';return;}
-     const eventType=select.value,recipient=eventType==='request-assigned'?
-       $('activity-recipient').value.trim():'';
-     if(eventType==='request-assigned'&&!recipient){
-       $('activity-status').textContent='Enter the exact verified Assigned Comment recipient.';return;
+     const eventType=select.value,
+       recipient=(eventType==='request-assigned'||eventType.startsWith('chat-'))?
+         $('activity-recipient').value.trim():'',
+       reviewOn=['chat-sent','chat-checkback-scheduled'].includes(eventType)?
+         $('activity-review-date').value:'';
+     if((eventType==='request-assigned'||eventType.startsWith('chat-'))&&!recipient){
+       $('activity-status').textContent='Enter the exact person you personally verified.';return;
+     }
+     if(reviewOn&&!core().validDate(reviewOn)){
+       $('activity-status').textContent='Choose a real calendar date.';return;
+     }
+     if(eventType==='chat-checkback-scheduled'&&!reviewOn){
+       $('activity-status').textContent='A check-back date is required.';return;
      }
      busy=true;refresh();$('activity-status').textContent='Saving to the private cloud…';
      try{
-       await saveHandler({taskKey:active.key,eventType,sourceUrl:active.url,recipient});
+       await saveHandler({taskKey:active.key,eventType,sourceUrl:active.url,recipient,reviewOn});
        $('activity-confirm').checked=false;
        $('activity-recipient').value='';
-       $('activity-status').textContent='Saved to private cloud. Live ClickUp state must still be independently checked.';
+       $('activity-review-date').value='';
+       $('activity-status').textContent='Saved to private cloud. Chat sending and live ClickUp state are not independently verified.';
      }catch(error){$('activity-status').textContent='Not saved. '+(error?.message||'Check cloud permissions and retry.');}
      finally{busy=false;$('activity-save').disabled=!active?.ready;}
    });
@@ -74,6 +92,7 @@
    active={key,url:config.url,title:String(config.title||config.id),syncedAt:config.syncedAt||'',ready:!!config.ready};
    items=events||[];saveHandler=onSave;returnFocus=trigger;
    $('activity-type').value='investigated';$('activity-recipient').value='';
+   $('activity-review-date').value='';
    $('activity-confirm').checked=false;refresh();$('activity-dialog').showModal();return true;
  }
  function update(events,ready){
