@@ -119,73 +119,11 @@ service cloud.firestore {
         && request.resource.data.recipient is string
         && request.resource.data.recipient.size() <= 80
         && (request.resource.data.eventType != 'request-assigned' || request.resource.data.recipient.size() > 0)
-        && ( !(request.resource.data.eventType in ['chat-sent','chat-reply-observed','chat-checkback-scheduled'])
-          || request.resource.data.recipient.size() > 0 )
+        && (!(request.resource.data.eventType in ['chat-sent','chat-reply-observed','chat-checkback-scheduled'])
+          || request.resource.data.recipient.size() > 0)
         && request.resource.data.get('reviewOn','') is string
         && (request.resource.data.get('reviewOn','') == '' ||
-          request.resource.data.get('reviewOn','').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
-      allow update, delete: if false;
-    }
-    match /privateUsers/{userId}/focus/current {
-      allow get: if owns(userId);
-      allow list, delete: if false;
-      allow create, update: if owns(userId)
-        && request.resource.data.keys().hasOnly([
-          'phase','sessionId','startedAt','endsAt','durationMs','remainingMs',
-          'pausedFrom','cycle','focusOwnerId','alarmDeviceId','eventId',
-          'eventType','eventAt','lastBreakWasLong','updatedAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'phase','sessionId','startedAt','endsAt','durationMs','remainingMs',
-          'pausedFrom','cycle','focusOwnerId','alarmDeviceId','eventId','eventType','eventAt','updatedAt'
-        ])
-        && request.resource.data.phase in [
-          'idle','focus','shortBreak','longBreak','paused','ready','breakReady'
-        ]
-        && request.resource.data.sessionId is string
-        && request.resource.data.sessionId.size() <= 100
-        && request.resource.data.focusOwnerId.size() <= 100
-        && request.resource.data.alarmDeviceId.size() <= 100
-        && request.resource.data.eventId.size() <= 130
-        && request.resource.data.eventType in ['','focusDone','breakDone']
-        && request.resource.data.cycle is int
-        && request.resource.data.cycle >= 0
-        && request.resource.data.cycle <= 12
-        && request.resource.data.startedAt is number
-        && request.resource.data.endsAt is number
-        && request.resource.data.durationMs is number
-        && request.resource.data.remainingMs is number
-        && request.resource.data.eventAt is number
-        && request.resource.data.updatedAt == request.time;
-    }
-    match /privateUsers/{userId}/sessions/{sessionId} {
-      allow get, list: if owns(userId);
-      // Completions are immutable. The focus transaction writes one session once.
-      allow create: if owns(userId)
-        && sessionId.matches('^[A-Za-z0-9_-]{1,100}$')
-        && request.resource.data.keys().hasOnly([
-          'sessionId','kind','durationSec','startedAt','endedAt','dateManila','recordedAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'sessionId','kind','durationSec','startedAt','endedAt','dateManila','recordedAt'
-        ])
-        && request.resource.data.sessionId == sessionId
-        && request.resource.data.kind in ['focus','shortBreak','longBreak']
-        && request.resource.data.durationSec is int
-        && request.resource.data.durationSec >= 1
-        && request.resource.data.durationSec <= 10800
-        && request.resource.data.startedAt is number
-        && request.resource.data.endedAt is number
-        && request.resource.data.dateManila.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.recordedAt == request.time;
-      allow update, delete: if false;
-    }
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-))
+          request.resource.data.get('reviewOn','').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
         && (request.resource.data.get('reviewOn','') == '' ||
           request.resource.data.eventType in ['chat-sent','chat-checkback-scheduled'])
         && (request.resource.data.eventType != 'chat-checkback-scheduled' ||
