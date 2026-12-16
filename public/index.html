@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./review-brief.css">
   <link rel="stylesheet" href="./activity-ui.css">
   <link rel="stylesheet" href="./followup-composer.css">
+  <link rel="stylesheet" href="./followup-tracker.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
 <body>
@@ -685,6 +686,17 @@
       aria-label="Select a teammate"></div>
     <p class="followup-status" id="followup-status" role="status" aria-live="polite">Waiting for the latest ClickUp snapshot.</p>
     <ol id="followup-items" class="followup-items" aria-label="All explicitly Waiting On tasks"></ol>
+    <section class="followup-contact" aria-label="Manually recorded Google Chat follow-ups">
+      <div class="followup-contact-header">
+        <strong>Google Chat history</strong>
+        <button type="button" id="followup-history-open" class="followup-contact-open">Record / review</button>
+      </div>
+      <p id="followup-contact-summary" class="followup-contact-summary" role="status">No manually recorded Google Chat contact yet.</p>
+      <details id="followup-contact-history" class="followup-contact-history">
+        <summary>Recent user-confirmed records <span id="followup-contact-count">0</span></summary>
+        <ol id="followup-contact-events" aria-label="Recent manual Google Chat events"></ol>
+      </details>
+    </section>
     <details id="waiting-on-review" class="followup-review" hidden>
       <summary>Waiting On to verify <span id="waiting-on-review-count">0</span></summary>
       <p>These statuses suggest a pending handoff. Check ClickUp before choosing a person.</p>
@@ -734,9 +746,62 @@
       </div>
       <footer class="followup-composer-footer">
         <p id="followup-composer-feedback" class="followup-composer-feedback" role="status" aria-live="polite"></p>
+        <button type="button" id="followup-composer-record" class="followup-composer-regenerate"
+          disabled>Record sent after sending</button>
         <button type="button" id="followup-composer-copy" class="followup-composer-copy"
           disabled>Copy selected tasks</button>
       </footer>
+    </div>
+  </dialog>
+
+
+  <dialog id="followup-tracker-dialog" class="followup-tracker-dialog"
+    aria-labelledby="followup-tracker-title" aria-describedby="followup-tracker-source">
+    <div class="followup-tracker-layout">
+      <header class="followup-tracker-head">
+        <div><span class="followup-tracker-eyebrow">PRIVATE JOURNAL · MANUAL CONFIRMATION ONLY</span>
+          <h2 id="followup-tracker-title">Google Chat follow-up history</h2></div>
+        <button type="button" id="followup-tracker-close" class="followup-tracker-close"
+          aria-label="Close follow-up history">×</button>
+      </header>
+      <p id="followup-tracker-source" class="followup-tracker-source">Read-only ClickUp snapshot.</p>
+      <p class="followup-tracker-explainer">Copying a message never marks it as sent. Only record an action you actually performed and verified. A journal entry does not independently verify delivery, a reply, or ClickUp completion.</p>
+      <div class="followup-tracker-grid">
+        <form id="followup-tracker-form" class="followup-tracker-form">
+          <label for="followup-tracker-type">What did you personally verify?</label>
+          <select id="followup-tracker-type" required>
+            <option value="chat-sent">I sent a Google Chat message</option>
+            <option value="chat-reply-observed">I verified a Google Chat reply</option>
+            <option value="chat-checkback-scheduled">I scheduled my next check-back</option>
+          </select>
+          <div class="followup-tracker-choice-controls" role="group" aria-label="Choose tasks for this record">
+            <button type="button" id="followup-tracker-select-all">Select all tasks</button>
+            <button type="button" id="followup-tracker-select-none">Clear selections</button>
+          </div>
+          <p id="followup-tracker-selected" class="followup-tracker-selected" role="status">Select tasks you actually contacted.</p>
+          <ul id="followup-tracker-items" class="followup-tracker-items" aria-label="Tasks to record"></ul>
+          <label id="followup-tracker-date-row" class="followup-tracker-date-row" for="followup-tracker-date">
+            Next check-back date (optional after sending; required to schedule)
+            <input type="date" id="followup-tracker-date">
+          </label>
+          <p id="followup-tracker-warning" class="followup-tracker-warning">Review the actual Google Chat conversation.</p>
+          <label id="followup-tracker-duplicate-row" class="followup-tracker-attest followup-tracker-duplicate" hidden>
+            <input type="checkbox" id="followup-tracker-duplicate">
+            I checked the previous contact and confirm this is a NEW message, not a duplicate entry.
+          </label>
+          <label class="followup-tracker-attest">
+            <input type="checkbox" id="followup-tracker-confirm" required>
+            <span id="followup-tracker-confirm-label">I personally verified the action for every selected task.</span>
+          </label>
+          <button type="submit" class="followup-tracker-save" id="followup-tracker-save" disabled>Record verified step</button>
+        </form>
+        <section class="followup-tracker-history-side" aria-labelledby="followup-tracker-history-title">
+          <h3 id="followup-tracker-history-title">User-confirmed history (<span id="followup-tracker-history-count">0</span>)</h3>
+          <p>Recent records for this teammate, including tasks no longer visible in Waiting On. Times are UTC. Check the live conversation before relying on a record.</p>
+          <ol id="followup-tracker-history" class="followup-tracker-history" aria-label="Private Google Chat contact history"></ol>
+        </section>
+      </div>
+      <p id="followup-tracker-status" class="followup-tracker-status" role="status" aria-live="polite"></p>
     </div>
   </dialog>
 
@@ -821,6 +886,7 @@
   <script src="./overview-core.js"></script>
   <script src="./team-followups.js"></script>
   <script src="./followup-composer.js"></script>
+  <script src="./followup-tracker.js"></script>
   <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
   <script src="./cloud-model.js"></script>
