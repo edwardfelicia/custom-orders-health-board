@@ -1,0 +1,90 @@
+/* Manual Google Chat follow-up history. Private journal; no message sending. */
+.followup-contact{padding:11px 16px 12px;border-top:1px solid var(--line);
+ color:var(--ink);background:var(--white);display:grid;gap:6px}
+.followup-contact-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.followup-contact-header strong{font-size:11px;font-weight:780}
+.followup-contact-open{font:inherit;font-weight:760;font-size:11px;line-height:1.3;
+ min-height:35px;border:1px solid var(--line);border-radius:8px;
+ background:var(--white);color:var(--blue);padding:6px 10px}
+.followup-contact-open:disabled{opacity:.55;cursor:default}
+.followup-contact-summary{margin:0;font-size:10px;line-height:1.55;color:var(--muted)}
+.followup-contact-history summary{cursor:pointer;font-size:11px;font-weight:740;color:var(--blue);padding:4px 0}
+.followup-contact-history ol{list-style:none;margin:4px 0 0;padding:0;max-height:140px;overflow:auto}
+.followup-contact-history li{display:grid;gap:4px;padding:7px 0;border-top:1px solid var(--line)}
+.followup-contact-history li>span{font-size:10px;line-height:1.45;color:var(--muted)}
+.followup-contact-history button{font:inherit;font-size:11px;text-align:left;color:var(--ink);
+ background:transparent;border:0;padding:0;text-decoration:underline;text-decoration-color:var(--line)}
+.followup-tracker-dialog{color:var(--ink);background:var(--white);border:1px solid var(--line);
+ border-radius:15px;width:min(910px,calc(100dvw - 24px));max-width:calc(100dvw - 24px);
+ max-height:92dvh;padding:0;box-shadow:0 25px 65px #0005}
+.followup-tracker-dialog::backdrop{background:rgba(5,15,30,.76)}
+.followup-tracker-layout{padding:19px;max-height:91dvh;overflow-y:auto;
+ display:flex;flex-direction:column;gap:13px}
+.followup-tracker-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.followup-tracker-head h2{margin:3px 0 0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.followup-tracker-eyebrow{font-weight:800;font-size:10px;letter-spacing:.07em;color:var(--muted)}
+.followup-tracker-close{font:inherit;font-size:21px;min-width:39px;min-height:39px;
+ border:1px solid var(--line);color:var(--ink);background:var(--white);border-radius:9px}
+.followup-tracker-source{font-size:11px;line-height:1.5;color:var(--muted);margin:0}
+.followup-tracker-explainer{margin:0;padding:9px 11px;border:1px solid var(--line);
+ background:var(--bg);border-radius:8px;font-size:11px;line-height:1.5}
+.followup-tracker-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+ gap:16px;align-items:start;min-width:0}
+.followup-tracker-form{min-width:0;display:flex;flex-direction:column;gap:9px}
+.followup-tracker-form>label,.followup-tracker-form h3{font-size:12px;font-weight:770;margin:0;color:var(--ink)}
+.followup-tracker-form select,.followup-tracker-form input[type="date"]{font:inherit;width:100%;min-height:40px;
+ background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.followup-tracker-choice-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.followup-tracker-choice-controls button{font:inherit;font-size:11px;font-weight:730;
+ border:1px solid var(--line);color:var(--ink);background:var(--white);
+ padding:8px 10px;min-height:35px;border-radius:8px}
+.followup-tracker-selected,.followup-tracker-warning{font-size:10.5px;line-height:1.5;
+ color:var(--muted);margin:0}
+.followup-tracker-warning{border:1px solid var(--line);border-radius:8px;
+ background:var(--bg);color:var(--ink);padding:8px 10px}
+.followup-tracker-items{border:1px solid var(--line);border-radius:9px;list-style:none;
+ margin:0;padding:0;min-height:90px;max-height:33dvh;overflow:auto;background:var(--bg)}
+.followup-tracker-item{padding:10px;border-bottom:1px solid var(--line)}
+.followup-tracker-item:last-child{border-bottom:0}
+.followup-tracker-task{display:flex;gap:8px;align-items:flex-start;color:var(--ink)}
+.followup-tracker-task input{flex:0 0 auto;width:17px;height:17px;margin:1px 0 0;accent-color:var(--blue)}
+.followup-tracker-task strong{font-size:11.5px;line-height:1.45;overflow-wrap:anywhere}
+.followup-tracker-task-context,.followup-tracker-task-status{
+ font-size:10px;line-height:1.45;margin:4px 0 0 25px;color:var(--muted);overflow-wrap:anywhere}
+.followup-tracker-task-status{color:var(--ink)}
+.followup-tracker-task-link{font-size:10px;color:var(--blue);font-weight:700;
+ margin:5px 0 0 25px;display:inline-block}
+.followup-tracker-date-row{display:flex;flex-direction:column;gap:5px}
+.followup-tracker-attest{display:flex;gap:9px;align-items:flex-start;
+ padding:10px;border:1px solid var(--line);border-radius:8px;
+ background:var(--bg);font-size:11px;line-height:1.5;color:var(--ink)}
+.followup-tracker-attest input{width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--blue)}
+.followup-tracker-duplicate{border-color:var(--amber);background:var(--amber-soft)}
+.followup-tracker-save{font:inherit;font-weight:780;font-size:12px;min-height:44px;
+ border:1px solid var(--navy);background:var(--navy);color:#fff;
+ padding:10px 16px;border-radius:9px}
+.followup-tracker-save:disabled{opacity:.45;cursor:default}
+.followup-tracker-history-side{min-width:0;display:flex;flex-direction:column;gap:8px}
+.followup-tracker-history-side h3{font-size:13px;margin:0;color:var(--ink)}
+.followup-tracker-history-side>p{font-size:10.5px;color:var(--muted);line-height:1.5;margin:0}
+.followup-tracker-history{list-style:none;margin:0;padding:0;border:1px solid var(--line);
+ border-radius:9px;max-height:57dvh;min-height:140px;overflow:auto}
+.followup-tracker-history-row{display:grid;gap:3px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.followup-tracker-history-row:last-child{border-bottom:0}
+.followup-tracker-history-row strong{font-size:11px;line-height:1.45;color:var(--ink)}
+.followup-tracker-history-row span{font-size:10px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.followup-tracker-history-row a{font-size:10.5px;color:var(--blue);font-weight:700}
+.followup-tracker-empty{padding:15px;font-size:11px;color:var(--muted)}
+.followup-tracker-status{font-size:11px;line-height:1.5;margin:0;min-height:14px;color:var(--ink)}
+.followup-tracker-dialog :is(button,select,input,a):focus-visible,
+.followup-contact :is(button,summary):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+html[data-theme="dark"] .followup-tracker-save{background:#315478;border-color:#476c94;color:#fff}
+@media(max-width:700px){
+ .followup-tracker-dialog{width:calc(100dvw - 12px);max-width:calc(100dvw - 12px);max-height:94dvh}
+ .followup-tracker-layout{max-height:94dvh;padding:12px;gap:10px}
+ .followup-tracker-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .followup-tracker-items{max-height:29dvh}
+ .followup-tracker-history{max-height:23dvh;min-height:90px}
+ .followup-tracker-save{width:100%}
+ .followup-tracker-head h2{font-size:17px}
+}
