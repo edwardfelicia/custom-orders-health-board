@@ -7,6 +7,7 @@
   const focusQueue=window.NFFocusQueue;
   const initiativeFocus=window.NFInitiativeFocus;
   const productFocus=window.NFProductFocus;
+  const productReviewContext=window.NFProductReviewContext;
   const roadmapDecisions=window.NFRoadmapDecisions;
   const roadmapDecisionUI=window.NFRoadmapDecisionUI;
   const actionCore=window.NFActionCore;
@@ -675,6 +676,54 @@
       setTimeout(function(){if(button.isConnected)button.textContent=label;},2500);
     }).catch(function(){
       setNotice('Clipboard access failed. Use HTTPS, allow clipboard permission and try again.','error');
+    });
+  }
+  function prepareProductReviewFromRoadmap(productId){
+    const context=productReviewContext?.resolve(roadmapData(),productId);
+    if(!context||typeof window.claudePrompts?.roadmapProduct!=='function')
+      throw Error('The product is no longer in the current Roadmap snapshot');
+    // Snapshot review history and internal check-backs are independent of
+    // whether the task is currently visible in Address the next alert.
+    const all=portfolio?.build(state.board,(kind,id)=>
+      reviews.isHidden(reviewed,kind,id,syncId()))?.priorities||[];
+    const groupKey=productFocus?.groupActionId(productId,all)||'';
+    const nextReview=groupKey?
+      actionStore.get(actionPlan,'roadmap',groupKey).review||'':'';
+    const syncedAt=state.board?.meta?.last_sync||'';
+    const task=context.product;
+    const full=window.claudePrompts.roadmapProduct(task,context.siblings,context.alerts,{
+      coverageComplete:context.coverageComplete,nextReview
+    })+'\n\nLAUNCH PRIORITIES HANDOFF: This whole-product prompt is available independently of the daily Focus queue. The red/amber IDs above are snapshot warnings, including any already marked Reviewed. They are not proof that an action is still needed. Verify the live parent, all current children and prior communications before making recommendations.';
+    const quick=quickReviewContent(task,'roadmapProduct',{
+      ...context,action:{group:'product review',
+        evidence:'Opened from Launch priorities; not limited to the current alert queue',
+        nextReview}
+    });
+    return {task,full,quick,syncedAt};
+  }
+  function openProductPromptFromRoadmap(button){
+    const productId=String(button.dataset.roadmapProductPromptId||'');
+    const mode=String(button.dataset.roadmapProductPromptMode||'');
+    if(!['full','quick','view'].includes(mode))return;
+    let content;
+    try{content=prepareProductReviewFromRoadmap(productId);}
+    catch(error){
+      setNotice('Could not build the full product review from this snapshot. Refresh the Roadmap and retry.','error');
+      return;
+    }
+    if(mode==='view'){
+      if(!window.NFReviewBriefUI?.open(content,button))
+        setNotice('The on-screen Product Review Brief could not be opened.','error');
+      return;
+    }
+    const original=button.textContent,copy=mode==='full'?content.full:content.quick;
+    copyText(copy).then(function(){
+      button.textContent='Copied!';
+      setNotice((mode==='full'?'Full':'Quick')+' whole-product prompt copied for "'+
+        content.task.name+'". This is a read-only snapshot; check live ClickUp. Nothing was sent or edited.');
+      setTimeout(function(){if(button.isConnected)button.textContent=original;},2500);
+    }).catch(function(){
+      setNotice('Clipboard access failed. Use View Review Brief on this product to read and copy the on-screen text.','error');
     });
   }
   function copyProductReviewPrompt(button){
@@ -1921,7 +1970,16 @@
       ' · '+esc(p.blocked)+' dependency-blocked'+(p.needs_verification?' · '+esc(p.needs_verification)+' to verify':'')+
       '</div></div><span class="roadmap-period">'+esc(p.target_launch)+'</span></div>'+
       roadmapProgress(p)+
-      '<div class="roadmap-decision-shortcut"><button type="button" class="button" data-roadmap-drew-id="'+esc(p.task_id)+'">View Drew Brief</button></div>'+
+      '<div class="roadmap-product-actions" role="group" aria-label="Product review actions for '+esc(p.name)+'">'+
+        '<button type="button" class="claude-copy-btn" data-roadmap-product-prompt-id="'+esc(p.task_id)+
+          '" data-roadmap-product-prompt-mode="full" aria-label="Copy full product investigation prompt for '+esc(p.name)+'">Copy Full Product Prompt</button>'+
+        '<button type="button" class="claude-copy-btn claude-copy-quick-btn" data-roadmap-product-prompt-id="'+esc(p.task_id)+
+          '" data-roadmap-product-prompt-mode="quick" aria-label="Copy quick product investigation prompt for '+esc(p.name)+'">Copy Quick Prompt</button>'+
+        '<button type="button" class="review-brief-open" data-roadmap-product-prompt-id="'+esc(p.task_id)+
+          '" data-roadmap-product-prompt-mode="view" aria-label="View AI review brief for '+esc(p.name)+'">View Review Brief</button>'+
+        '<button type="button" class="button" data-roadmap-drew-id="'+esc(p.task_id)+
+          '" aria-label="View Drew decision brief for '+esc(p.name)+'">View Drew Brief</button>'+
+      '</div>'+
       '<details><summary>'+esc(items.length)+' actionable task'+(items.length===1?'':'s')+
       ' · '+esc(p.red)+' red, '+esc(p.amber)+' amber, '+esc(p.green)+' green</summary>'+
       (sorted.length?sorted.map(roadmapTaskLine).join(''):'<div class="roadmap-empty">No verified unblocked work for this product.</div>')+
@@ -2463,6 +2521,8 @@
       byId(id).addEventListener('click',function(event){
         const button=event.target.closest('[data-claude-id]');
         if(button&&byId(id).contains(button))copyClaudePrompt(button);
+        const standalone=event.target.closest('[data-roadmap-product-prompt-id]');
+        if(standalone&&byId(id).contains(standalone))openProductPromptFromRoadmap(standalone);
         const productButton=event.target.closest('[data-claude-product-id]');
         if(productButton&&byId(id).contains(productButton))
           copyProductReviewPrompt(productButton);
