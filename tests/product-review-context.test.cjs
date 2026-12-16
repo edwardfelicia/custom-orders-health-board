@@ -43,7 +43,7 @@ test('A reviewed alert never removes an entire product or child from standalone 
   assert.match(full,/done-design/);
   assert.match(full,/alert-red/);
   assert.match(full,/PARTIAL OR NOT VERIFIED/);
-  assert.match(full,/STOP/i);
+  assert.match(full,/separate explicit user authorization/i);
   assert.match(full,/explicit user authorization/);
 });
 test('When full sibling feed is unavailable, never imply coverage is complete',()=>{
