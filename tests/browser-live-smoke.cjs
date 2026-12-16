@@ -641,7 +641,8 @@ async function main(){
     if(await page.locator('#followup-panel').isVisible())await page.locator('#followup-fab').click();
   });
   await check('Manual Google Chat history tracks verified send, due check-back, reply and duplicate warning',async()=>{
-    await page.locator('#followup-fab').click();
+    await page.evaluate(()=>{const p=document.getElementById('followup-panel');if(!p.matches(':popover-open'))p.showPopover();});
+    assert.equal(await page.locator('#followup-panel').isVisible(),true);
     await page.locator('#followup-copy').click();
     assert.equal(await page.locator('#followup-composer-record').isDisabled(),true,
       'Copying has not happened; no contact can be recorded from this preview');
