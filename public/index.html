@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./dark-mode.css">
   <link rel="stylesheet" href="./focus-companion.css">
   <link rel="stylesheet" href="./roadmap.css">
+  <link rel="stylesheet" href="./roadmap-decisions.css">
   <link rel="stylesheet" href="./trends.css">
   <link rel="stylesheet" href="./guild-timeline.css">
   <link rel="stylesheet" href="./responsive.css">
@@ -440,6 +441,7 @@
           <nav class="tabs roadmap-tabs" aria-label="Product Roadmap views">
             <button type="button" class="tab active" data-roadmap-tab="products" aria-current="page">Launch priorities</button>
             <button type="button" class="tab" data-roadmap-tab="alerts">Unblocked alerts <span id="roadmap-attention-count">0</span></button>
+            <button type="button" class="tab" data-roadmap-tab="dependencies">Dependency paths / Drew brief</button>
             <button type="button" class="tab" data-roadmap-tab="parking">Parking Lot / Drew review</button>
           </nav>
           <div id="roadmap-products-panel" class="roadmap-content" tabindex="-1">
@@ -457,6 +459,15 @@
               <label>Health <select id="roadmap-filter"><option value="all">Red and amber</option><option value="red">Red only</option><option value="amber">Amber only</option></select></label>
             </div>
             <div id="roadmap-alert-list"></div>
+          </div>
+          <div id="roadmap-dependencies-panel" class="roadmap-content" tabindex="-1" hidden>
+            <p class="hint">Dependency-gate candidates from ClickUp links, not a duration-based critical path. No verified task durations, float, resource availability, or approved exact launch date are provided. Missing sibling records and prerequisite links stay visible.</p>
+            <div class="roadmap-decision-toolbar">
+              <label class="search-box"><span>⌕</span><input id="roadmap-dependency-search" type="search" placeholder="Search products or dependency tasks" aria-label="Filter Product Roadmap dependency candidates"></label>
+              <button type="button" class="button" id="roadmap-drew-digest">View all-products Drew decision digest</button>
+            </div>
+            <div id="roadmap-dependency-coverage" class="roadmap-dependency-coverage" role="status" aria-live="polite"></div>
+            <div id="roadmap-dependency-list" aria-live="polite"></div>
           </div>
           <div id="roadmap-parking-panel" class="roadmap-content" tabindex="-1" hidden>
             <div class="roadmap-review-box"><strong>Monthly scheduling review for Drew</strong>
@@ -735,6 +746,22 @@
       </section>
     </div>
   </dialog>
+  <dialog id="roadmap-decision-dialog" class="roadmap-decision-dialog" aria-labelledby="roadmap-decision-title" aria-describedby="roadmap-decision-source">
+    <div class="roadmap-decision-layout">
+      <header class="roadmap-decision-head">
+        <div><span class="roadmap-decision-eyebrow">DECISION BRIEF · COPY-ONLY DRAFT</span>
+          <h2 id="roadmap-decision-title">Decision brief for Drew</h2></div>
+        <button type="button" id="roadmap-decision-close" aria-label="Close decision brief">×</button>
+      </header>
+      <p id="roadmap-decision-source" class="hint">Snapshot only; verify in ClickUp.</p>
+      <textarea id="roadmap-decision-text" readonly spellcheck="false" aria-label="Selectable decision brief for Drew"></textarea>
+      <footer class="roadmap-decision-actions">
+        <span>Never auto-posts, assigns comments or changes ClickUp.</span>
+        <button type="button" class="button button-primary" id="roadmap-decision-copy">Copy decision brief</button>
+      </footer>
+      <p id="roadmap-decision-status" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
   <aside id="auth-overlay" class="auth-overlay">
     <div class="auth-card"><div class="brand-mark">NF<span>.</span></div><h2>Private operations board</h2>
       <p>Sign in with your approved Norse Foundry Google account. Order data is not public.</p>
@@ -755,6 +782,8 @@
   <script src="./initiative-focus.js"></script>
   <script src="./focus-queue.js"></script>
   <script src="./product-focus.js"></script>
+  <script src="./roadmap-decisions.js"></script>
+  <script src="./roadmap-decision-ui.js"></script>
   <script src="./claude-prompts.js"></script>
   <script src="./review-brief.js"></script>
   <script src="./review-brief-ui.js"></script>
