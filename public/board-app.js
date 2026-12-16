@@ -397,12 +397,14 @@
     return '<div class="due-box '+(overdue?'over':'')+'">DUE<strong>'+esc(fmtDay(o.due_date))+'</strong></div>';
   }
   function claudeButton(o, kind) {
-    return '<button type="button" class="claude-copy-btn" data-claude-id="'+esc(o.task_id)+
+    return '<span class="prompt-actions" role="group" aria-label="Review prompts for '+esc(o.name)+'">'+
+      '<button type="button" class="claude-copy-btn" data-claude-id="'+esc(o.task_id)+
       '" data-claude-kind="'+esc(kind||'order')+'" aria-label="Copy full investigation prompt for '+esc(o.name)+'">Copy Full Prompt</button>'+
       '<button type="button" class="claude-copy-btn claude-copy-quick-btn" data-quick-id="'+esc(o.task_id)+
       '" data-quick-kind="'+esc(kind||'order')+'" aria-label="Copy quick investigation prompt for '+esc(o.name)+'">Copy Quick Prompt</button>'+
       '<button type="button" class="review-brief-open" data-review-brief-id="'+esc(o.task_id)+
-      '" data-review-brief-kind="'+esc(kind||'order')+'" aria-label="View AI review brief for '+esc(o.name)+'">View Review Brief</button>';
+      '" data-review-brief-kind="'+esc(kind||'order')+'" aria-label="View AI review brief for '+esc(o.name)+'">View Review Brief</button>'+
+      '</span>';
   }
   function tinyOrder(o) {
     return '<article class="order-row">'+dots(o)+'<div class="order-main">'+link(o)+
