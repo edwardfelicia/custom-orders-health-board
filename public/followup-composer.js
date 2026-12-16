@@ -76,6 +76,9 @@
     byId('followup-composer-select-all').disabled=count===current.entries.length;
     byId('followup-composer-select-none').disabled=count===0;
     byId('followup-composer-copy').disabled=current.busy||current.stale||!count||!draft;
+    byId('followup-composer-record').disabled=!current.onRecord||!current.lastCopied||current.busy||current.stale;
+    byId('followup-composer-record').textContent=current.lastCopied?
+      'Record sent ('+current.lastCopied.items.length+') after sending':'Record sent after sending';
     byId('followup-composer-copy').textContent=current.busy?'Copying…':
       'Copy '+count+' selected task'+(count===1?'':'s');
     const hint=byId('followup-composer-hint');
@@ -90,7 +93,7 @@
     const area=byId('followup-composer-text');
     area.value=generatedText();
     area.scrollTop=0;
-    current.edited=false;current.stale=false;
+    current.edited=false;current.stale=false;current.lastCopied=null;
     byId('followup-composer-feedback').textContent='';
     syncControls();
   }
@@ -98,7 +101,7 @@
     if(!current)return;
     if(next.size===current.selected.size&&
       [...next].every(i=>current.selected.has(i)))return;
-    current.selected=next;
+    current.selected=next;current.lastCopied=null;
     for(const box of byId('followup-composer-items')
       .querySelectorAll('input[data-followup-draft-index]')){
       box.checked=next.has(Number(box.dataset.followupDraftIndex));
@@ -122,6 +125,7 @@
       await session.copyText(area.value);
       if(current!==session)return;
       const count=selectedEntries().length;
+      session.lastCopied={items:selectedEntries().map(e=>e.item),text:area.value};
       byId('followup-composer-feedback').textContent='Copied '+count+
         ' task'+(count===1?'':'s')+'. Nothing was sent or changed in ClickUp.';
       if(typeof session.onCopied==='function')session.onCopied(count,session.person);
@@ -163,10 +167,18 @@
     byId('followup-composer-regenerate').addEventListener('click',regenerate);
     byId('followup-composer-text').addEventListener('input',()=>{
       if(!current)return;
-      current.edited=true;
+      current.edited=true;current.lastCopied=null;
       syncControls();
     });
     byId('followup-composer-copy').addEventListener('click',copy);
+    byId('followup-composer-record').addEventListener('click',()=>{
+      if(!current||!current.lastCopied||!current.onRecord||current.busy||current.stale)return;
+      const callback=current.onRecord,record={person:current.person,items:current.lastCopied.items};
+      // Close the preview before opening another modal. Copy alone never saves evidence.
+      reopenPanel=false;
+      byId('followup-composer-dialog').close();
+      callback(record);
+    });
     dialog.addEventListener('close',()=>{
       current=null;
       const panel=byId('followup-panel');
@@ -178,7 +190,7 @@
     });
     return true;
   }
-  function open(config,copyText,trigger,onCopied){
+  function open(config,copyText,trigger,onCopied,onRecord){
     if(!init()||!config||typeof copyText!=='function')return false;
     const who=root.NFTeamFollowups?.personName(config.person);
     if(!who)return false;
@@ -196,7 +208,7 @@
     const dialog=byId('followup-composer-dialog');
     if(dialog.open)return false;
     current={person:who,entries,selected:new Set(entries.map((_,i)=>i)),
-      edited:false,stale:false,busy:false,copyText,onCopied};
+      edited:false,stale:false,busy:false,copyText,onCopied,onRecord,lastCopied:null};
     returnFocus=trigger||null;
     byId('followup-composer-title').textContent='Follow-up for '+who;
     byId('followup-composer-provenance').textContent=

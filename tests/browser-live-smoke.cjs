@@ -110,6 +110,7 @@ const fakeAuth=[
  "savePreferences:async patch=>{window.__qaCalls.push(['savePreferences',patch]);Object.assign(window.__qaPrefs,patch);window.__qaPersonal?.('prefs',window.__qaPrefs,false);},",
  "saveAction:async (kind,id,value)=>{window.__qaCalls.push(['saveAction',kind,id]);window.__qaActions[kind+':'+id]=value;},",
  "createActivityEvent:async event=>{window.__qaCalls.push(['createActivityEvent',event]);const id='qa-event-'+window.__qaCalls.length;window.__qaActivity[id]={...event,recordedAt:Date.now()};window.__qaPersonal?.('activity',window.__qaActivity,false);return {id,data:window.__qaActivity[id]};},",
+ "createActivityEvents:async events=>{window.__qaCalls.push(['createActivityEvents',events]);if(window.__qaBatchFail)throw Error('Synthetic cloud failure');const stamp=Date.now();const rows=events.map((event,i)=>{const id='qa-batch-'+stamp+'-'+i;const data={...event,recordedAt:stamp+i};window.__qaActivity[id]=data;return {id,data};});window.__qaPersonal?.('activity',window.__qaActivity,false);return rows;},",
  "saveReview:async (kind,id,value)=>{window.__qaCalls.push(['saveReview',kind,id]);window.__qaReviews[kind+':'+id]=value;},",
  "clearReviews:async (kind)=>{window.__qaCalls.push(['clearReviews',kind]);for(const key of Object.keys(window.__qaReviews))if(key.startsWith(kind+':'))delete window.__qaReviews[key];},",
  "commandFocus:async (action,device,prefs)=>{window.__qaCalls.push(['commandFocus',action]);const core=window.NFPomodoroCore;const out=core.transition(window.__qaFocus,action,Date.now(),{settings:prefs,deviceId:device,nextId:'qa-session-'+window.__qaCalls.length});if(out){window.__qaFocus=out.state;window.__qaFocusListener?.(out.state,false);}return {changed:!!out,record:out?.record||null};}",
@@ -126,9 +127,9 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css','followup-composer.css','roadmap-decisions.css','button-alignment.css',
+    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
-    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','action-state.js','cloud-model.js',
+    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
@@ -639,6 +640,88 @@ async function main(){
     assert.equal(afterCalls,priorCalls,'Copying and selecting must never write private cloud or ClickUp');
     if(await page.locator('#followup-panel').isVisible())await page.locator('#followup-fab').click();
   });
+  await check('Manual Google Chat history tracks verified send, due check-back, reply and duplicate warning',async()=>{
+    try{
+    await page.evaluate(()=>{const p=document.getElementById('followup-panel');if(!p.matches(':popover-open'))p.showPopover();});
+    assert.equal(await page.locator('#followup-panel').isVisible(),true);
+    await page.locator('#followup-copy').click();
+    assert.equal(await page.locator('#followup-composer-record').isDisabled(),true,
+      'Copying has not happened; no contact can be recorded from this preview');
+    await page.locator('#followup-composer-select-candidates').click();
+    const cloudBefore=await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='createActivityEvents').length);
+    await page.locator('#followup-composer-copy').click();
+    await page.waitForFunction(()=>document.querySelector('#followup-composer-record')?.disabled===false,null,{timeout:3500});
+    assert.equal(await page.locator('#followup-composer-record').isEnabled(),true);
+    assert.equal(await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='createActivityEvents').length),cloudBefore,
+      'Copying must not create an evidence record');
+    await page.locator('#followup-composer-record').click();
+    assert.equal(await page.locator('#followup-tracker-dialog').isVisible(),true);
+    assert.equal(await page.locator('#followup-tracker-items input:checked').count(),1);
+    assert.equal(await page.locator('#followup-tracker-save').isDisabled(),true);
+    const min=await page.locator('#followup-tracker-date').getAttribute('min');
+    const next=new Date(Date.parse(min+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+    await page.locator('#followup-tracker-date').fill(next);
+    await page.locator('#followup-tracker-confirm').check();
+    assert.equal(await page.locator('#followup-tracker-save').isEnabled(),true);
+    // A failed server write must not fake evidence or mark contact as recorded.
+    await page.evaluate(()=>{window.__qaBatchFail=true});
+    await page.locator('#followup-tracker-save').click();
+    assert.match(await page.locator('#followup-tracker-status').innerText(),/could not be confirmed/);
+    assert.equal(await page.locator('#followup-tracker-history-count').innerText(),'0');
+    await page.evaluate(()=>{window.__qaBatchFail=false});
+    await page.locator('#followup-tracker-save').click();
+    await page.waitForFunction(()=>document.querySelector('#followup-tracker-history-count')?.textContent==='1');
+    let records=await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='createActivityEvents'));
+    assert.equal(records.length,cloudBefore+2,'A failed attempt and a confirmed send are explicit separate actions');
+    assert.equal(records.at(-1)[1].length,1);
+    assert.equal(records.at(-1)[1][0].eventType,'chat-sent');
+    assert.equal(records.at(-1)[1][0].recipient,'Vicky');
+    assert.equal(records.at(-1)[1][0].reviewOn,next);
+    assert.match(await page.locator('#followup-tracker-status').innerText(),/Saved 1 user-confirmed send record/);
+    // Recontact prevention: another send now needs a distinct duplicate-warning acknowledgement.
+    await page.locator('#followup-tracker-items input[value="custom:qa-custom-amber"]').check();
+    await page.locator('#followup-tracker-confirm').check();
+    assert.equal(await page.locator('#followup-tracker-duplicate-row').isVisible(),true);
+    assert.equal(await page.locator('#followup-tracker-save').isDisabled(),true);
+    await page.locator('#followup-tracker-duplicate').check();
+    assert.equal(await page.locator('#followup-tracker-save').isEnabled(),true);
+    // Do not save the duplicate; manually schedule a new check-back instead.
+    await page.locator('#followup-tracker-type').selectOption('chat-checkback-scheduled');
+    await page.locator('#followup-tracker-date').fill(min);
+    await page.locator('#followup-tracker-confirm').check();
+    await page.locator('#followup-tracker-save').click();
+    await page.waitForFunction(()=>document.querySelector('#followup-tracker-history-count')?.textContent==='2');
+    const due=await page.locator('#followup-tracker-items').innerText();
+    assert.match(due,/check-back due/);
+    // Reply is manually verified, and never automatically completes the ClickUp task.
+    await page.locator('#followup-tracker-type').selectOption('chat-reply-observed');
+    await page.locator('#followup-tracker-items input[value="custom:qa-custom-amber"]').check();
+    await page.locator('#followup-tracker-confirm').check();
+    await page.locator('#followup-tracker-save').click();
+    await page.waitForFunction(()=>document.querySelector('#followup-tracker-history-count')?.textContent==='3');
+    assert.match(await page.locator('#followup-tracker-items').innerText(),/reply recorded/);
+    const types=await page.evaluate(()=>Object.values(window.__qaActivity)
+      .filter(e=>e.taskKey==='custom:qa-custom-amber').map(e=>e.eventType));
+    assert.deepEqual(types.sort(),['chat-checkback-scheduled','chat-reply-observed','chat-sent']);
+    const calls=await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='createActivityEvents'));
+    assert.equal(calls.length,cloudBefore+4);
+    await page.locator('#followup-tracker-close').click();
+    if(!(await page.locator('#followup-panel').isVisible()))await page.locator('#followup-fab').click();
+    assert.match(await page.locator('#followup-contact-summary').innerText(),/1\/2 contacted/);
+    assert.match(await page.locator('#followup-contact-summary').innerText(),/1 replies/);
+    const status=await page.locator('#followup-items .followup-item').filter({hasText:'QA Custom Waiting'}).innerText();
+    assert.match(status,/Google Chat reply recorded/);
+    if(await page.locator('#followup-panel').isVisible())await page.locator('#followup-fab').click();
+    } finally {
+      await page.evaluate(()=>{
+        for(const id of ['followup-tracker-dialog','followup-composer-dialog']){
+          const d=document.getElementById(id);if(d?.open)d.close();
+        }
+        const p=document.getElementById('followup-panel');
+        if(p?.matches(':popover-open'))p.hidePopover();
+      });
+    }
+  });
   await check('Action owner selection saves only private preferences',async()=>{
     await page.locator('#action-person').selectOption('123');
     await page.waitForTimeout(150);
@@ -950,6 +1033,7 @@ async function main(){
         header:overlay('.topbar'),workspace:overlay('.workspace-tabs'),
         pomo:overlay('#pomo-widget'),stats:overlay('.pomo-stats-card'),
         followup:overlay('#followup-panel'),composer:overlay('#followup-composer-dialog'),
+        tracker:overlay('#followup-tracker-dialog'),
         tools:overlay('.header-tools-panel')};
     });
     const checkLayout=(profile,where,layoutResult)=>{
@@ -1020,6 +1104,10 @@ async function main(){
         geometry=await screen();
         checkOverlay(label,'Follow-up draft composer',geometry.composer,width,height);
         await layout.evaluate(()=>document.getElementById('followup-composer-close').click());
+        await layout.evaluate(()=>document.getElementById('followup-history-open').click());
+        geometry=await screen();
+        checkOverlay(label,'Follow-up history tracker',geometry.tracker,width,height);
+        await layout.evaluate(()=>document.getElementById('followup-tracker-close').click());
         await layout.evaluate(()=>{
           const panel=document.getElementById('followup-panel');
           if(panel?.matches(':popover-open'))panel.hidePopover();
