@@ -124,7 +124,7 @@
      'ClickUp Project Progress: '+(p.progress===null?'Not recorded':p.progress+'%'),
      'Snapshot last synced: '+text(syncedAt,80)+'. Live ClickUp MUST be checked before any action.',
      'COVERAGE: '+(analysis.coverage.complete?'Reported sibling snapshot complete':'PARTIAL/UNVERIFIED')+
-      ' ('+analysis.coverage.shown+' visible children; source total '+analysis.coverage.total+').',
+      ' ('+analysis.coverage.shown+' visible children for this product; '+analysis.coverage.total+' children reported across all products).',
      '',
      '1. VERIFIED SNAPSHOT FACTS (not proof of current live status)',
      'Dependency states in included tasks: '+Object.entries(analysis.counts).map(([k,v])=>k+' '+v).join('; ')+'.',
@@ -144,6 +144,8 @@
    }else lines.push('No confirmed dependency-gate candidate from the available snapshot.');
    lines.push('','2. UNRESOLVED EVIDENCE / RISKS');
    if(analysis.cautions.length)for(const issue of analysis.cautions)lines.push('- '+issue);
+   if(analysis.unresolved.length)lines.push('- Missing/out-of-snapshot prerequisite IDs to verify: '+
+     analysis.unresolved.join(', '));
    else lines.push('- No additional snapshot coverage issues recorded; still verify live task state.');
    lines.push('','3. QUESTIONS FOR DREW TO CONSIDER (not assigned decisions)');
    const questions=[
