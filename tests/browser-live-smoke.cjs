@@ -126,9 +126,9 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css','roadmap-decisions.css','button-alignment.css',
+    'review-brief.css','activity-ui.css','followup-composer.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
-    'review-state.js','overview-core.js','team-followups.js','action-state.js','cloud-model.js',
+    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
@@ -598,16 +598,46 @@ async function main(){
     assert.equal(await items.count(),2);
     assert.match(await items.filter({hasText:'QA Name Approval'}).innerText(),/Verify before sending/);
     assert.match(await items.filter({hasText:'QA Custom Waiting'}).innerText(),/Check-in candidate/);
-    assert.match(await page.locator('#followup-copy').innerText(),/Copy all 2 for Chat/);
+    assert.match(await page.locator('#followup-copy').innerText(),/Preview & copy 2/);
+    const priorCalls=await page.evaluate(()=>window.__qaCalls.length);
     await page.locator('#followup-copy').click();
-    await page.waitForTimeout(100);
-    const draft=await page.evaluate(()=>navigator.clipboard.readText());
+    assert.equal(await page.locator('#followup-composer-dialog').isVisible(),true);
+    assert.equal(await page.locator('#followup-composer-items input:checked').count(),2);
+    let draft=await page.locator('#followup-composer-text').inputValue();
     assert(draft.includes('QA Custom Waiting'));
     assert(draft.includes('QA Name Approval'));
     assert(draft.includes('Product Roadmap — QA First Product'));
     assert.equal((draft.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,2);
-    assert(!draft.includes('[Product Roadmap]'));
-    await page.locator('#followup-fab').click();
+    assert.match(await page.locator('#followup-composer-selected-count').innerText(),/2 of 2 selected · 1 need verification/);
+    assert.match(await page.locator('#followup-composer-items').innerText(),/Verify before sending/);
+    await page.locator('#followup-composer-select-candidates').click();
+    assert.equal(await page.locator('#followup-composer-items input:checked').count(),1);
+    draft=await page.locator('#followup-composer-text').inputValue();
+    assert(draft.includes('QA Custom Waiting'));
+    assert(!draft.includes('QA Name Approval'));
+    await page.locator('#followup-composer-copy').click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),draft);
+    await page.locator('#followup-composer-select-none').click();
+    assert.equal(await page.locator('#followup-composer-copy').isDisabled(),true);
+    await page.locator('#followup-composer-select-all').click();
+    draft=await page.locator('#followup-composer-text').inputValue();
+    assert(draft.includes('QA Name Approval'));
+    const edited=draft.replace('Hope you are doing well.','Following up on our tasks.');
+    await page.locator('#followup-composer-text').fill(edited);
+    await page.locator('#followup-composer-copy').click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),edited);
+    // A changed selection cannot silently copy stale edited text.
+    await page.locator('#followup-composer-items input').first().uncheck();
+    assert.equal(await page.locator('#followup-composer-copy').isDisabled(),true);
+    assert.match(await page.locator('#followup-composer-hint').innerText(),/Regenerate/);
+    await page.locator('#followup-composer-regenerate').click();
+    assert.equal(await page.locator('#followup-composer-copy').isEnabled(),true);
+    assert.equal((await page.locator('#followup-composer-text').inputValue()).includes('Following up on our tasks.'),false);
+    await page.locator('#followup-composer-close').click();
+    assert.equal(await page.locator('#followup-composer-dialog').isVisible(),false);
+    const afterCalls=await page.evaluate(()=>window.__qaCalls.length);
+    assert.equal(afterCalls,priorCalls,'Copying and selecting must never write private cloud or ClickUp');
+    if(await page.locator('#followup-panel').isVisible())await page.locator('#followup-fab').click();
   });
   await check('Action owner selection saves only private preferences',async()=>{
     await page.locator('#action-person').selectOption('123');
@@ -919,7 +949,8 @@ async function main(){
         clippedControls:[...new Set(clippedControls)].slice(0,5),
         header:overlay('.topbar'),workspace:overlay('.workspace-tabs'),
         pomo:overlay('#pomo-widget'),stats:overlay('.pomo-stats-card'),
-        followup:overlay('#followup-panel'),tools:overlay('.header-tools-panel')};
+        followup:overlay('#followup-panel'),composer:overlay('#followup-composer-dialog'),
+        tools:overlay('.header-tools-panel')};
     });
     const checkLayout=(profile,where,layoutResult)=>{
       const x=layoutResult;
@@ -985,6 +1016,10 @@ async function main(){
         });
         geometry=await screen();
         checkOverlay(label,'Team follow-ups',geometry.followup,width,height);
+        await layout.evaluate(()=>document.getElementById('followup-copy').click());
+        geometry=await screen();
+        checkOverlay(label,'Follow-up draft composer',geometry.composer,width,height);
+        await layout.evaluate(()=>document.getElementById('followup-composer-close').click());
         await layout.evaluate(()=>{
           const panel=document.getElementById('followup-panel');
           if(panel?.matches(':popover-open'))panel.hidePopover();
