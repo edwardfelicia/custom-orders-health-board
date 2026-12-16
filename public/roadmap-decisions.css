@@ -1,0 +1,29 @@
+/* Read-only dependency gate candidates and Drew decision briefing. */
+.roadmap-decision-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}
+.roadmap-decision-toolbar .search-box{flex:1 1 245px;max-width:550px}
+.roadmap-dependency-coverage{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 15px}
+.roadmap-dependency-card{border:1px solid var(--line);border-radius:13px;margin:12px 0;background:var(--white);padding:15px;min-width:0}
+.roadmap-dependency-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.roadmap-dependency-head h3{font-size:16px;margin:0;overflow-wrap:anywhere}
+.roadmap-dependency-head h3 a,.roadmap-dependency-task a{color:var(--blue)}
+.roadmap-dependency-head small{display:block;margin-top:5px;color:var(--muted);font-size:11px}
+.roadmap-dependency-head .button{font-size:12px}
+.roadmap-dependency-badges{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:11px}
+.roadmap-dependency-badges span{padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.roadmap-dependency-note{font-size:11px;line-height:1.55;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:7px 0;color:var(--ink)}
+.roadmap-dependency-list{margin:9px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.roadmap-dependency-task{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.roadmap-dependency-task strong{color:var(--ink)}
+.roadmap-dependency-task small{display:block;font-size:11px;color:var(--muted)}
+.roadmap-decision-dialog{border:1px solid var(--line);border-radius:14px;background:var(--white);color:var(--ink);padding:0;width:min(800px,calc(100dvw - 20px));max-height:93dvh;box-shadow:0 20px 55px #0007}
+.roadmap-decision-dialog::backdrop{background:rgba(5,14,30,.78)}
+.roadmap-decision-layout{padding:20px;display:flex;flex-direction:column;gap:12px;max-height:92dvh;overflow:auto}
+.roadmap-decision-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.roadmap-decision-head h2{font-size:18px;margin:5px 0;overflow-wrap:anywhere}
+.roadmap-decision-eyebrow{font-size:10px;font-weight:800;letter-spacing:.05em;color:var(--muted)}
+#roadmap-decision-close{cursor:pointer;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:21px;padding:5px 12px}
+#roadmap-decision-text{display:block;width:100%;min-height:42dvh;max-height:60dvh;resize:vertical;box-sizing:border-box;padding:13px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.roadmap-decision-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+#roadmap-decision-status{font-size:11px;color:var(--muted);margin:0}
+.roadmap-decision-dialog :is(a,button,textarea):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:680px){.roadmap-dependency-card{padding:11px}.roadmap-decision-layout{padding:12px}.roadmap-dependency-head h3{font-size:14px}#roadmap-decision-text{min-height:48dvh}}
