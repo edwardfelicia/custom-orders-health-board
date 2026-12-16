@@ -641,6 +641,7 @@ async function main(){
     if(await page.locator('#followup-panel').isVisible())await page.locator('#followup-fab').click();
   });
   await check('Manual Google Chat history tracks verified send, due check-back, reply and duplicate warning',async()=>{
+    try{
     await page.evaluate(()=>{const p=document.getElementById('followup-panel');if(!p.matches(':popover-open'))p.showPopover();});
     assert.equal(await page.locator('#followup-panel').isVisible(),true);
     await page.locator('#followup-copy').click();
@@ -649,6 +650,7 @@ async function main(){
     await page.locator('#followup-composer-select-candidates').click();
     const cloudBefore=await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='createActivityEvents').length);
     await page.locator('#followup-composer-copy').click();
+    await page.waitForFunction(()=>document.querySelector('#followup-composer-record')?.disabled===false,null,{timeout:3500});
     assert.equal(await page.locator('#followup-composer-record').isEnabled(),true);
     assert.equal(await page.evaluate(()=>window.__qaCalls.filter(c=>c[0]==='createActivityEvents').length),cloudBefore,
       'Copying must not create an evidence record');
@@ -710,6 +712,15 @@ async function main(){
     const status=await page.locator('#followup-items .followup-item').filter({hasText:'QA Custom Waiting'}).innerText();
     assert.match(status,/Google Chat reply recorded/);
     if(await page.locator('#followup-panel').isVisible())await page.locator('#followup-fab').click();
+    } finally {
+      await page.evaluate(()=>{
+        for(const id of ['followup-tracker-dialog','followup-composer-dialog']){
+          const d=document.getElementById(id);if(d?.open)d.close();
+        }
+        const p=document.getElementById('followup-panel');
+        if(p?.matches(':popover-open'))p.hidePopover();
+      });
+    }
   });
   await check('Action owner selection saves only private preferences',async()=>{
     await page.locator('#action-person').selectOption('123');
