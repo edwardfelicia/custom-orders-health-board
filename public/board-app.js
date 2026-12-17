@@ -1010,8 +1010,13 @@
       sourceReady=source?.source==='explicit-waiting-on'&&Array.isArray(source.items);
     const results=byPerson||teamFollowups.pendingPeople(state.board,portfolio,
       (kind,id)=>reviews.isHidden(reviewed,kind,id,syncId()));
+    const sync=state.board?.meta?.last_sync;
+    const age=sync?Date.now()-Date.parse(sync):Infinity;
+    const sourceFresh=Boolean(sync&&Number.isFinite(age)&&age>=-10*60000&&
+      age<=3*3600000&&state.board?.meta?.stale!==true&&
+      state.board?.meta?.latest_result!=='error');
     return followupAutopilot?.build(results,followupDecision,{
-      sourceReady,evidenceReady:personalReady,
+      sourceReady,evidenceReady:personalReady,sourceFresh,
       unavailable:sourceReady?Math.max(0,5-(source.scanned_sources||0)):5
     })||null;
   }
