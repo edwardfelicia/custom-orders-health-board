@@ -6,6 +6,7 @@
   const followupComposer=window.NFFollowupComposer;
   const followupTracker=window.NFFollowupTracker;
   const followupAutopilot=window.NFFollowupAutopilot;
+  const changeBriefView=window.NFChangeBriefView;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
   const initiativeFocus=window.NFInitiativeFocus;
@@ -850,6 +851,60 @@
         ' · User-confirmed, not independently verified</span></li>';
     }).join('')||'<li><span>No manual Google Chat history for this teammate yet.</span></li>';
   }
+  function drawChangeBrief(){
+    const brief=changeBriefView?.project(state.board?.change_brief);
+    const box=byId('smart-changes-columns');
+    if(!box||!brief)return;
+    if(brief.status!=='ready'){
+      txt('smart-changes-source',brief.status==='baseline'?
+        'First complete sync recorded · US Eastern':
+        'Comparison coverage not verified');
+      txt('smart-changes-summary',brief.status==='baseline'?
+        'Baseline saved automatically. Meaningful changes appear after the next successful ClickUp sync.':
+        'No reliable change comparison available. Missing data is not evidence of resolution.');
+      txt('smart-changes-quiet','No manual setup or tracking is required.');
+      txt('smart-changes-coverage',brief.note||
+        'Only two complete source scans can establish a reliable change.');
+      box.innerHTML='';
+      return;
+    }
+    const count=brief.counts,important=count.new+count.updated+count.cleared;
+    txt('smart-changes-source','Compared '+syncTime(brief.before)+
+      ' → '+syncTime(brief.after)+' · ET');
+    txt('smart-changes-summary',important?
+      count.new+' newly surfaced · '+count.updated+' important changes · '+
+      count.cleared+' no longer Waiting On':
+      'No important changes between these two successful ClickUp syncs.');
+    txt('smart-changes-quiet',count.unchanged+' unchanged monitored task'+
+      (count.unchanged===1?'':'s')+' kept out of this update. All tasks remain in their workstream views.');
+    txt('smart-changes-coverage',(brief.omitted?
+      brief.omitted+' additional change detail'+(brief.omitted===1?'':'s')+
+      ' not expanded here to keep this brief readable. ':'')+
+      'Cleared Waiting On means the field is no longer present, not that work was completed. '+
+      'Google Chat delivery/replies are not independently monitored.');
+    function taskRow(event){
+      return '<li class="smart-changes-task">'+
+        '<span class="smart-changes-kind">'+esc(event.label||event.workstream)+'</span>'+
+        '<a href="'+esc(event.url)+'" target="_blank" rel="noopener noreferrer">'+
+        esc(event.name)+' ↗</a><small>'+esc(changeBriefView.details(event))+'</small></li>';
+    }
+    box.innerHTML=['new','updated','cleared'].map(function(kind){
+      const values=brief.groups[kind];
+      const n=kind==='new'?count.new:kind==='updated'?count.updated:count.cleared;
+      if(!n)return'';
+      const visible=values.slice(0,4),rest=values.slice(4);
+      return '<section class="smart-changes-lane" data-kind="'+kind+'">'+
+        '<h3>'+esc(changeBriefView.labels[kind])+' <span>'+n+'</span></h3>'+
+        '<ul class="smart-changes-list">'+visible.map(taskRow).join('')+'</ul>'+
+        (rest.length?'<details class="smart-changes-more"><summary>Show '+rest.length+
+          ' more change'+(rest.length===1?'':'s')+'</summary>'+
+          '<ul class="smart-changes-list">'+rest.map(taskRow).join('')+'</ul></details>':'')+
+        (values.length<n?'<p class="smart-changes-quiet">'+
+          (n-values.length)+' additional '+kind+' item'+(n-values.length===1?'':'s')+
+          ' summarized only; open the relevant ClickUp workstream for details.</p>':'')+
+        '</section>';
+    }).join('')||(important?'':'<p class="smart-changes-banner">Everything observed is unchanged. No rechecking required just for this sync.</p>');
+  }
   function autoFollowupPlan(byPerson){
     const source=state.board?.followup_index,
       sourceReady=source?.source==='explicit-waiting-on'&&Array.isArray(source.items);
@@ -880,9 +935,18 @@
       ' · '+t.review+' existing conversations / sources to review'+
       (t.waiting?' · '+t.waiting+' waiting quietly':'')+
       (t.skipped?' · '+t.skipped+' task links need verification':''));
-    const shown=plan.people.filter(group=>group.urgent>0);
+    const active=plan.people.filter(group=>group.urgent>0);
+    const latest=changeBriefView?.project(state.board?.change_brief);
+    // Only a verified two-sync comparison may quiet familiar groups. Manual
+    // check-backs and observed replies are never hidden by a lack of task edits.
+    const canQuiet=latest?.status==='ready'&&!plan.unavailable&&plan.evidenceReady;
+    const changed=latest?.changedKeys||new Set();
+    const needsNewAction=group=>Boolean(group.checkDue.length||group.replyReview.length||
+      group.items.some(entry=>changed.has(entry.item.key+':'+entry.item.order.task_id)));
+    const shown=canQuiet?active.filter(needsNewAction):active;
+    const familiar=canQuiet?active.filter(group=>!needsNewAction(group)):[];
     footnote.hidden=false;
-    if(!shown.length){
+    if(!active.length){
       panel.innerHTML='<p class="followup-auto-quiet">'+
         (plan.unavailable?'No new contact suggested in the available workstreams. Other sources may be missing.':
         t.visible?'No new contact suggested. Some Waiting On tasks have recorded holds or future reviews.':
@@ -890,9 +954,13 @@
         ' No manual entry needed.</p>';
       return;
     }
-    panel.innerHTML=shown.map(function(group){
+    function renderCard(group){
       const review=group.review.length,ready=group.ready.length,quiet=group.waiting.length;
-      const highlighted=group.items.filter(entry=>entry.bucket!=='waiting').slice(0,2);
+      const highlightRank=entry=>entry.decision?.kind==='check-due'?0:
+        entry.decision?.kind==='reply-review'?1:
+        changed.has(entry.item.key+':'+entry.item.order.task_id)?2:3;
+      const highlighted=group.items.filter(entry=>entry.bucket!=='waiting')
+        .slice().sort((a,b)=>highlightRank(a)-highlightRank(b)).slice(0,2);
       return '<article class="followup-auto-card">'+
         '<div class="followup-auto-card-head"><h3>'+esc(group.person)+'</h3>'+
         '<span class="followup-auto-card-label">'+group.items.length+
@@ -920,7 +988,19 @@
           '">Copy '+ready+' suggested task'+(ready===1?'':'s')+'</button>':'')+
         '<button type="button" data-followup-fast-review="'+esc(group.person)+
           '">Preview all '+group.items.length+'</button></div></article>';
-    }).join('');
+    }
+    const quietList=familiar.length?
+      '<details id="followup-auto-unchanged" class="followup-auto-unchanged">'+
+      '<summary>'+familiar.length+' familiar teammate group'+
+      (familiar.length===1?'':'s')+
+      ' · unchanged since last sync · available anytime</summary>'+
+      '<p class="followup-auto-unchanged-note">No new ClickUp change was detected for these tasks. '+
+      'Their Waiting On values remain active; check earlier Chat messages before sending.</p>'+
+      '<div class="followup-auto-list">'+familiar.map(renderCard).join('')+'</div></details>':'';
+    panel.innerHTML=(shown.length?shown.map(renderCard).join(''):
+      '<p class="followup-auto-quiet">No newly changed follow-ups. '+
+      'Existing Waiting On tasks remain available below, without needing to reread them.</p>')+
+      quietList;
   }
   function copyReady(person,button){
     const who=teamFollowups?.personName(person);
@@ -2427,7 +2507,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawTeamFollowups();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
+    drawOverview();drawChangeBrief();drawTeamFollowups();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }

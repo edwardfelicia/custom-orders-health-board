@@ -127,9 +127,9 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','roadmap-decisions.css','button-alignment.css',
+    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
-    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','action-state.js','cloud-model.js',
+    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
@@ -703,6 +703,86 @@ async function main(){
       await page.locator('#sync-btn').click();
       await page.waitForFunction(()=>document.querySelector('#followup-auto-source')?.textContent
         .includes('All five workstreams scanned'),null,{timeout:5000});
+    }
+  });
+  await check('Smart changes show verified sync differences and quietly collapse unchanged follow-ups',async()=>{
+    const saveCalls=()=>page.evaluate(()=>window.__qaCalls.filter(
+      c=>['saveAction','saveReview','savePreferences','createActivityEvent','createActivityEvents'].includes(c[0])).length);
+    const initial=await saveCalls();
+    assert.match(await page.locator('#smart-changes-summary').innerText(),
+      /No reliable change comparison available/);
+    try{
+      await page.evaluate(()=>{
+        const end=new Date().toISOString(),start=new Date(Date.now()-30*60000).toISOString();
+        window.__qaBoard.change_brief={
+          version:1,source:'successive-readonly-syncs',status:'ready',
+          before:start,after:end,note:'Both sources observed',
+          counts:{new:0,new_waiting:0,updated:0,handoff:0,cleared:0,unchanged:14,monitored:14},
+          omitted:0,events:[]
+        };
+      });
+      await page.locator('#sync-btn').click();
+      await page.waitForFunction(()=>document.querySelector('#smart-changes-quiet')?.textContent
+        .includes('14 unchanged monitored'));
+      assert.match(await page.locator('#smart-changes-summary').innerText(),
+        /No important changes/);
+      assert.equal(await page.locator('#followup-auto-list > .followup-auto-card').count(),0,
+        'Unchanged teammates are quiet in the main daily brief');
+      assert.equal(await page.locator('#followup-auto-unchanged').count(),1);
+      assert.match(await page.locator('#followup-auto-unchanged summary').innerText(),
+        /1 familiar teammate group/);
+      await page.locator('#followup-auto-unchanged summary').click();
+      assert.match(await page.locator('#followup-auto-unchanged').innerText(),/Vicky/);
+      assert.match(await page.locator('#followup-auto-unchanged').innerText(),/Copy 1 suggested task/);
+      // A useful task change resurfaces the teammate automatically.
+      await page.evaluate(()=>{
+        const b=window.__qaBoard.change_brief;
+        b.counts={new:1,new_waiting:1,updated:1,handoff:0,cleared:1,
+          unchanged:11,monitored:14};
+        b.events=[
+          {kind:'new-waiting',key:'custom:qa-custom-amber',workstream:'custom',
+            label:'Custom Orders',task_id:'qa-custom-amber',name:'QA Custom Waiting',
+            url:'https://app.clickup.com/t/qa-custom-amber',health:'amber',waiting_on:'Vicky'},
+          {kind:'updated',key:'roadmap:qa-roadmap-q1',workstream:'roadmap',
+            label:'Product Roadmap',task_id:'qa-roadmap-q1',name:'QA Name Approval',
+            url:'https://app.clickup.com/t/qa-roadmap-q1',health:'amber',waiting_on:'Vicky',
+            fields:[{field:'d',label:'Due date',from:'2027-01-10',to:'2027-01-14'}]},
+          {kind:'cleared-waiting',key:'guild:qa-removed',workstream:'guild',
+            label:'The Guild',task_id:'qa-removed',name:'QA Removed Handoff',
+            url:'https://app.clickup.com/t/qa-removed',health:'amber',
+            waiting_on:'',from:'Emily',missing:true}
+        ];
+      });
+      await page.locator('#sync-btn').click();
+      await page.waitForFunction(()=>document.querySelector('#smart-changes-summary')?.textContent
+        .includes('1 newly surfaced'));
+      assert.match(await page.locator('#smart-changes-summary').innerText(),/1 important changes/);
+      assert.match(await page.locator('#smart-changes-summary').innerText(),/1 no longer Waiting On/);
+      assert.equal(await page.locator('#smart-changes-columns .smart-changes-lane').count(),3);
+      assert.match(await page.locator('#smart-changes-columns').innerText(),/Due date: 2027-01-10 → 2027-01-14/);
+      assert.match(await page.locator('#smart-changes-columns').innerText(),/not proof of completion/);
+      assert.equal(await page.locator('#followup-auto-list > .followup-auto-card').count(),1,
+        'New handoff resurface the correct teammate without any user log');
+      assert.equal(await page.locator('#followup-auto-unchanged').count(),0);
+      // Incomplete source coverage cannot be misrepresented as resolved or quiet.
+      await page.evaluate(()=>{
+        window.__qaBoard.change_brief={
+          version:1,source:'successive-readonly-syncs',status:'unavailable',
+          before:'',after:new Date().toISOString(),counts:null,events:[],
+          note:'Incomplete or unverified ClickUp source coverage'};
+      });
+      await page.locator('#sync-btn').click();
+      await page.waitForFunction(()=>document.querySelector('#smart-changes-summary')?.textContent
+        .includes('No reliable change comparison'));
+      assert.match(await page.locator('#smart-changes-coverage').innerText(),
+        /Incomplete or unverified/);
+      assert.equal(await page.locator('#followup-auto-list > .followup-auto-card').count(),1);
+      assert.equal(await saveCalls(),initial,'Change cards must never create private journal or ClickUp writes');
+    }finally{
+      await page.evaluate(()=>{delete window.__qaBoard.change_brief;});
+      await page.locator('#sync-btn').click();
+      await page.waitForFunction(()=>document.querySelector('#smart-changes-summary')?.textContent
+        .includes('No reliable change comparison'));
     }
   });
   await check('Manual Google Chat history tracks verified send, due check-back, reply and duplicate warning',async()=>{

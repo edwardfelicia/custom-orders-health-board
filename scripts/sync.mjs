@@ -12,6 +12,7 @@ const guildTimeline=require('../src/guild-timeline.cjs');
 const firestoreStorage=require('../src/firestore-storage.cjs');
 const syncGrowth=require('../src/sync-growth.cjs');
 const followupIndex=require('../src/followup-index.cjs');
+const changeBrief=require('../src/change-brief.cjs');
 
 const project=process.env.FIREBASE_PROJECT_ID;
 const secret=process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -207,6 +208,12 @@ try {
   board.storage_usage=storageUsage||firestoreStorage.failed(null,stamp);
   board.trends=trends.publish(currentTrends);
   board.meta.source_sync=sourceSync;
+  // Compare two complete read-only ClickUp snapshots on the sync worker,
+  // not via browser-local data or user-maintained tracking fields.
+  const compared=changeBrief.build(old.change_brief_baseline,board,stamp);
+  board.change_brief=compared.brief;
+  console.log('Change brief:',compared.brief.status,
+    compared.brief.counts?JSON.stringify(compared.brief.counts):compared.brief.note);
   // The dashboard is a rolling 12-week window; weekly summaries are also
   // archived in independent protected docs and are never deleted by pruning.
   // On first archive-aware sync, seed the existing available weeks once.
@@ -214,6 +221,7 @@ try {
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
     trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,
     firestore_storage:storageUsage,date_calendar_version:'ET-v3',
+    change_brief_baseline:compared.baseline,
     legacy_et_migration:historyMigration?.changed?historyMigration.marker:
       (old.legacy_et_migration||null),version:4};
   const publishedData={payload:board,synced_at:stamp};

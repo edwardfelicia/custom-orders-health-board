@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="./followup-composer.css">
   <link rel="stylesheet" href="./followup-tracker.css">
   <link rel="stylesheet" href="./followup-autopilot.css">
+  <link rel="stylesheet" href="./change-brief.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
 <body>
@@ -162,6 +163,26 @@
           </details>
         </section>
 
+
+        <section class="section smart-changes" id="smart-changes-section"
+          aria-labelledby="smart-changes-title">
+          <header class="section-heading">
+            <div>
+              <span class="smart-changes-eyebrow">AUTO-COMPARED · NO MANUAL LOGS</span>
+              <h2 id="smart-changes-title">What changed in ClickUp</h2>
+            </div>
+            <span id="smart-changes-source" class="smart-changes-source">Checking comparison coverage…</span>
+          </header>
+          <p id="smart-changes-summary" class="smart-changes-summary" role="status"
+            aria-live="polite">Reading the latest successful ClickUp comparison…</p>
+          <div id="smart-changes-columns" class="smart-changes-columns"
+            aria-label="New handoffs, important task updates, and cleared Waiting On items"></div>
+          <p id="smart-changes-quiet" class="smart-changes-quiet"></p>
+          <p id="smart-changes-coverage" class="smart-changes-coverage">
+            Only observed differences between two complete read-only syncs.
+            Clearing Waiting On does not confirm completion or Google Chat delivery.
+          </p>
+        </section>
 
         <section class="section followup-auto" id="followup-auto-section"
           aria-labelledby="followup-auto-title">
@@ -919,6 +940,7 @@
   <script src="./followup-composer.js"></script>
   <script src="./followup-tracker.js"></script>
   <script src="./followup-autopilot.js"></script>
+  <script src="./change-brief-view.js"></script>
   <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
   <script src="./cloud-model.js"></script>
