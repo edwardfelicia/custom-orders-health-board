@@ -1,9 +1,9 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261217-manual-guide';
+const VERSION='nf-focus-shell-20261217-command-center';
 const FILES=['./','./index.html','./styles.css','./responsive.css','./initiative-focus.css','./dark-mode.css',
-  './focus-companion.css','./select-controls.css','./review-brief.css','./activity-ui.css','./followup-composer.css','./followup-tracker.css','./followup-autopilot.css','./change-brief.css','./daily-brief.css','./focus-simplified.css','./button-alignment.css','./roadmap.css','./roadmap-decisions.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
+  './focus-companion.css','./select-controls.css','./review-brief.css','./activity-ui.css','./followup-composer.css','./followup-tracker.css','./followup-autopilot.css','./change-brief.css','./daily-brief.css','./command-center.css','./focus-simplified.css','./button-alignment.css','./roadmap.css','./roadmap-decisions.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
-  './focus-queue.js','./initiative-focus.js','./product-focus.js','./product-review-context.js','./roadmap-decisions.js','./roadmap-decision-ui.js','./overview-core.js','./team-followups.js','./followup-composer.js','./followup-tracker.js','./followup-autopilot.js','./change-brief-view.js','./daily-brief.js','./exception-alerts.js','./storage-usage.js','./board-app.js','./claude-prompts.js','./review-brief.js','./review-brief-ui.js','./activity-log.js','./activity-ui.js','./auth.js',
+  './focus-queue.js','./initiative-focus.js','./product-focus.js','./product-review-context.js','./roadmap-decisions.js','./roadmap-decision-ui.js','./overview-core.js','./team-followups.js','./followup-composer.js','./followup-tracker.js','./followup-autopilot.js','./change-brief-view.js','./daily-brief.js','./command-center.js','./exception-alerts.js','./storage-usage.js','./board-app.js','./claude-prompts.js','./review-brief.js','./review-brief-ui.js','./activity-log.js','./activity-ui.js','./auth.js',
   './cloud-gateway.js','./pomodoro-app.js','./manifest.webmanifest',
   './icon-192.png','./icon-512.png','./favicon.svg'];
 self.addEventListener('install',event=>{
