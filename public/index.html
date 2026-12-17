@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./followup-autopilot.css">
   <link rel="stylesheet" href="./change-brief.css">
   <link rel="stylesheet" href="./daily-brief.css">
+  <link rel="stylesheet" href="./command-center.css">
   <link rel="stylesheet" href="./focus-simplified.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
@@ -121,10 +122,24 @@
       <section id="overview-workspace" class="workspace-panel" tabindex="-1" aria-label="Operations portfolio overview">
         <nav class="overview-shortcuts" aria-label="Jump to the next step in today's operations">
           <span class="overview-shortcuts-label">TODAY'S FLOW</span>
+          <a href="#command-center-section">Overview</a>
           <a href="#daily-brief-section">1 · Priorities</a>
           <a href="#followup-auto-section">2 · Follow-ups</a>
           <a href="#focus-section">3 · Review one task</a>
         </nav>
+        <section class="command-center" id="command-center-section" aria-labelledby="command-center-title">
+          <header class="command-head">
+            <div><h2 id="command-center-title">Operations command center</h2>
+              <p id="command-center-summary">Checking what merits attention from the latest read-only snapshot…</p></div>
+            <div id="command-center-trust" class="command-trust" role="status" aria-live="polite"
+              data-status="unknown"><strong>Verifying five sources</strong><span>Source status pending</span></div>
+          </header>
+          <div class="command-cards" id="command-center-cards" aria-label="Operational attention summary"></div>
+          <details class="command-sources" id="command-center-sources">
+            <summary>Source-by-source health and coverage</summary>
+            <ul id="command-center-source-list"></ul>
+          </details>
+        </section>
         <details class="manual-guide" id="manual-review-guide">
           <summary>
             <span class="manual-guide-icon" aria-hidden="true">☷</span>
@@ -1024,6 +1039,7 @@
   <script src="./followup-autopilot.js"></script>
   <script src="./change-brief-view.js"></script>
   <script src="./daily-brief.js"></script>
+  <script src="./command-center.js"></script>
   <script src="./exception-alerts.js"></script>
   <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
