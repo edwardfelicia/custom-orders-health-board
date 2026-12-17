@@ -1,0 +1,58 @@
+/* Two successful ClickUp syncs, not Google Chat delivery or a task completion log. */
+.smart-changes{margin:0 0 14px;padding:17px 18px;background:var(--white);
+ color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.smart-changes .section-heading{align-items:flex-start;gap:12px;margin-bottom:5px}
+.smart-changes .section-heading h2{font:inherit;font-size:17px;font-weight:800;margin:0}
+.smart-changes-eyebrow{display:block;margin-bottom:3px;font-size:9px;font-weight:800;
+ letter-spacing:.08em;color:var(--muted)}
+.smart-changes-source{font-size:10px;color:var(--muted);line-height:1.5;text-align:right}
+.smart-changes-summary{font-size:11px;color:var(--ink);line-height:1.55;margin:9px 0}
+.smart-changes-quiet{font-size:10.5px;color:var(--muted);line-height:1.55;margin:9px 0 0}
+.smart-changes-quiet strong{color:var(--ink);font-weight:800}
+.smart-changes-coverage{font-size:10px;color:var(--muted);line-height:1.5;margin:9px 0 0}
+.smart-changes-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:9px;min-width:0;margin-top:12px}
+.smart-changes-lane{border:1px solid var(--line);border-radius:10px;
+ background:var(--bg);padding:12px;min-width:0}
+.smart-changes-lane h3{font-size:12px;font-weight:800;margin:0 0 10px;color:var(--ink)}
+.smart-changes-lane h3 span{font-size:11px;color:var(--muted)}
+.smart-changes-lane[data-kind="new"]{border-top:3px solid var(--blue)}
+.smart-changes-lane[data-kind="updated"]{border-top:3px solid var(--amber)}
+.smart-changes-lane[data-kind="cleared"]{border-top:3px solid var(--green)}
+.smart-changes-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.smart-changes-task{display:flex;flex-direction:column;gap:4px;
+ border-top:1px solid var(--line);padding-top:8px;min-width:0}
+.smart-changes-task:first-child{border-top:0;padding-top:0}
+.smart-changes-task a{color:var(--ink);font-size:11px;font-weight:780;
+ line-height:1.4;text-decoration:underline;text-decoration-color:var(--line);
+ overflow-wrap:anywhere}
+.smart-changes-task a:hover{color:var(--blue)}
+.smart-changes-task small{font-size:10px;color:var(--muted);line-height:1.5;
+ overflow-wrap:anywhere}
+.smart-changes-task .smart-changes-kind{font-size:9px;font-weight:750;
+ text-transform:uppercase;color:var(--blue);letter-spacing:.04em}
+.smart-changes-more{font-size:10px;line-height:1.5;margin-top:8px;color:var(--ink)}
+.smart-changes-more summary{cursor:pointer;font-weight:740;padding:4px 0}
+.smart-changes-more .smart-changes-list{padding-top:7px}
+.smart-changes-banner{margin:9px 0 0;border:1px solid var(--line);border-radius:9px;
+ background:var(--bg);padding:11px 13px;color:var(--ink);
+ font-size:11px;line-height:1.55}
+.smart-changes :is(a,summary):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.followup-auto-unchanged{border:1px solid var(--line);border-radius:10px;
+ padding:10px;background:var(--bg);grid-column:1/-1}
+.followup-auto-unchanged summary{cursor:pointer;font-size:11px;font-weight:750;
+ color:var(--ink);line-height:1.6}
+.followup-auto-unchanged-note{margin:7px 0;font-size:10px;color:var(--muted);line-height:1.5}
+.followup-auto-unchanged .followup-auto-list{display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.followup-auto-unchanged summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:860px){
+ .smart-changes-columns{grid-template-columns:minmax(0,1fr)}
+ .followup-auto-unchanged .followup-auto-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .smart-changes{padding:13px}
+ .smart-changes .section-heading{flex-direction:column;gap:4px}
+ .smart-changes-source{text-align:left}
+ .smart-changes-task{padding-top:10px}
+}
