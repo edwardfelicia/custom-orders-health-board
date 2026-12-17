@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:'',focusUserSelected:false};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:'',focusUserSelected:false,essentialsOnly:false};
   const portfolio=window.NFOverview;
   const teamFollowups=window.NFTeamFollowups;
   const followupComposer=window.NFFollowupComposer;
@@ -933,11 +933,11 @@
       '<li data-available="'+String(s.available)+'">'+esc(s.name)+' · '+
       (s.available?esc(s.red+' red / '+s.amber+' amber'):'unavailable')+'</li>').join('');
   }
-  function drawDailyBrief(){
+  function drawDailyBrief(precomputedPortfolio){
     const target=byId('daily-brief-priorities'),counts=byId('daily-brief-counters');
     if(!target||!counts||!dailyBriefCore||!changeBriefView||!portfolio)return;
     const changed=changeBriefView.project(state.board?.change_brief),
-      prioritized=portfolio.build(state.board,(kind,id)=>
+      prioritized=precomputedPortfolio||portfolio.build(state.board,(kind,id)=>
         reviews.isHidden(reviewed,kind,id,syncId()),initiativeView()),
       plan=autoFollowupPlan();
     const daily=dailyBriefCore.build({board:state.board,
@@ -2374,6 +2374,7 @@
     const toggle=byId('overview-show-more');
     toggle.hidden=matches.length<=12;
     toggle.textContent=state.overviewShowAll?'Show top 12 ↑':'Show all '+matches.length+' matching tasks ↓';
+    return model;
   }
   function renderToday() {if(!state.board)return;drawPipeline();drawMyMove();drawChase();drawCloseout();drawMold();drawAll();drawParked();}
   function drawHistory() {
@@ -2695,7 +2696,8 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawChangeBrief();drawTeamFollowups();drawDailyBrief();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
+    const overviewModel=drawOverview();
+    drawChangeBrief();drawTeamFollowups();drawDailyBrief(overviewModel);drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -2841,8 +2843,25 @@
     }
     updateCounterShortcuts();
   }
+  function setOverviewDensity(essentials){
+    state.essentialsOnly=Boolean(essentials);
+    const overview=byId('overview-workspace'),toggle=byId('overview-density-toggle');
+    if(!overview||!toggle)return;
+    overview.classList.toggle('overview-essentials',state.essentialsOnly);
+    toggle.setAttribute('aria-pressed',String(state.essentialsOnly));
+    toggle.textContent=state.essentialsOnly?'Show all dashboard sections':'Essentials only';
+    toggle.title=state.essentialsOnly?
+      'Show portfolio, filters, and long queues again':'Show just the daily workflow; nothing is deleted or changed';
+  }
   function boot() {
     updateDateTiles();
+    // Presentation choice is per-device. It never syncs or hides ClickUp source data.
+    try{setOverviewDensity(localStorage.getItem('nf-overview-essentials')==='on');}
+    catch(e){setOverviewDensity(false);}
+    byId('overview-density-toggle').addEventListener('click',function(){
+      setOverviewDensity(!state.essentialsOnly);
+      try{localStorage.setItem('nf-overview-essentials',state.essentialsOnly?'on':'off');}catch(e){}
+    });
     selectWorkspace(readStoredWorkspace(),false);
     selectTab('today');
     selectGuildTab('today');
