@@ -127,9 +127,9 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','daily-brief.css','focus-simplified.css','roadmap-decisions.css','button-alignment.css',
+    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','daily-brief.css','command-center.css','focus-simplified.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
-    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','daily-brief.js','exception-alerts.js','action-state.js','cloud-model.js',
+    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','daily-brief.js','command-center.js','exception-alerts.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
