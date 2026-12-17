@@ -1687,12 +1687,20 @@
       {improvementFocusId:String(initiativeView()?.focus?.task_id||'')});
     const picker=byId('action-person');
     const selection=actionPlan.personId;
-    picker.innerHTML='<option value="">Not selected · verify ownership</option>'+
-      model.assignees.map(a=>'<option value="'+esc(a.id)+'"'+
-        (selection===a.id?' selected':'')+'>'+esc(a.name)+' · #'+esc(a.id)+'</option>').join('');
-    if(selection&&!model.assignees.some(a=>a.id===selection)){
-      picker.innerHTML+='<option value="'+esc(selection)+'" selected>Previous ClickUp ID '+esc(selection)+' (not in current tasks)</option>';
+    // Do not destroy a native <select>'s options while a person is choosing
+    // it in the persistent Settings menu: Chrome can report a stale menu
+    // ("no list was loaded") if render() replaces the open dropdown.
+    const available=model.assignees.slice();
+    if(selection&&!available.some(a=>a.id===selection))
+      available.push({id:selection,name:'Previous ClickUp ID '+selection+' (not in current tasks)'});
+    const signature=JSON.stringify(available);
+    if(picker.dataset.optionSignature!==signature){
+      picker.innerHTML='<option value="">Not selected · verify ownership</option>'+
+        available.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+
+          (a.name.startsWith('Previous ClickUp ID ')?'':' · #'+esc(a.id))+'</option>').join('');
+      picker.dataset.optionSignature=signature;
     }
+    if(picker.value!==selection)picker.value=selection;
     txt('action-person-status',selection?
       (model.assignees.find(a=>a.id===selection)?.name||'Previous ClickUp account')+
       ' · Private preference; ClickUp unchanged':
