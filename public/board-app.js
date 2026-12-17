@@ -8,6 +8,7 @@
   const followupAutopilot=window.NFFollowupAutopilot;
   const changeBriefView=window.NFChangeBriefView;
   const dailyBriefCore=window.NFDailyBrief;
+  const commandCenter=window.NFCommandCenter;
   const exceptionAlertCore=window.NFExceptionAlerts;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
@@ -913,6 +914,25 @@
         '</section>';
     }).join('')||(important?'':'<p class="smart-changes-banner">Everything observed is unchanged. No rechecking required just for this sync.</p>');
   }
+  function drawCommandCenter(daily,model,plan){
+    const panel=byId('command-center-cards'),trust=byId('command-center-trust');
+    if(!commandCenter||!panel||!trust)return;
+    const result=commandCenter.build({board:state.board,daily,portfolio:model,
+      followup:plan,nowMs:Date.now()});
+    txt('command-center-summary',result.summary);
+    trust.dataset.status=result.trust.status;
+    const age=result.trust.minutes===null?'':result.trust.minutes+' min since last successful sync · ';
+    trust.innerHTML='<strong>'+esc(result.trust.title)+'</strong>'+
+      '<span>'+esc(age+result.trust.detail)+'</span>';
+    panel.innerHTML=result.cards.map(c=>
+      '<a class="command-card" href="'+esc(c.href)+'">'+
+      '<span class="command-label">'+esc(c.name)+'</span>'+
+      '<strong class="command-value">'+esc(c.value)+'</strong>'+
+      '<small>'+esc(c.detail)+'</small></a>').join('');
+    byId('command-center-source-list').innerHTML=result.sources.map(s=>
+      '<li data-available="'+String(s.available)+'">'+esc(s.name)+' · '+
+      (s.available?esc(s.red+' red / '+s.amber+' amber'):'unavailable')+'</li>').join('');
+  }
   function drawDailyBrief(){
     const target=byId('daily-brief-priorities'),counts=byId('daily-brief-counters');
     if(!target||!counts||!dailyBriefCore||!changeBriefView||!portfolio)return;
@@ -924,6 +944,7 @@
       changes:changed,followupPlan:plan,privateReady:personalReady,
       portfolioPriorities:prioritized.priorities,todayET:easternISO(),nowMs:Date.now()});
     lastDailyModel=daily;
+    drawCommandCenter(daily,prioritized,plan);
     txt('daily-brief-sync',daily.syncedAt?
       'ClickUp read '+syncTime(daily.syncedAt)+' · ET':
       'No verified source sync yet');
@@ -956,6 +977,21 @@
           '<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+
             esc(entry.title)+' ↗</a>'+
           '<p>'+esc(entry.reason)+'</p>'+
+          (commandCenter?
+            (function(){
+              const ctx=commandCenter.taskContext(entry,prioritized);
+              return '<details class="task-evidence"><summary>Task evidence &amp; next checks</summary>'+
+                '<div class="task-evidence-content">'+
+                (ctx.found?
+                  '<p><strong>Snapshot status:</strong> '+esc(ctx.status)+'</p>'+
+                  '<p><strong>Due / review:</strong> '+esc(ctx.due)+'</p>'+
+                  '<p><strong>Assignee:</strong> '+esc(ctx.owner)+'</p>'+
+                  '<p><strong>Waiting On:</strong> '+esc(ctx.waiting)+'</p>':
+                  '<p>Not in the current red/amber task projection; verify the linked ClickUp task.</p>')+
+                '<p><strong>Workstream check:</strong> '+esc(ctx.playbook)+'</p>'+
+                '<p>Snapshot-only context. Open the linked ClickUp task to confirm live comments and approvals.</p>'+
+                '</div></details>';
+            })():'')+
           (entry.nextAction?
             '<div class="daily-brief-next" data-lane="'+esc(entry.nextAction.lane)+'">'+
               '<strong>'+esc(entry.nextAction.label)+'</strong>'+
