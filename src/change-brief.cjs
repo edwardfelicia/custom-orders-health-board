@@ -13,8 +13,12 @@ const KEY=/^(guild|custom|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/;
 const DATE=/^\d{4}-\d{2}-\d{2}$/;
 const clean=(x,n)=>String(x===null||x===undefined?'':x).replace(/[\r\n\t]+/g,' ')
   .replace(/\s+/g,' ').trim().slice(0,n);
-const validDate=value=>!value||(DATE.test(value)&&
-  new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value);
+const validDate=value=>{
+  if(!value)return true;
+  if(!DATE.test(value))return false;
+  const ms=Date.parse(value+'T00:00:00Z');
+  return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value;
+};
 function rowsFor(board){
   return{
     guild:board?.mold_tracker?.orders,
