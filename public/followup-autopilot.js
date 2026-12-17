@@ -44,11 +44,34 @@
     return da.localeCompare(db)||String(a.item.order?.name||'').localeCompare(
       String(b.item.order?.name||''));
   }
+  // Communicate the smallest evidence-supported follow-up decision. A private
+  // journal alone cannot prove delivery, and an unrecorded contact is unknown.
+  function guidance(group,complete){
+    if(!complete)return{
+      lane:'verify',label:'Verify sources first',
+      next:'The full ClickUp snapshot or private contact history is unavailable. Review the live conversation; do not use one-click outreach.'};
+    if(group.checkDue.length)return{
+      lane:'due',label:'Check a due request',
+      next:'Review the existing ClickUp or Google Chat request and any reply before another reminder.'};
+    if(group.replyReview.length)return{
+      lane:'reply',label:'Review a recorded reply',
+      next:'Read the actual response and verify whether a decision or task update is still needed.'};
+    if(group.review.length)return{
+      lane:'verify',label:'Verify prior contact',
+      next:'Some tasks have uncertain or previously recorded contact. Check the exact thread before drafting more outreach.'};
+    if(group.ready.length)return{
+      lane:'possible',label:'Possible check-in',
+      next:'No contact was confirmed in the private journal. Check the live conversation first; copy a suggested draft only if still needed.'};
+    return{
+      lane:'waiting',label:'Waiting quietly',
+      next:'A pending request or future check-back is recorded. No repeat outreach is suggested without new evidence.'};
+  }
   function build(selectedPeople,decisionFor,options={}){
     const sourceReady=options.sourceReady===true;
     const unavailable=Number.isFinite(options.unavailable)?
       Math.max(0,Math.min(5,Math.floor(options.unavailable))):5;
     const evidenceReady=options.evidenceReady!==false;
+    const complete=sourceReady&&unavailable===0&&evidenceReady&&options.sourceFresh!==false;
     const result={sourceReady,unavailable,evidenceReady,people:[],
       totals:{visible:0,ready:0,review:0,waiting:0,checkDue:0,replyReview:0,
         skipped:0,attentionPeople:0}};
@@ -60,7 +83,7 @@
       if(!who||seenPeople.has(key)||!value?.result?.ready)continue;
       seenPeople.add(key);
       const group={person:who,items:[],ready:[],review:[],waiting:[],
-        checkDue:[],replyReview:[],skipped:0,urgent:0};
+        checkDue:[],replyReview:[],skipped:0,urgent:0,copyEnabled:complete};
       for(const raw of Array.isArray(value.result.items)?value.result.items:[]){
         const item=safeItem(raw);
         if(!item){group.skipped++;result.totals.skipped++;continue;}
@@ -78,6 +101,7 @@
       for(const bucket of ['items','ready','review','waiting','checkDue','replyReview'])
         group[bucket].sort(entryCompare);
       group.urgent=group.ready.length+group.review.length;
+      group.guidance=guidance(group,complete);
       result.totals.visible+=group.items.length;
       result.totals.ready+=group.ready.length;
       result.totals.review+=group.review.length;
@@ -100,8 +124,9 @@
     return result;
   }
   function readyDraft(group,messageBuilder){
-    if(!group||!group.ready?.length||typeof messageBuilder!=='function')return'';
+    if(!group||!group.copyEnabled||!group.ready?.length||
+      typeof messageBuilder!=='function')return'';
     return messageBuilder({person:group.person,items:group.ready.map(entry=>entry.item)});
   }
-  return{build,readyDraft,classify,safeItem};
+  return{build,readyDraft,classify,safeItem,guidance};
 }));

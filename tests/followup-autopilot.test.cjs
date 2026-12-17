@@ -162,3 +162,55 @@ test('The shortcut is clipboard-only and the full-task composer remains intact',
  assert.match(css,/@media\(max-width:550px\)/);
  assert(!/fetch\s*\(|createActivityEvent\s*\(|sendMessage\s*\(|saveAction\s*\(/.test(module));
 });
+
+test('Phase 3 suggests a live-thread check rather than repeated outreach when contact is pending',()=>{
+ const b=index([task('custom','due','Existing due request'),
+                task('custom','new','Possible new check-in')]);
+ const view=plan(b,[event('event-0001','custom','due','chat-sent','Emily',1000,'2026-12-16')]);
+ const g=view.people.find(x=>x.person==='Emily');
+ assert.equal(g.guidance.lane,'due');
+ assert.match(g.guidance.next,/before another reminder/);
+ assert.equal(g.ready.length,1);
+ assert.equal(g.copyEnabled,true);
+ const draft=auto.readyDraft(g,team.message);
+ assert(!draft.includes('Existing due request'));
+ assert(draft.includes('Possible new check-in'));
+});
+test('Phase 3 disables one-click suggested copying when any feed or private evidence is missing',()=>{
+ const b=index([task('custom','x','Unverified Chat prior contact')],4);
+ const partial=plan(b);
+ assert.equal(partial.people[0].copyEnabled,false);
+ assert.equal(partial.people[0].guidance.lane,'verify');
+ assert.equal(auto.readyDraft(partial.people[0],team.message),'');
+ const people=team.pendingPeople(index([task('custom','x','Unverified Chat prior contact')]),null,null);
+ const loading=auto.build(people,()=>({kind:'unverified',draftEligible:true}),{
+   sourceReady:true,unavailable:0,evidenceReady:false});
+ assert.equal(loading.people[0].copyEnabled,false);
+ assert.equal(auto.readyDraft(loading.people[0],team.message),'');
+});
+test('Phase 3 distinguishes user-confirmed replies, uncertain contact and quiet waiting',()=>{
+ const reply=auto.guidance({checkDue:[],replyReview:[{}],review:[{}],ready:[]},true);
+ assert.equal(reply.lane,'reply');
+ const verify=auto.guidance({checkDue:[],replyReview:[],review:[{}],ready:[{}]},true);
+ assert.equal(verify.lane,'verify');
+ const possible=auto.guidance({checkDue:[],replyReview:[],review:[],ready:[{}]},true);
+ assert.equal(possible.lane,'possible');
+ assert.match(possible.next,/No contact was confirmed/);
+ const waiting=auto.guidance({checkDue:[],replyReview:[],review:[],ready:[]},true);
+ assert.equal(waiting.lane,'waiting');
+ const app=source('board-app.js');
+ assert.match(app,/followup-next/);
+ assert.match(app,/ready&&group.copyEnabled/);
+});
+
+test('Phase 3 does not offer one-click drafts on a stale source even with complete contact history',()=>{
+ const board=index([task('custom','x','Unverified prior message')]);
+ const people=team.pendingPeople(board,null,null);
+ const stale=auto.build(people,()=>({kind:'unverified',draftEligible:true}),{
+   sourceReady:true,unavailable:0,evidenceReady:true,sourceFresh:false});
+ assert.equal(stale.people[0].ready.length,1);
+ assert.equal(stale.people[0].copyEnabled,false);
+ assert.equal(stale.people[0].guidance.lane,'verify');
+ assert.equal(auto.readyDraft(stale.people[0],team.message),'');
+ assert.match(source('board-app.js'),/sourceFresh/);
+});

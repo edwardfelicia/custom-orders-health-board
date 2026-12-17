@@ -1010,8 +1010,13 @@
       sourceReady=source?.source==='explicit-waiting-on'&&Array.isArray(source.items);
     const results=byPerson||teamFollowups.pendingPeople(state.board,portfolio,
       (kind,id)=>reviews.isHidden(reviewed,kind,id,syncId()));
+    const sync=state.board?.meta?.last_sync;
+    const age=sync?Date.now()-Date.parse(sync):Infinity;
+    const sourceFresh=Boolean(sync&&Number.isFinite(age)&&age>=-10*60000&&
+      age<=3*3600000&&state.board?.meta?.stale!==true&&
+      state.board?.meta?.latest_result!=='error');
     return followupAutopilot?.build(results,followupDecision,{
-      sourceReady,evidenceReady:personalReady,
+      sourceReady,evidenceReady:personalReady,sourceFresh,
       unavailable:sourceReady?Math.max(0,5-(source.scanned_sources||0)):5
     })||null;
   }
@@ -1061,6 +1066,8 @@
         changed.has(entry.item.key+':'+entry.item.order.task_id)?2:3;
       const highlighted=group.items.filter(entry=>entry.bucket!=='waiting')
         .slice().sort((a,b)=>highlightRank(a)-highlightRank(b)).slice(0,2);
+      const guidance=group.guidance||{lane:'verify',label:'Verify sources first',
+        next:'Check current task and communications before contacting someone.'};
       return '<article class="followup-auto-card">'+
         '<div class="followup-auto-card-head"><h3>'+esc(group.person)+'</h3>'+
         '<span class="followup-auto-card-label">'+group.items.length+
@@ -1073,6 +1080,9 @@
         (quiet?'<span class="followup-auto-pill" data-kind="waiting">'+quiet+
           ' waiting / scheduled</span>':'')+
         '</div>'+
+        '<div class="followup-next" data-lane="'+esc(guidance.lane)+'">'+
+          '<strong>'+esc(guidance.label)+'</strong>'+
+          '<span>'+esc(guidance.next)+'</span></div>'+
         '<ul class="followup-auto-tasklist">'+highlighted.map(entry=>{
           return '<li><a href="'+esc(entry.item.order.url)+'" target="_blank" rel="noopener noreferrer">'+
             esc(entry.item.order.name||'Untitled task')+' ↗</a>'+
@@ -1084,7 +1094,7 @@
             'No contact evidence recorded in this journal. ')+
           'Google Chat is not synced.</p>'+
         '<div class="followup-auto-actions">'+
-        (ready?'<button type="button" data-followup-fast-copy="'+esc(group.person)+
+        (ready&&group.copyEnabled?'<button type="button" data-followup-fast-copy="'+esc(group.person)+
           '">Copy '+ready+' suggested task'+(ready===1?'':'s')+'</button>':'')+
         '<button type="button" data-followup-fast-review="'+esc(group.person)+
           '">Preview all '+group.items.length+'</button></div></article>';
@@ -1110,7 +1120,8 @@
     const plan=autoFollowupPlan();
     const group=plan?.people?.find(p=>p.person.toLowerCase()===who.toLowerCase());
     const draft=followupAutopilot.readyDraft(group,teamFollowups.message);
-    if(!plan?.sourceReady||!group||!draft){
+    if(!plan?.sourceReady||plan.unavailable||!plan.evidenceReady||
+      !group?.copyEnabled||!draft){
       setNotice('No uncontacted check-in candidates verified in this snapshot. Check previous Chat messages or use Preview all.','error');
       return;
     }
