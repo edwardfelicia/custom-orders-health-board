@@ -59,6 +59,30 @@
         evidence:'Personal improvement selection; not an overdue ClickUp health alert'}
     }]);
   }
+  // Rank the normal daily queue by verified Daily Operations Brief suggestions
+  // while preserving every other item, stable ordering, and improvement-last.
+  // Grouped Roadmap products match their exact child alert IDs.
+  function prioritize(items,dailyPriorities,enabled){
+    const input=Array.isArray(items)?items:[];
+    if(!enabled||!Array.isArray(dailyPriorities)||!dailyPriorities.length)
+      return input.slice();
+    const ranks=new Map();
+    for(const value of dailyPriorities){
+      const k=String(value?.key||'');
+      if(!/^(guild|custom|roadmap|improvements|adhoc):[A-Za-z0-9_-]{1,90}$/.test(k)||
+        ranks.has(k))continue;
+      ranks.set(k,ranks.size);
+    }
+    if(!ranks.size)return input.slice();
+    const score=item=>{
+      if(item?.isInitiative)return Number.MAX_SAFE_INTEGER;
+      const keys=item?.isProductGroup?
+        (Array.isArray(item.alertItems)?item.alertItems:[]).map(key):[key(item)];
+      return keys.reduce((best,k)=>Math.min(best,ranks.get(k)??100000),100000);
+    };
+    return input.map((item,index)=>({item,index,rank:score(item)}))
+      .sort((a,b)=>a.rank-b.rank||a.index-b.index).map(x=>x.item);
+  }
   function selectIndex(items,currentKey,fallback) {
     if(!Array.isArray(items)||!items.length)return 0;
     const found=items.findIndex(item=>key(item)===currentKey);
@@ -66,5 +90,5 @@
     const index=Number.isInteger(fallback)?fallback:0;
     return Math.min(Math.max(0,index),items.length-1);
   }
-  return {key,allowed,build,withInitiative,selectIndex};
+  return {key,allowed,build,withInitiative,prioritize,selectIndex};
 }));

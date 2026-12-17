@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:''};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:'',focusUserSelected:false};
   const portfolio=window.NFOverview;
   const teamFollowups=window.NFTeamFollowups;
   const followupComposer=window.NFFollowupComposer;
@@ -1687,12 +1687,24 @@
       {improvementFocusId:String(initiativeView()?.focus?.task_id||'')});
     const picker=byId('action-person');
     const selection=actionPlan.personId;
-    picker.innerHTML='<option value="">Not selected · verify ownership</option>'+
-      model.assignees.map(a=>'<option value="'+esc(a.id)+'"'+
-        (selection===a.id?' selected':'')+'>'+esc(a.name)+' · #'+esc(a.id)+'</option>').join('');
-    if(selection&&!model.assignees.some(a=>a.id===selection)){
-      picker.innerHTML+='<option value="'+esc(selection)+'" selected>Previous ClickUp ID '+esc(selection)+' (not in current tasks)</option>';
+    // Do not destroy a native <select>'s options while a person is choosing
+    // it in the persistent Settings menu: Chrome can report a stale menu
+    // ("no list was loaded") if render() replaces the open dropdown.
+    const available=model.assignees.slice();
+    if(selection&&!available.some(a=>a.id===selection))
+      available.push({id:selection,name:'Previous ClickUp ID '+selection+' (not in current tasks)'});
+    const signature=JSON.stringify(available);
+    if(picker.dataset.optionSignature!==signature){
+      picker.innerHTML='<option value="">Not selected · verify ownership</option>'+
+        available.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+
+          (a.name.startsWith('Previous ClickUp ID ')?'':' · #'+esc(a.id))+'</option>').join('');
+      picker.dataset.optionSignature=signature;
     }
+    if(picker.value!==selection)picker.value=selection;
+    txt('action-person-status',selection?
+      (model.assignees.find(a=>a.id===selection)?.name||'Previous ClickUp account')+
+      ' · Private preference; ClickUp unchanged':
+      'Not selected · ownership is not guessed');
     txt('overview-actions-caption','My move '+model.counts.mine+
       ' · Waiting '+model.counts.waiting+' · Scheduled '+model.counts.planned+
       ' · Verify '+model.counts.verify);
@@ -2151,10 +2163,39 @@
     // All operational alerts keep their current priority. Exactly one
     // available non-waiting improvement is always shown LAST as a neutral
     // action fallback even when the health/workstream filters are narrowed.
-    const rows=focusQueue.withInitiative(projection.items,initiative);
-    state.focusIndex=focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
+    const useAutoPriority=byId('focus-queue-filter').value==='ready'&&
+      byId('focus-health-filter').value==='all'&&
+      byId('focus-workspace-filter').value==='all'&&
+      lastDailyModel?.status==='ready';
+    const rows=focusQueue.prioritize(
+      focusQueue.withInitiative(projection.items,initiative),
+      lastDailyModel?.priorities||[],useAutoPriority);
+    // Read values, not the browser's native dropdown option list. Mobile
+    // browsers may not load a closed <details> native select menu at render time.
+    const queueText={ready:'Needs my review',mine:'My next move',
+      all:'All red / amber'}[byId('focus-queue-filter').value]||'Needs my review';
+    const healthText={all:'Red + Amber',red:'Red only',
+      amber:'Amber only'}[byId('focus-health-filter').value]||'Red + Amber';
+    const workspaceText={all:'All five',guild:'The Guild',
+      custom:'Custom Orders',roadmap:'Product Roadmap',
+      improvements:'Improvement Initiatives',
+      adhoc:'Ad Hoc Tasks'}[byId('focus-workspace-filter').value]||'All five';
+    txt('focus-filter-status',[queueText,healthText,workspaceText].join(' · '));
+    // A saved/auto-displayed Focus card is not an explicit user selection:
+    // surface the best current daily exception automatically after each sync.
+    // Only a deliberate First / Previous / Next navigation pins the card.
+    state.focusIndex=useAutoPriority&&!state.focusUserSelected?
+      focusQueue.selectIndex(rows,'',0):
+      focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
     const current=rows[state.focusIndex];
     activeFocusItem=current||null;
+    const firstDaily=lastDailyModel?.priorities?.find(x=>
+      rows.some(row=>row.isProductGroup?
+        row.alertItems?.some(a=>focusQueue.key(a)===x.key):
+        focusQueue.key(row)===x.key));
+    txt('focus-priority-caption',useAutoPriority&&firstDaily&&rows.length?
+      'Suggested by your Daily Operations Brief. All other alerts remain available.':
+      'Current eligible alerts; use Advanced filters only when needed.');
     const nextKey=current?focusQueue.key(current):'';
     if(nextKey!==state.focusKey)state.focusChoice='';
     state.focusKey=nextKey;
@@ -2184,7 +2225,7 @@
   function moveFocus(direction){
     if(!state.board)return;
     state.focusIndex=Math.max(0,state.focusIndex+direction);
-    state.focusKey='';state.focusChoice='';
+    state.focusKey='';state.focusChoice='';state.focusUserSelected=true;
     showFocusFeedback('');drawFocus();
     if(personalReady)saveCloudPrefs({focusKey:state.focusKey});
     byId('focus-card').focus({preventScroll:true});
@@ -2764,7 +2805,7 @@
     });
     ['focus-queue-filter','focus-health-filter','focus-workspace-filter'].forEach(function(id){
       byId(id).addEventListener('change',function(){
-        state.focusIndex=0;state.focusKey='';drawFocus();
+        state.focusIndex=0;state.focusKey='';state.focusUserSelected=false;drawFocus();
         if(personalReady)saveCloudPrefs({
           focusQueue:byId('focus-queue-filter').value,
           focusHealth:byId('focus-health-filter').value,
@@ -2877,7 +2918,7 @@
         byId('focus-health-filter').value=health;
         byId('focus-workspace-filter').value='all';
         byId('focus-queue-filter').value='all';
-        state.focusIndex=0;state.focusKey='';
+        state.focusIndex=0;state.focusKey='';state.focusUserSelected=false;
         drawFocus();
         scrollToPanel('focus-section');
       });

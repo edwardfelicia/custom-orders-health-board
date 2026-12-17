@@ -127,7 +127,7 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','daily-brief.css','roadmap-decisions.css','button-alignment.css',
+    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','daily-brief.css','focus-simplified.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
     'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','daily-brief.js','exception-alerts.js','action-state.js','cloud-model.js',
     
@@ -478,6 +478,28 @@ async function main(){
     await page.keyboard.press('Escape');
     assert.equal(await dialog.isVisible(),false);
     assert.equal(await page.locator('#roadmap-alert-list [data-review-brief-id]').first().evaluate(e=>e===document.activeElement),true);
+  });
+  await check('Simplified focus defaults to automatic next priority and puts controls in Settings or Advanced',async()=>{
+    await page.locator('[data-workspace="overview"]').first().click();
+    const advanced=page.locator('#focus-advanced-filters');
+    assert.equal(await advanced.getAttribute('open'),null,
+      'The three daily filters should start collapsed');
+    assert.equal(await page.locator('#focus-queue-filter').isVisible(),false);
+    assert.match(await page.locator('#focus-title').innerText(),/Next priority to review/);
+    assert.match(await page.locator('#focus-priority-caption').innerText(),/Current eligible|Daily Operations Brief/);
+    assert.equal(await page.locator('#action-person').isVisible(),false,
+      'ClickUp identity should not be another daily task control');
+    await page.locator('#board-settings summary').click();
+    assert.equal(await page.locator('#action-person').isVisible(),true);
+    assert.match(await page.locator('#board-settings').innerText(),/My ClickUp account/);
+    assert.match(await page.locator('#board-settings').innerText(),/not to assign tasks in ClickUp/);
+    assert.equal(await page.locator('#action-person').inputValue(),'');
+    await page.locator('#board-settings summary').click();
+    await advanced.locator('summary').click();
+    assert.equal(await page.locator('#focus-queue-filter').isVisible(),true);
+    assert.match(await page.locator('#focus-filter-status').innerText(),/Needs my review/);
+    assert.match(await page.locator('#focus-filter-status').innerText(),/All five/);
+    assert.equal((await page.locator('#focus-section').innerText()).includes('My ClickUp assignee'),false);
   });
   await check('Overview Review Brief works for grouped or individual Roadmap tasks',async()=>{
     await page.locator('[data-workspace="overview"]').first().click();
@@ -943,10 +965,13 @@ async function main(){
     }
   });
   await check('Action owner selection saves only private preferences',async()=>{
+    await page.locator('#board-settings summary').click();
     await page.locator('#action-person').selectOption('123');
     await page.waitForTimeout(150);
     const calls=await page.evaluate(()=>window.__qaCalls);
     assert(calls.some(c=>c[0]==='savePreferences'&&c[1].clickUpUserId==='123'));
+    assert.match(await page.locator('#action-person-status').innerText(),/QA Owner/);
+    await page.locator('#board-settings summary').click();
   });
   await check('Action queue prefers Q1 amber ahead of Q2 red despite severity',async()=>{
     await page.locator('#overview-actions-details summary').click();
@@ -978,6 +1003,46 @@ async function main(){
     await page.locator('[data-adhoc-tab="ontrack"]').click();
     assert.match(await page.locator('#adhoc-ontrack-orders').innerText(),/QA Ad Hoc Green/);
   });
+  await check('Verified daily changes select next focus automatically and user navigation remains stable',async()=>{
+    const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:390,height:844});
+    try{
+      assert.equal(await ip.locator('#focus-advanced-filters').getAttribute('open'),null);
+      await ip.evaluate(()=>{
+        const current=window.__qaBoard,end=current.meta.last_sync;
+        current.change_brief={
+          version:1,source:'successive-readonly-syncs',status:'ready',
+          before:new Date(Date.parse(end)-30*60000).toISOString(),after:end,
+          note:'Verified ClickUp comparison',omitted:0,
+          counts:{new:1,new_waiting:1,updated:0,handoff:0,cleared:0,
+            unchanged:12,monitored:13},
+          events:[{kind:'new-waiting',key:'custom:qa-custom-amber',
+            workstream:'custom',label:'Custom Orders',task_id:'qa-custom-amber',
+            name:'QA Custom Waiting',url:'https://app.clickup.com/t/qa-custom-amber',
+            health:'amber',waiting_on:'Vicky'}]
+        };
+      });
+      await ip.locator('#sync-btn').click();
+      await ip.waitForFunction(()=>document.querySelector('#focus-card')?.textContent
+        .includes('QA Custom Waiting'),null,{timeout:7000});
+      assert.match(await ip.locator('#focus-priority-caption').innerText(),
+        /Suggested by your Daily Operations Brief/);
+      const top=await ip.locator('#focus-card').innerText();
+      await ip.locator('#focus-next').click();
+      const pinned=await ip.locator('#focus-card').innerText();
+      assert.notEqual(top,pinned);
+      await ip.locator('#sync-btn').click();
+      assert.equal(await ip.locator('#focus-card').innerText(),pinned,
+        'Explicit Next should stay selected across a benign refresh');
+      await ip.locator('#board-settings summary').click();
+      const bounds=await ip.evaluate(()=>{
+        const rect=document.querySelector('.header-tools-panel').getBoundingClientRect();
+        return{left:rect.left,right:rect.right,w:document.documentElement.clientWidth};
+      });
+      assert(bounds.left>=-1&&bounds.right<=bounds.w+1,
+        'Settings must remain within the phone viewport');
+      assert.deepEqual(isolatedErrors,[]);
+    }finally{await isolated.close();}
+  });
   await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{
     const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:411,height:814});
     ip.on('dialog',dialog=>dialog.accept());
@@ -985,6 +1050,7 @@ async function main(){
       await ip.locator('[data-workspace="overview"]').first().click();
       // An unrelated narrow filter cannot accidentally make the entire action
       // queue empty while a non-waiting improvement still exists.
+      await ip.locator('#focus-advanced-filters summary').click();
       await ip.locator('#focus-health-filter').selectOption('red');
       await ip.locator('#focus-workspace-filter').selectOption('guild');
       await ip.locator('#focus-card .focus-initiative-card').waitFor();
@@ -1017,6 +1083,7 @@ async function main(){
     const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:749,height:654});
     try{
       await ip.locator('[data-workspace="overview"]').first().click();
+      await ip.locator('#focus-advanced-filters summary').click();
       await ip.locator('#focus-health-filter').selectOption('red');
       await ip.locator('#focus-workspace-filter').selectOption('guild');
       await ip.locator('#focus-card .focus-initiative-card').waitFor();

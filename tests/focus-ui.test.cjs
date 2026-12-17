@@ -32,13 +32,14 @@ function board(){
 function fixture(){
   const nodes={};
   for(const id of ['focus-queue-filter','focus-health-filter','focus-workspace-filter',
-   'focus-card','focus-first','focus-prev','focus-next','focus-position','focus-queue-status'])
+   'focus-card','focus-first','focus-prev','focus-next','focus-position','focus-queue-status',
+   'focus-filter-status','focus-priority-caption'])
     nodes[id]={value:'all',textContent:'',innerHTML:'',disabled:false,focus(){this.focused=true;}};
   nodes['focus-queue-filter'].value='ready';
-  const state={board:board(),focusKey:'',focusIndex:0},reviewed=new Set();
+  const state={board:board(),focusKey:'',focusIndex:0,focusUserSelected:false},reviewed=new Set();
   let actionPlan=store.initial();
   const deps={state,portfolio,focusQueue:focus,productFocus,activeFocusItem:null,
-    actionCore:core,actionStore:store,personalReady:false,
+    actionCore:core,actionStore:store,lastDailyModel:null,personalReady:false,
     actionPlan,easternISO:()=> '2026-12-13',
     reviews:{isHidden:(_r,kind,id)=>reviewed.has(kind+':'+id)},
     reviewed,syncId:()=> '2026-12-13T01:00:00Z',byId:id=>nodes[id],
