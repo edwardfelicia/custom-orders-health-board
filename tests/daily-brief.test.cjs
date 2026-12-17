@@ -157,6 +157,11 @@ test('Phase 2 distinguishes user check-back, teammate Waiting On, and owner veri
  const unknown=brief.nextAction({kind:'new-waiting',person:''});
  assert.equal(unknown.lane,'verify');
  assert.doesNotMatch(unknown.next,/contact .*\./);
+ const nobody=brief.nextAction({kind:'new-waiting',person:'Nobody'});
+ assert.equal(nobody.lane,'verify');
+ const customer=brief.nextAction({kind:'handoff',person:'Customer'});
+ assert.equal(customer.lane,'external');
+ assert.match(customer.label,/external/);
  const red=brief.nextAction({kind:'critical',person:'Drew'});
  assert.equal(red.lane,'teammate');
  assert.match(red.next,/do not assume it can safely wait/);
