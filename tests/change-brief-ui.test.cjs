@@ -76,7 +76,7 @@ test('Overview includes change-only section and keeps full all-task preview and 
  assert(html.indexOf('src="./change-brief-view.js"')<
    html.indexOf('src="./board-app.js"'));
  assert.match(app,/function drawChangeBrief\(\)/);
- assert.match(app,/drawOverview\(\);drawChangeBrief\(\);drawTeamFollowups\(\)/);
+ assert.match(app,/const overviewModel=drawOverview\(\);\s*drawChangeBrief\(\);drawTeamFollowups\(\);drawDailyBrief\(overviewModel\)/);
  assert.match(app,/const canQuiet=latest\?\.status==='ready'&&!plan\.unavailable&&plan\.evidenceReady/);
  assert.match(app,/group\.checkDue\.length\|\|group\.replyReview\.length/);
  assert.match(app,/Preview all/);
