@@ -641,12 +641,13 @@ async function main(){
     if(await page.locator('#followup-panel').isVisible())await page.locator('#followup-fab').click();
   });
   await check('Zero-entry follow-ups auto-rank teammates, copy safe candidates and remove resolved tasks after sync',async()=>{
+    try{
     const initial=await page.evaluate(()=>window.__qaCalls.length);
     const card=page.locator('#followup-auto-list .followup-auto-card').first();
     assert.equal(await card.count(),1,'The synthetic Vicky tasks should be grouped into one person');
     assert.match(await card.innerText(),/Vicky/);
     assert.match(await card.innerText(),/1 possible new check-in/);
-    assert.match(await card.innerText(),/1 to verify first/);
+    assert.match(await card.innerText(),/1 waiting / scheduled/);
     assert.match(await page.locator('#followup-auto-summary').innerText(),/1 possible new check-in/);
     await card.locator('button[data-followup-fast-copy]').click();
     await page.waitForFunction(()=>[...document.querySelectorAll('[data-followup-fast-copy]')].some(
@@ -664,8 +665,7 @@ async function main(){
     assert.match(allText,/QA Custom Waiting/);
     assert.equal((allText.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,2);
     await page.locator('#followup-composer-close').click();
-    try{
-      // Simulate a later read-only sync clearing Waiting On for one task.
+    // Simulate a later read-only sync clearing Waiting On for one task.
       await page.evaluate(()=>{
         window.__qaOriginalWaiting=structuredClone(window.__qaBoard.followup_index.items);
         window.__qaBoard.followup_index.items=window.__qaBoard.followup_index.items.filter(
@@ -673,9 +673,13 @@ async function main(){
       });
       await page.locator('#sync-btn').click();
       await page.waitForFunction(()=>document.querySelector('#followup-auto-list')?.textContent
-        .includes('Preview all 1'),null,{timeout:5000});
+        .includes('No new contact suggested'),null,{timeout:5000});
       assert.equal(await page.locator('#followup-auto-list [data-followup-fast-copy]').count(),0);
       assert(! (await page.locator('#followup-auto-list').innerText()).includes('QA Custom Waiting'));
+      await page.evaluate(()=>document.getElementById('followup-panel').showPopover());
+      assert.equal(await page.locator('#followup-items .followup-item').count(),1,
+        'A sync clearing Waiting On must remove the task without manual records');
+      await page.evaluate(()=>document.getElementById('followup-panel').hidePopover());
       // A partial source is not silently presented as an all-clear.
       await page.evaluate(()=>{
         window.__qaBoard.followup_index.items=structuredClone(window.__qaOriginalWaiting);
@@ -687,6 +691,11 @@ async function main(){
       assert.match(await page.locator('#followup-auto-source').innerText(),/4 of 5 workstreams scanned/);
     }finally{
       await page.evaluate(()=>{
+        for(const id of ['followup-composer-dialog','followup-tracker-dialog']){
+          const dlg=document.getElementById(id);if(dlg?.open)dlg.close();
+        }
+        const pop=document.getElementById('followup-panel');
+        if(pop?.matches(':popover-open'))pop.hidePopover();
         if(window.__qaOriginalWaiting)
           window.__qaBoard.followup_index.items=window.__qaOriginalWaiting;
         window.__qaBoard.followup_index.scanned_sources=5;
@@ -694,13 +703,6 @@ async function main(){
       await page.locator('#sync-btn').click();
       await page.waitForFunction(()=>document.querySelector('#followup-auto-source')?.textContent
         .includes('All five workstreams scanned'),null,{timeout:5000});
-      await page.evaluate(()=>{
-        for(const id of ['followup-composer-dialog','followup-tracker-dialog']){
-          const dlg=document.getElementById(id);if(dlg?.open)dlg.close();
-        }
-        const pop=document.getElementById('followup-panel');
-        if(pop?.matches(':popover-open'))pop.hidePopover();
-      });
     }
   });
   await check('Manual Google Chat history tracks verified send, due check-back, reply and duplicate warning',async()=>{
