@@ -127,9 +127,9 @@ async function syntheticContext(viewport) {
     status:200,contentType:'text/html',body:localFile('index.html')}));
   const candidates=[
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
-    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','roadmap-decisions.css','button-alignment.css',
+    'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','daily-brief.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
-    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','action-state.js','cloud-model.js',
+    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','daily-brief.js','exception-alerts.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
@@ -783,6 +783,81 @@ async function main(){
       await page.locator('#sync-btn').click();
       await page.waitForFunction(()=>document.querySelector('#smart-changes-summary')?.textContent
         .includes('No reliable change comparison'));
+    }
+  });
+  await check('Daily brief auto-prioritizes new exceptions, preserves copy safety and optional alert consent',async()=>{
+    const before=await page.evaluate(()=>window.__qaCalls.filter(x=>
+      ['savePreferences','saveReview','saveAction','createActivityEvent','createActivityEvents'].includes(x[0])).length);
+    assert.match(await page.locator('#daily-brief-summary').innerText(),
+      /No verified new exceptions yet/);
+    assert((await page.locator('#daily-brief-priorities .daily-brief-item').count())<=3);
+    const initialAlert=await page.locator('#daily-brief-alert-status').innerText();
+    assert.match(initialAlert,/Optional|Browser/);
+    try{
+      await page.evaluate(()=>{
+        const end=window.__qaBoard.meta.last_sync;
+        const before=new Date(Date.parse(end)-30*60000).toISOString();
+        window.__qaBoard.change_brief={
+          version:1,source:'successive-readonly-syncs',status:'ready',
+          before,after:end,note:'Both complete sources observed',
+          counts:{new:1,new_waiting:1,updated:1,handoff:0,cleared:1,
+            unchanged:10,monitored:14},omitted:0,events:[
+            {kind:'new-waiting',key:'custom:qa-custom-amber',workstream:'custom',
+              label:'Custom Orders',task_id:'qa-custom-amber',name:'QA Custom Waiting',
+              url:'https://app.clickup.com/t/qa-custom-amber',
+              health:'amber',waiting_on:'Vicky'},
+            {kind:'updated',key:'roadmap:qa-roadmap-q1',workstream:'roadmap',
+              label:'Product Roadmap',task_id:'qa-roadmap-q1',name:'QA Name Approval',
+              url:'https://app.clickup.com/t/qa-roadmap-q1',health:'amber',waiting_on:'Vicky',
+              fields:[{field:'d',label:'Due date',from:'2027-01-10',to:'2027-01-14'}]},
+            {kind:'cleared-waiting',key:'guild:qa-removed',workstream:'guild',
+              label:'The Guild',task_id:'qa-removed',name:'QA Removed Handoff',
+              url:'https://app.clickup.com/t/qa-removed',health:'amber',
+              waiting_on:'',from:'Emily',missing:true}
+          ]
+        };
+      });
+      await page.locator('#sync-btn').click();
+      await page.waitForFunction(()=>document.querySelector('#daily-brief-summary')?.textContent
+        .includes('2 items may need attention'));
+      assert.match(await page.locator('#daily-brief-counters').innerText(),/2 ClickUp changes/);
+      assert.match(await page.locator('#daily-brief-counters').innerText(),/1 no longer Waiting On/);
+      assert.equal(await page.locator('#daily-brief-priorities .daily-brief-item').count(),3);
+      assert.match(await page.locator('#daily-brief-priorities').innerText(),/QA Custom Waiting/);
+      assert.match(await page.locator('#daily-brief-priorities').innerText(),/QA Name Approval/);
+      const ready=page.locator('#daily-brief-priorities button[data-daily-copy="Vicky"]');
+      assert.equal(await ready.count(),1);
+      await ready.click();
+      const text=await page.evaluate(()=>navigator.clipboard.readText());
+      assert.match(text,/QA Custom Waiting/);
+      assert(!text.includes('QA Name Approval'),
+        'An existing assigned request must not automatically enter the new outreach draft');
+      assert.equal((text.match(/https:\/\/app\.clickup\.com\/t\//g)||[]).length,1);
+      assert.equal(await page.evaluate(()=>window.__qaCalls.filter(x=>
+        ['savePreferences','saveReview','saveAction','createActivityEvent','createActivityEvents'].includes(x[0])).length),
+        before,'Draft copy creates no private cloud write or message');
+      assert.equal(await page.locator('#daily-brief-alerts-disable').isVisible(),false);
+      const enable=page.locator('#daily-brief-alerts-enable');
+      if(await enable.isVisible()){
+        await enable.click();
+        assert.match(await page.locator('#daily-brief-alert-status').innerText(),/Enabled/);
+        assert.equal(await page.locator('#daily-brief-alerts-disable').isVisible(),true);
+        await page.locator('#daily-brief-alerts-disable').click();
+        assert.equal(await page.locator('#daily-brief-alerts-disable').isVisible(),false);
+      }
+      await page.evaluate(()=>{window.__qaBoard.meta.stale=true;});
+      await page.locator('#sync-btn').click();
+      await page.waitForFunction(()=>document.querySelector('#daily-brief-summary')?.textContent
+        .includes('stale'));
+      assert.equal(await page.locator('#daily-brief-priorities .daily-brief-item').count(),0);
+    } finally{
+      await page.evaluate(()=>{
+        delete window.__qaBoard.change_brief;
+        delete window.__qaBoard.meta.stale;
+      });
+      await page.locator('#sync-btn').click();
+      await page.waitForFunction(()=>document.querySelector('#daily-brief-summary')?.textContent
+        .includes('No verified new exceptions yet'));
     }
   });
   await check('Manual Google Chat history tracks verified send, due check-back, reply and duplicate warning',async()=>{

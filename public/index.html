@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./followup-tracker.css">
   <link rel="stylesheet" href="./followup-autopilot.css">
   <link rel="stylesheet" href="./change-brief.css">
+  <link rel="stylesheet" href="./daily-brief.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
 <body>
@@ -98,6 +99,39 @@
       </nav>
 
       <section id="overview-workspace" class="workspace-panel" tabindex="-1" aria-label="Operations portfolio overview">
+        <section class="section daily-brief" id="daily-brief-section"
+          aria-labelledby="daily-brief-title">
+          <header class="daily-brief-head">
+            <div>
+              <span class="daily-brief-eyebrow">AUTOMATIC · NO DAILY FORM</span>
+              <h2 id="daily-brief-title">Your daily operations brief</h2>
+            </div>
+            <span id="daily-brief-sync" class="daily-brief-sync">Reading available ClickUp evidence…</span>
+          </header>
+          <p id="daily-brief-summary" class="daily-brief-summary" role="status"
+            aria-live="polite">Finding the three most relevant next actions…</p>
+          <div id="daily-brief-counters" class="daily-brief-counters"
+            aria-label="Brief exception counts"></div>
+          <div id="daily-brief-priorities" class="daily-brief-priorities"
+            aria-label="Top three daily priorities"></div>
+          <footer class="daily-brief-footer">
+            <p id="daily-brief-limit" class="daily-brief-limit">
+              Based only on verified ClickUp snapshots and optional user-confirmed records.
+              No Google Chat reading or automatic messages.
+            </p>
+            <div class="daily-brief-alerts">
+              <button type="button" id="daily-brief-alerts-enable">
+                Enable quiet browser alerts
+              </button>
+              <button type="button" id="daily-brief-alerts-disable" hidden>
+                Turn off browser alerts
+              </button>
+              <span id="daily-brief-alert-status" class="daily-brief-alert-note" role="status">
+                Optional · while dashboard is open
+              </span>
+            </div>
+          </footer>
+        </section>
         <section class="section overview-section" aria-labelledby="overview-title">
           <div class="section-heading">
             <div>
@@ -941,6 +975,8 @@
   <script src="./followup-tracker.js"></script>
   <script src="./followup-autopilot.js"></script>
   <script src="./change-brief-view.js"></script>
+  <script src="./daily-brief.js"></script>
+  <script src="./exception-alerts.js"></script>
   <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
   <script src="./cloud-model.js"></script>
