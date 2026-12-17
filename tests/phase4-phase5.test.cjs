@@ -66,7 +66,7 @@ test('Phase 5 version is visible in Settings and independent of ClickUp data fre
   assert.match(html,/id="release-notes"/);
   assert.match(html,/App build 2026\.12\.17/);
   assert.match(html,/ClickUp sync timestamp is separate/);
-  assert.match(worker,/nf-focus-shell-20261217-phases4-5/);
+  assert.match(worker,/nf-focus-shell-20261217-manual-guide/);
 });
 test('Service worker ignores unknown, query-string, POST and authenticated resources',async()=>{
   const app=fixture();
