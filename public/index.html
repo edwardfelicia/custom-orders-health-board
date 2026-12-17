@@ -125,6 +125,25 @@
           <a href="#followup-auto-section">2 · Follow-ups</a>
           <a href="#focus-section">3 · Review one task</a>
         </nav>
+        <details class="manual-guide" id="manual-review-guide">
+          <summary>
+            <span class="manual-guide-icon" aria-hidden="true">☷</span>
+            <span><strong>Manual operations guide</strong><small>Open when you want to review systematically without AI</small></span>
+            <span class="manual-guide-toggle" aria-hidden="true"></span>
+          </summary>
+          <div class="manual-guide-body">
+            <p class="manual-guide-intro">A short, repeatable routine. No forms to fill in, no tokens needed, and no requirement to inspect every alert.</p>
+            <ol>
+              <li><strong>Check the source.</strong> Confirm the ClickUp sync timestamp and all five workstreams are available. If the snapshot is stale or incomplete, stop treating the board as an all-clear. Use the real ClickUp task for verification.</li>
+              <li><strong>Find today's exceptions.</strong> Scan <a href="#daily-brief-section">the top three priorities</a> and <a href="#smart-changes-section">what changed</a>. Ignore unchanged noise unless there's a deadline or an actual blocker.</li>
+              <li><strong>Review one task at a time.</strong> Open <a href="#focus-section">Next priority to review</a>, then the exact ClickUp task. Read current status, due date, assignee, explicit Waiting On, latest comments, and relevant subtasks. Don't assume a cleared Waiting On means completed.</li>
+              <li><strong>Decide who acts next.</strong> Ask: <em>Is there a decision for me, an outstanding request for someone else, or a genuine need to verify?</em> For follow-ups, check <a href="#followup-auto-section">existing requests</a> and the actual conversation before drafting another message. A copied draft is not a sent message.</li>
+              <li><strong>Finish only the necessary action.</strong> If it's yours, decide or prepare the smallest next step. If it needs a teammate, prepare a concise request with the task link. Check any required approval before changing ClickUp or sending. Confirm an action actually saved or delivered; otherwise leave it pending.</li>
+            </ol>
+            <div class="manual-guide-rule"><strong>Simple stopping rule:</strong> Stop when you have identified the next responsible person and next verified step for the meaningful exceptions. Don't sweep the full queue just to feel complete.</div>
+            <p class="manual-guide-note">Production, spending, customer commitments and Guild handoffs still require their specific source playbooks and explicit authorization. This guide is a personal aid, not proof of an approved action.</p>
+          </div>
+        </details>
         <section class="section daily-brief" id="daily-brief-section"
           aria-labelledby="daily-brief-title">
           <header class="daily-brief-head">

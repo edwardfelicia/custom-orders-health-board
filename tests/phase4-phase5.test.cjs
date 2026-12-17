@@ -66,7 +66,7 @@ test('Phase 5 version is visible in Settings and independent of ClickUp data fre
   assert.match(html,/id="release-notes"/);
   assert.match(html,/App build 2026\.12\.17/);
   assert.match(html,/ClickUp sync timestamp is separate/);
-  assert.match(worker,/nf-focus-shell-20261217-phases4-5/);
+  assert.match(worker,/nf-focus-shell-20261217-manual-guide/);
 });
 test('Service worker ignores unknown, query-string, POST and authenticated resources',async()=>{
   const app=fixture();
@@ -94,4 +94,19 @@ test('Service worker can recover cached public shell offline, not dynamic data',
   const cached=await offline.request('index.html');
   assert.equal(await cached.text(),'cached index');
   assert.equal(await offline.request('private/tasks.json'),null);
+});
+
+test('Manual operations guide is discoverable, closed by default and requires no state',()=>{
+  assert.match(html,/<details class="manual-guide" id="manual-review-guide">/);
+  assert.match(html,/Manual operations guide/);
+  assert.match(html,/without AI/);
+  assert.match(html,/all five workstreams/);
+  assert.match(html,/Waiting On/);
+  assert.match(html,/copied draft is not a sent message/);
+  assert.match(html,/specific source playbooks and explicit authorization/);
+  for(const id of ['daily-brief-section','focus-section','followup-auto-section']){
+    assert.match(html,new RegExp('href="#'+id+'"'));
+  }
+  assert.match(css,/manual-guide>summary:focus-visible/);
+  assert.match(worker,/nf-focus-shell-20261217-manual-guide/);
 });
