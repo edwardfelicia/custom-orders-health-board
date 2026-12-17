@@ -7,6 +7,8 @@
   const followupTracker=window.NFFollowupTracker;
   const followupAutopilot=window.NFFollowupAutopilot;
   const changeBriefView=window.NFChangeBriefView;
+  const dailyBriefCore=window.NFDailyBrief;
+  const exceptionAlertCore=window.NFExceptionAlerts;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
   const initiativeFocus=window.NFInitiativeFocus;
@@ -23,6 +25,12 @@
   let activityEvents=[];
   let actionStorage=null;
   try{actionStorage=window.localStorage;}catch(e){}
+  let lastDailyModel=null;
+  const exceptionAlerts=exceptionAlertCore?.create({
+    storage:actionStorage,Notification:window.Notification,
+    getViewer:()=>window.boardBridge?.getViewerId?.()||'',
+    isHidden:()=>document.hidden,getWindow:()=>window
+  })||null;
   let actionViewer='',actionPlan=actionStore.initial();
   let activeFocusItem=null;
   const cloudModel=window.NFCloudModel;
@@ -904,6 +912,92 @@
           ' summarized only; open the relevant ClickUp workstream for details.</p>':'')+
         '</section>';
     }).join('')||(important?'':'<p class="smart-changes-banner">Everything observed is unchanged. No rechecking required just for this sync.</p>');
+  }
+  function drawDailyBrief(){
+    const target=byId('daily-brief-priorities'),counts=byId('daily-brief-counters');
+    if(!target||!counts||!dailyBriefCore||!changeBriefView||!portfolio)return;
+    const changed=changeBriefView.project(state.board?.change_brief),
+      prioritized=portfolio.build(state.board,(kind,id)=>
+        reviews.isHidden(reviewed,kind,id,syncId()),initiativeView()),
+      plan=autoFollowupPlan();
+    const daily=dailyBriefCore.build({board:state.board,
+      changes:changed,followupPlan:plan,privateReady:personalReady,
+      portfolioPriorities:prioritized.priorities,todayET:easternISO(),nowMs:Date.now()});
+    lastDailyModel=daily;
+    txt('daily-brief-sync',daily.syncedAt?
+      'ClickUp read '+syncTime(daily.syncedAt)+' · ET':
+      'No verified source sync yet');
+    txt('daily-brief-summary',dailyBriefCore.summary(daily));
+    const list=[];
+    if(daily.status==='ready'){
+      if(daily.counts.due)list.push(['due',daily.counts.due+' check-back'+
+        (daily.counts.due===1?'':'s')+' due']);
+      if(daily.counts.replies)list.push(['exception',daily.counts.replies+
+        ' recorded repl'+(daily.counts.replies===1?'y':'ies')+' to review']);
+      if(daily.changesVerified){
+        const changedCount=daily.counts.new+daily.counts.updated;
+        if(changedCount)list.push(['exception',changedCount+' ClickUp changes']);
+        if(daily.counts.cleared)list.push(['clear',daily.counts.cleared+
+          ' no longer Waiting On']);
+      }
+      if(!list.length)list.push(['clear','No new verified exceptions']);
+    }else list.push(['exception','Source requires verification']);
+    counts.innerHTML=list.map(([kind,text])=>
+      '<span class="daily-brief-counter" data-kind="'+kind+'">'+esc(text)+'</span>').join('');
+    const labels={checkback:'Check-back due',reply:'Recorded reply',
+      'new-waiting':'New Waiting On',handoff:'Handoff changed',
+      'new-risk':'New task alert',changed:'ClickUp change',
+      critical:'Existing critical alert'};
+    target.innerHTML=daily.priorities.length?
+      daily.priorities.map(entry=>
+        '<article class="daily-brief-item">'+
+          '<span class="daily-brief-kind">'+esc(labels[entry.kind]||'Review')+
+            ' · '+esc(entry.workstream||'ClickUp')+'</span>'+
+          '<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+
+            esc(entry.title)+' ↗</a>'+
+          '<p>'+esc(entry.reason)+'</p>'+
+          (entry.canCopy&&entry.person?
+            '<div class="daily-brief-actions"><button type="button" '+
+              'class="daily-brief-copy" data-daily-copy="'+esc(entry.person)+'">'+
+              'Copy suggested '+esc(entry.person)+' follow-up</button></div>':'')+
+        '</article>').join(''):
+      '<p class="daily-brief-empty">'+(daily.status==='ready'?
+        'No new verified exceptions or unresolved red priorities in the current evidence. '+
+        'There may still be Waiting On tasks in their usual workstreams.':
+        'A dependable top-three brief cannot be prepared until the latest ClickUp source is verified.')+
+      '</p>';
+    txt('daily-brief-limit',daily.note+
+      ' Only genuine new exceptions can trigger an optional browser notification. '+
+      'Messages are never sent to teammates.');
+    updateDailyAlertControls();
+    // OS alerts are explicitly opt-in and only delivered while the tab is
+    // open in the background. No permission prompts during ordinary renders.
+    exceptionAlerts?.notify(daily);
+  }
+  function updateDailyAlertControls(){
+    const enable=byId('daily-brief-alerts-enable'),disable=byId('daily-brief-alerts-disable');
+    if(!enable||!disable)return;
+    const s=exceptionAlerts?.status()||'unsupported';
+    enable.hidden=s==='on'||s==='unsupported'||s==='denied'||s==='unavailable';
+    disable.hidden=s!=='on';
+    txt('daily-brief-alert-status',s==='on'?
+      'Enabled · exceptions only · dashboard must remain open':
+      s==='denied'?'Browser notifications blocked in device settings':
+      s==='unsupported'?'Browser does not support this notification method':
+      s==='unavailable'?'Sign in before enabling browser alerts':
+      'Optional · only when the dashboard stays open');
+  }
+  async function enableDailyAlerts(button){
+    if(!lastDailyModel||!exceptionAlerts)return;
+    button.disabled=true;
+    const result=await exceptionAlerts.request(lastDailyModel);
+    button.disabled=false;
+    updateDailyAlertControls();
+    if(result==='granted')
+      setNotice('Quiet browser alerts enabled for NEW exceptions only. The app must remain open in a browser tab; no email or Google Chat message will be sent.');
+    else if(result==='denied')
+      setNotice('Browser notification permission was not granted. Daily brief remains available here.','error');
+    else setNotice('Browser alerts could not be enabled on this device. The in-app daily brief still works.','error');
   }
   function autoFollowupPlan(byPerson){
     const source=state.board?.followup_index,
@@ -2507,7 +2601,7 @@
     txt('guild-count-amber',guildOrders.filter(function(o){return o.health==='amber';}).length);
     txt('guild-count-green',guild.green||0);txt('guild-count-active',guild.active||0);
     txt('guild-count-complete',guild.complete||0);
-    drawOverview();drawChangeBrief();drawTeamFollowups();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
+    drawOverview();drawChangeBrief();drawTeamFollowups();drawDailyBrief();drawActionFocus();drawFocus();drawTrends();renderToday();drawHistory();drawGuildOntrack();drawGuildTimeline();drawCustomOntrack();drawRoadmap();
     for(const kind of ['improvements','adhoc']) {
       drawWorkstream(kind);drawWorkstreamOntrack(kind);
     }
@@ -2661,6 +2755,13 @@
     for(const kind of ['improvements','adhoc'])selectWorkstreamTab(kind,'today');
     selectRoadmapTab('products');
     byId('sync-btn').addEventListener('click',syncBoard);
+    byId('daily-brief-alerts-enable').addEventListener('click',function(){
+      enableDailyAlerts(this);
+    });
+    byId('daily-brief-alerts-disable').addEventListener('click',function(){
+      exceptionAlerts?.disable();updateDailyAlertControls();
+      setNotice('Browser alerts turned off. Daily brief remains available here.');
+    });
     ['focus-queue-filter','focus-health-filter','focus-workspace-filter'].forEach(function(id){
       byId(id).addEventListener('change',function(){
         state.focusIndex=0;state.focusKey='';drawFocus();
@@ -2750,6 +2851,8 @@
       copyReady(state.followupPerson,this);
     });
     byId('overview-workspace').addEventListener('click',function(event){
+      const dailyCopy=event.target.closest('button[data-daily-copy]');
+      if(dailyCopy){copyReady(dailyCopy.dataset.dailyCopy,dailyCopy);return;}
       const ready=event.target.closest('button[data-followup-fast-copy]');
       if(ready){copyReady(ready.dataset.followupFastCopy,ready);return;}
       const preview=event.target.closest('button[data-followup-fast-review]');
@@ -2908,7 +3011,11 @@
     });
     startPersonalCloud();
     loadBoard();
-    window.setInterval(function(){if(!document.hidden)loadBoard();},300000);
+    window.setInterval(function(){
+      // One existing five-minute snapshot read; opted-in hidden tabs may
+      // receive exceptions. Browsers can throttle/suspend background tabs.
+      if(!document.hidden||exceptionAlerts?.enabled())loadBoard();
+    },300000);
     // A live tab resets at next midnight ET; suspended tabs catch up on focus.
     scheduleReviewRollover();
     window.setInterval(reviewDayRollover,60000);
