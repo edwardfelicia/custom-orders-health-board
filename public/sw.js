@@ -1,5 +1,5 @@
 /* Offline app shell only. Never caches authenticated Firestore or Spotify data. */
-const VERSION='nf-focus-shell-20261217-simplified-focus';
+const VERSION='nf-focus-shell-20261217-phases4-5';
 const FILES=['./','./index.html','./styles.css','./responsive.css','./initiative-focus.css','./dark-mode.css',
   './focus-companion.css','./select-controls.css','./review-brief.css','./activity-ui.css','./followup-composer.css','./followup-tracker.css','./followup-autopilot.css','./change-brief.css','./daily-brief.css','./focus-simplified.css','./button-alignment.css','./roadmap.css','./roadmap-decisions.css','./trends.css','./guild-timeline.css','./guild-timeline-view.js','./trend-view.js','./theme.js','./review-state.js','./action-core.js',
   './action-state.js','./cloud-model.js','./pomodoro-core.js',
@@ -13,13 +13,21 @@ self.addEventListener('activate',event=>{
  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('nf-focus-shell-')&&key!==VERSION)
    .map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
 });
+// Only explicit public shell assets are ever cached. In particular, do not
+// intercept or retain arbitrary same-origin API/data URLs, query-string URLs
+// or authenticated responses even if they share this GitHub Pages path.
+const SHELL_PATHS=new Set(FILES.map(file=>new URL(file,self.registration.scope).pathname));
 self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
- if(req.method!=='GET'||url.origin!==self.location.origin)return;
- const prefix=new URL('./',self.registration.scope).pathname;
- if(!url.pathname.startsWith(prefix))return;
+ if(req.method!=='GET'||url.origin!==self.location.origin||
+    url.search||!SHELL_PATHS.has(url.pathname)||
+    req.headers.has('Authorization')||req.cache==='no-store')return;
  event.respondWith(fetch(req).then(response=>{
-   if(response&&response.ok){const copy=response.clone();caches.open(VERSION).then(c=>c.put(req,copy));}
+   const policy=String(response?.headers?.get('Cache-Control')||'').toLowerCase();
+   if(response&&response.ok&&!/(?:no-store|private)/.test(policy)){
+     const copy=response.clone();
+     event.waitUntil(caches.open(VERSION).then(c=>c.put(req,copy)));
+   }
    return response;
  }).catch(()=>caches.match(req)));
 });

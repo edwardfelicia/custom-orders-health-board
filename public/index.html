@@ -64,6 +64,15 @@
                 <option value="dark">Dark</option>
               </select>
             </label>
+            <div class="release-notes" id="release-notes">
+              <strong>App build 2026.12.17 · What's new</strong>
+              <div>
+                <p><strong>Phase 4:</strong> Quick links guide you from priorities to follow-ups and one-task review; narrower screens get clearer, accessible navigation.</p>
+                <p><strong>Phase 5:</strong> Offline caching now covers only the public app shell, not arbitrary same-origin requests. The build label describes app code, not ClickUp freshness.</p>
+                <p><strong>Earlier:</strong> Smarter next-action explanations and evidence-first follow-up guidance.</p>
+                <p>The displayed ClickUp sync timestamp is separate from this build label. The morning email automation remains parked.</p>
+              </div>
+            </div>
             <a class="sync-action" href="https://github.com/edwardfelicia/custom-orders-health-board/actions/workflows/sync.yml" target="_blank" rel="noopener noreferrer">Run ClickUp sync in GitHub ↗</a>
           </div>
         </details>
@@ -110,6 +119,12 @@
       </nav>
 
       <section id="overview-workspace" class="workspace-panel" tabindex="-1" aria-label="Operations portfolio overview">
+        <nav class="overview-shortcuts" aria-label="Jump to the next step in today's operations">
+          <span class="overview-shortcuts-label">TODAY'S FLOW</span>
+          <a href="#daily-brief-section">1 · Priorities</a>
+          <a href="#followup-auto-section">2 · Follow-ups</a>
+          <a href="#focus-section">3 · Review one task</a>
+        </nav>
         <section class="section daily-brief" id="daily-brief-section"
           aria-labelledby="daily-brief-title">
           <header class="daily-brief-head">
