@@ -50,6 +50,8 @@
  // Never infer approval ownership from a task title or a red health indicator.
  function nextAction(entry){
    const person=clean(entry.person,80);
+   const identified=person&&!/^(nobody|none|unknown|unassigned|n\/a)$/i.test(person);
+   const external=/^(customer|client|supplier|factory|vendor)$/i.test(person);
    if(entry.kind==='checkback')return{
      lane:'your-check',label:'Your check-back',
      next:'Check the actual conversation for a reply before considering another follow-up.',
@@ -59,13 +61,15 @@
      next:'Read the confirmed reply and task state; decide the next step after verification.',
      basis:'User-confirmed reply, not independently read from Google Chat.'};
    if(entry.kind==='new-waiting'||entry.kind==='handoff')return{
-     lane:person?'teammate':'verify',label:person?'Waiting on teammate':'Verify next owner',
-     next:person?'Verify the live Waiting On field and previous outreach before contacting '+person+'.':
+     lane:identified?(external?'external':'teammate'):'verify',
+     label:identified?(external?'Waiting on external party':'Waiting on teammate'):'Verify next owner',
+     next:identified?'Verify the live Waiting On field and previous outreach before contacting '+person+'.':
        'Verify the current Waiting On owner and the unresolved request.',
-     basis:person?'Explicit Waiting On in the latest ClickUp change. No contact inferred.':
+     basis:identified?'Explicit Waiting On in the latest ClickUp change. No contact inferred.':
        'The source does not identify a trustworthy Waiting On person.'};
-   if(entry.kind==='critical'&&person)return{
-     lane:'teammate',label:'Waiting on teammate · verify',
+   if(entry.kind==='critical'&&identified)return{
+     lane:external?'external':'teammate',
+     label:external?'Waiting on external party · verify':'Waiting on teammate · verify',
      next:'Check the live red alert and any previous request to '+person+'; do not assume it can safely wait.',
      basis:'Existing red alert with a named Waiting On value; not a new event.'};
    if(entry.kind==='critical')return{
