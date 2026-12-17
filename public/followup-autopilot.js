@@ -71,7 +71,7 @@
     const unavailable=Number.isFinite(options.unavailable)?
       Math.max(0,Math.min(5,Math.floor(options.unavailable))):5;
     const evidenceReady=options.evidenceReady!==false;
-    const complete=sourceReady&&unavailable===0&&evidenceReady;
+    const complete=sourceReady&&unavailable===0&&evidenceReady&&options.sourceFresh!==false;
     const result={sourceReady,unavailable,evidenceReady,people:[],
       totals:{visible:0,ready:0,review:0,waiting:0,checkDue:0,replyReview:0,
         skipped:0,attentionPeople:0}};
