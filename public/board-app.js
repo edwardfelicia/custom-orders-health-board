@@ -2162,9 +2162,9 @@
     const rows=focusQueue.prioritize(
       focusQueue.withInitiative(projection.items,initiative),
       lastDailyModel?.priorities||[],useAutoPriority);
-    const queueText=byId('focus-queue-filter').selectedOptions[0]?.textContent||'Needs my review';
-    const healthText=byId('focus-health-filter').selectedOptions[0]?.textContent||'Red + Amber';
-    const workspaceText=byId('focus-workspace-filter').selectedOptions[0]?.textContent||'All five';
+    const queueText=byId('focus-queue-filter').selectedOptions?.[0]?.textContent||'Needs my review';
+    const healthText=byId('focus-health-filter').selectedOptions?.[0]?.textContent||'Red + Amber';
+    const workspaceText=byId('focus-workspace-filter').selectedOptions?.[0]?.textContent||'All five';
     txt('focus-filter-status',[queueText,healthText,workspaceText].join(' · '));
     // A saved/auto-displayed Focus card is not an explicit user selection:
     // surface the best current daily exception automatically after each sync.
