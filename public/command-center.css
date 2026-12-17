@@ -39,3 +39,13 @@
  .command-cards{gap:7px}.command-card{padding:9px}
  .command-head{display:block}.command-trust{margin-top:10px;max-width:none}
 }
+
+/* Optional low-clutter mode keeps command center, daily brief, changes,
+ * teammate follow-ups, focus task and manual guide reachable. */
+.overview-density-toggle{border:1px solid var(--blue);border-radius:8px;
+ background:var(--blue-soft);color:var(--ink);padding:8px 10px;min-height:40px;
+ font:inherit;font-size:10px;font-weight:800}
+.overview-density-toggle:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#overview-workspace.overview-essentials :is(
+ #overview-section,#overview-actions-details,#overview-alerts-details,#overview-priorities){display:none}
+@media(max-width:500px){.overview-density-toggle{flex:1 1 100%;min-height:44px}}
