@@ -956,6 +956,12 @@
           '<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+
             esc(entry.title)+' ↗</a>'+
           '<p>'+esc(entry.reason)+'</p>'+
+          (entry.nextAction?
+            '<div class="daily-brief-next" data-lane="'+esc(entry.nextAction.lane)+'">'+
+              '<strong>'+esc(entry.nextAction.label)+'</strong>'+
+              '<span>'+esc(entry.nextAction.next)+'</span>'+
+              '<small>'+esc(entry.nextAction.basis)+'</small>'+
+            '</div>':'')+
           (entry.canCopy&&entry.person?
             '<div class="daily-brief-actions"><button type="button" '+
               'class="daily-brief-copy" data-daily-copy="'+esc(entry.person)+'">'+
