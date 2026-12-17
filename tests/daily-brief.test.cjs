@@ -124,8 +124,8 @@ test('Only validated matching ClickUp URLs enter copy actions and daily list',()
   people:[group('Emily',{ready:[{item:tampered}]})]
  }}));
  assert.equal(result.priorities.length,1);
- assert.equal(result.priorities[0].canCopy,true,
- 'Verified change is present, but actual copy uses the canonical protected follow-up selection again');
+ assert.equal(result.priorities[0].canCopy,false,
+   'Never offer a copy shortcut for a candidate with a mismatched source URL');
  assert.equal(brief.canonicalUrl('custom:../bad'),'');
  assert.equal(brief.canonicalUrl('custom:ok'),'https://app.clickup.com/t/ok');
 });
