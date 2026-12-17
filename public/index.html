@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="./activity-ui.css">
   <link rel="stylesheet" href="./followup-composer.css">
   <link rel="stylesheet" href="./followup-tracker.css">
+  <link rel="stylesheet" href="./followup-autopilot.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
 <body>
@@ -161,6 +162,26 @@
           </details>
         </section>
 
+
+        <section class="section followup-auto" id="followup-auto-section"
+          aria-labelledby="followup-auto-title">
+          <div class="section-heading">
+            <div>
+              <span class="followup-auto-eyebrow">AUTO-PREPARED · NO MANUAL TRACKING REQUIRED</span>
+              <h2 id="followup-auto-title">Follow-ups worth checking</h2>
+            </div>
+            <span class="section-subtle" id="followup-auto-source">Latest read-only ClickUp snapshot</span>
+          </div>
+          <p class="followup-auto-intro" id="followup-auto-summary" role="status">
+            Reading teammate handoffs and available contact history…
+          </p>
+          <div id="followup-auto-list" class="followup-auto-list"
+            aria-label="Teammates with suggested next actions"></div>
+          <p id="followup-auto-footnote" class="followup-auto-footnote">
+            Prepared from explicit Waiting On tasks and any optional user-recorded history.
+            No Google Chat access or automatic sending. Check previous messages before sending.
+          </p>
+        </section>
 
         <section class="section focus-section" id="focus-section" tabindex="-1" aria-labelledby="focus-title">
           <div class="section-heading focus-heading">
@@ -703,8 +724,14 @@
       <ul id="waiting-on-review-list" aria-label="Possible missing Waiting On choices"></ul>
     </details>
     <footer class="followup-footer">
-      <span>All visible Waiting On tasks · Verify earlier contact before sending</span>
-      <button type="button" id="followup-copy" class="followup-copy" disabled>Preview &amp; copy</button>
+      <span>Auto-prepared from Waiting On · Nothing is sent</span>
+      <div class="followup-footer-actions">
+        <button type="button" id="followup-ready-copy" class="followup-copy" disabled hidden>
+          Copy ready tasks
+        </button>
+        <button type="button" id="followup-copy"
+          class="followup-copy followup-copy-preview" disabled>Preview &amp; copy</button>
+      </div>
     </footer>
   </aside>
 
@@ -891,6 +918,7 @@
   <script src="./team-followups.js"></script>
   <script src="./followup-composer.js"></script>
   <script src="./followup-tracker.js"></script>
+  <script src="./followup-autopilot.js"></script>
   <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
   <script src="./cloud-model.js"></script>
