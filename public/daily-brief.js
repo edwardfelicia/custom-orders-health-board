@@ -45,6 +45,42 @@
        'unscored':options.health,priority,
      exception:options.exception===true,canCopy:options.canCopy===true};
  }
+ // Source-bounded next-step language. Neither an assignee nor a Waiting On
+ // name proves that this user owes a decision, a message was sent, or work is done.
+ // Never infer approval ownership from a task title or a red health indicator.
+ function nextAction(entry){
+   const person=clean(entry.person,80);
+   const identified=person&&!/^(nobody|none|unknown|unassigned|n\/a)$/i.test(person);
+   const external=/^(customer|client|supplier|factory|vendor)$/i.test(person);
+   if(entry.kind==='checkback')return{
+     lane:'your-check',label:'Your check-back',
+     next:'Check the actual conversation for a reply before considering another follow-up.',
+     basis:'User-recorded due check-back; delivery and reply are not provider-verified.'};
+   if(entry.kind==='reply')return{
+     lane:'your-check',label:'Your review',
+     next:'Read the confirmed reply and task state; decide the next step after verification.',
+     basis:'User-confirmed reply, not independently read from Google Chat.'};
+   if(entry.kind==='new-waiting'||entry.kind==='handoff')return{
+     lane:identified?(external?'external':'teammate'):'verify',
+     label:identified?(external?'Waiting on external party':'Waiting on teammate'):'Verify next owner',
+     next:identified?'Verify the live Waiting On field and previous outreach before contacting '+person+'.':
+       'Verify the current Waiting On owner and the unresolved request.',
+     basis:identified?'Explicit Waiting On in the latest ClickUp change. No contact inferred.':
+       'The source does not identify a trustworthy Waiting On person.'};
+   if(entry.kind==='critical'&&identified)return{
+     lane:external?'external':'teammate',
+     label:external?'Waiting on external party · verify':'Waiting on teammate · verify',
+     next:'Check the live red alert and any previous request to '+person+'; do not assume it can safely wait.',
+     basis:'Existing red alert with a named Waiting On value; not a new event.'};
+   if(entry.kind==='critical')return{
+     lane:'verify',label:'Verify next owner',
+     next:'Inspect the unresolved red alert and identify its actual next-action owner.',
+     basis:'Existing red health is not proof of a personal decision or an outstanding message.'};
+   return{
+     lane:'verify',label:'Verify next owner',
+     next:'Inspect the latest ClickUp change, open request and responsible person before deciding who acts.',
+     basis:'A source change alone does not establish decision ownership or task completion.'};
+ }
  function build(input){
    const today=input?.todayET||'';
    const board=input?.board,changed=input?.changes;
@@ -152,7 +188,9 @@
      (healthRank[a.health]??8)-(healthRank[b.health]??8)||
      a.title.localeCompare(b.title)||a.key.localeCompare(b.key);
    const exceptions=[...signal.values()].sort(order);
-   const priorities=[...all.values()].sort(order).slice(0,3);
+   const priorities=[...all.values()].sort(order).slice(0,3).map(entry=>({
+     ...entry,nextAction:nextAction(entry)
+   }));
    const counts={new:changesVerified?changed.counts.new:0,
      updated:changesVerified?changed.counts.updated:0,
      cleared:changesVerified?changed.counts.cleared:0,
@@ -177,5 +215,5 @@
      ' recorded replies, '+(model.exceptions.length-model.counts.due-model.counts.replies)+
      ' ClickUp changes.';
  }
- return{build,summary,canonicalUrl,sourceComplete};
+ return{build,summary,canonicalUrl,sourceComplete,nextAction};
 }));

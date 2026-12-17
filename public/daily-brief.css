@@ -64,3 +64,14 @@
  .daily-brief-alerts button{flex:1 1 120px}
 }
 html[data-theme="dark"] .daily-brief-copy{background:#315478;border-color:#476c94;color:#fff}
+
+/* Phase 2: explicit, evidence-bounded next-step label, no new form or tracking. */
+.daily-brief-next{display:flex;flex-direction:column;gap:4px;padding:8px;
+ border:1px solid var(--line);border-radius:8px;background:var(--white);
+ font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.daily-brief-next strong{font-size:10px;color:var(--ink)}
+.daily-brief-next span{color:var(--ink)}
+.daily-brief-next small{color:var(--muted);font-size:9px;line-height:1.45}
+.daily-brief-next[data-lane="your-check"]{border-inline-start:3px solid var(--blue)}
+.daily-brief-next[data-lane="teammate"]{border-inline-start:3px solid var(--amber)}
+.daily-brief-next[data-lane="verify"]{border-inline-start:3px solid var(--line)}

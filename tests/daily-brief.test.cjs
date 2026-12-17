@@ -144,3 +144,39 @@ test('Index and PWA wire daily summary before existing Overview without new prov
  assert.match(app,/if\(!document\.hidden\|\|exceptionAlerts\?\.enabled\(\)\)loadBoard\(\)/);
  assert.doesNotMatch(read('daily-brief.js'),/fetch\s*\(|sendMessage\s*\(|createActivityEvent|localStorage/);
 });
+
+test('Phase 2 distinguishes user check-back, teammate Waiting On, and owner verification without guessing decisions',()=>{
+ const check=brief.nextAction({kind:'checkback',person:'Emily'});
+ assert.equal(check.lane,'your-check');
+ assert.match(check.basis,/not provider-verified/);
+ const reply=brief.nextAction({kind:'reply'});
+ assert.equal(reply.label,'Your review');
+ const handoff=brief.nextAction({kind:'handoff',person:'Emily'});
+ assert.equal(handoff.lane,'teammate');
+ assert.match(handoff.next,/previous outreach/);
+ const unknown=brief.nextAction({kind:'new-waiting',person:''});
+ assert.equal(unknown.lane,'verify');
+ assert.doesNotMatch(unknown.next,/contact .*\./);
+ const nobody=brief.nextAction({kind:'new-waiting',person:'Nobody'});
+ assert.equal(nobody.lane,'verify');
+ const customer=brief.nextAction({kind:'handoff',person:'Customer'});
+ assert.equal(customer.lane,'external');
+ assert.match(customer.label,/external/);
+ const red=brief.nextAction({kind:'critical',person:'Drew'});
+ assert.equal(red.lane,'teammate');
+ assert.match(red.next,/do not assume it can safely wait/);
+ const changed=brief.nextAction({kind:'changed',person:'Emily'});
+ assert.equal(changed.lane,'verify');
+ assert.doesNotMatch(changed.label,/decision/i);
+});
+test('Phase 2 next-action evidence is present on ranked cards without changing exception counts',()=>{
+ const result=brief.build(input({changes:changeBrief([row('custom','fresh','new-waiting')],{
+  new:1,new_waiting:1,updated:0,handoff:0,cleared:0,unchanged:0,monitored:1})}));
+ assert.equal(result.priorities.length,1);
+ assert.equal(result.priorities[0].nextAction.lane,'teammate');
+ assert.equal(result.exceptions.length,1);
+ assert.equal(result.notificationKeys.length,1);
+ const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
+ assert.match(app,/daily-brief-next/);
+ assert.match(app,/esc\(entry\.nextAction\.next\)/);
+});
