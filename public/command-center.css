@@ -1,0 +1,51 @@
+/* Executive summary: compact, non-blocking, evidence-labelled. */
+.command-center{border:1px solid var(--line);border-radius:14px;
+ background:var(--white);color:var(--ink);padding:16px;margin:0 0 14px}
+.command-head{display:flex;align-items:flex-start;justify-content:space-between;
+ gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.command-head h2{font-size:18px;line-height:1.3;margin:0}
+.command-head p{margin:4px 0 0;font-size:11px;line-height:1.5;color:var(--muted)}
+.command-trust{max-width:320px;border-radius:9px;border:1px solid var(--line);
+ background:var(--bg);padding:9px 11px;font-size:10px;line-height:1.45}
+.command-trust strong{display:block;font-size:11px}
+.command-trust span{display:block;color:var(--muted);margin-top:2px}
+.command-trust[data-status="ready"]{border-left:4px solid var(--green)}
+.command-trust[data-status="delayed"],.command-trust[data-status="overdue"]{border-left:4px solid var(--amber)}
+.command-trust[data-status="partial"],.command-trust[data-status="error"],.command-trust[data-status="stale"]{border-left:4px solid var(--red)}
+.command-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.command-card{min-width:0;display:flex;flex-direction:column;gap:3px;
+ border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--bg);
+ text-decoration:none;color:var(--ink)}
+.command-card:hover{border-color:var(--blue)}
+.command-card:focus-visible,.task-evidence summary:focus-visible{
+ outline:3px solid var(--blue);outline-offset:2px}
+.command-card .command-label{font-size:10px;font-weight:770}
+.command-card .command-value{font-size:25px;font-weight:810;line-height:1.3}
+.command-card small{font-size:9px;line-height:1.45;color:var(--muted)}
+.command-sources{margin-top:10px;font-size:10px;color:var(--muted)}
+.command-sources summary{cursor:pointer;min-height:36px;padding:6px 0;align-content:center}
+.command-sources ul{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:7px 0 2px}
+.command-sources li{background:var(--bg);border:1px solid var(--line);
+ border-radius:8px;padding:6px 8px}
+.command-sources li[data-available="false"]{border-color:var(--red)}
+.task-evidence{border:1px solid var(--line);border-radius:8px;background:var(--white);
+ font-size:10px;line-height:1.5;margin:4px 0}
+.task-evidence>summary{padding:7px 9px;cursor:pointer;font-weight:760;min-height:35px}
+.task-evidence-content{padding:8px 10px 11px;border-top:1px solid var(--line)}
+.task-evidence-content p{margin:4px 0!important}
+.task-evidence-content strong{color:var(--ink)}
+@media(max-width:900px){.command-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.command-center{padding:12px}
+ .command-cards{gap:7px}.command-card{padding:9px}
+ .command-head{display:block}.command-trust{margin-top:10px;max-width:none}
+}
+
+/* Optional low-clutter mode keeps command center, daily brief, changes,
+ * teammate follow-ups, focus task and manual guide reachable. */
+.overview-density-toggle{border:1px solid var(--blue);border-radius:8px;
+ background:var(--blue-soft);color:var(--ink);padding:8px 10px;min-height:40px;
+ font:inherit;font-size:10px;font-weight:800}
+.overview-density-toggle:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#overview-workspace.overview-essentials :is(
+ #overview-section,#overview-actions-details,#overview-alerts-details,#overview-priorities){display:none}
+@media(max-width:500px){.overview-density-toggle{flex:1 1 100%;min-height:44px}}

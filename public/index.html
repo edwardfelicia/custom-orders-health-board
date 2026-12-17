@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./followup-autopilot.css">
   <link rel="stylesheet" href="./change-brief.css">
   <link rel="stylesheet" href="./daily-brief.css">
+  <link rel="stylesheet" href="./command-center.css">
   <link rel="stylesheet" href="./focus-simplified.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
@@ -67,6 +68,7 @@
             <div class="release-notes" id="release-notes">
               <strong>App build 2026.12.17 · What's new</strong>
               <div>
+                <p><strong>Integrated review:</strong> Operations command center, source confidence, essentials-only view, and expandable source-backed task checks. No new ClickUp permissions.</p>
                 <p><strong>Phase 4:</strong> Quick links guide you from priorities to follow-ups and one-task review; narrower screens get clearer, accessible navigation.</p>
                 <p><strong>Phase 5:</strong> Offline caching now covers only the public app shell, not arbitrary same-origin requests. The build label describes app code, not ClickUp freshness.</p>
                 <p><strong>Earlier:</strong> Smarter next-action explanations and evidence-first follow-up guidance.</p>
@@ -121,10 +123,28 @@
       <section id="overview-workspace" class="workspace-panel" tabindex="-1" aria-label="Operations portfolio overview">
         <nav class="overview-shortcuts" aria-label="Jump to the next step in today's operations">
           <span class="overview-shortcuts-label">TODAY'S FLOW</span>
+          <button type="button" id="overview-density-toggle" class="overview-density-toggle"
+            aria-pressed="false" aria-controls="overview-section overview-actions-details overview-alerts-details overview-priorities">
+            Essentials only
+          </button>
+          <a href="#command-center-section">Overview</a>
           <a href="#daily-brief-section">1 · Priorities</a>
           <a href="#followup-auto-section">2 · Follow-ups</a>
           <a href="#focus-section">3 · Review one task</a>
         </nav>
+        <section class="command-center" id="command-center-section" aria-labelledby="command-center-title">
+          <header class="command-head">
+            <div><h2 id="command-center-title">Operations command center</h2>
+              <p id="command-center-summary">Checking what merits attention from the latest read-only snapshot…</p></div>
+            <div id="command-center-trust" class="command-trust" role="status" aria-live="polite"
+              data-status="unknown"><strong>Verifying five sources</strong><span>Source status pending</span></div>
+          </header>
+          <div class="command-cards" id="command-center-cards" aria-label="Operational attention summary"></div>
+          <details class="command-sources" id="command-center-sources">
+            <summary>Source-by-source health and coverage</summary>
+            <ul id="command-center-source-list"></ul>
+          </details>
+        </section>
         <details class="manual-guide" id="manual-review-guide">
           <summary>
             <span class="manual-guide-icon" aria-hidden="true">☷</span>
@@ -177,7 +197,7 @@
             </div>
           </footer>
         </section>
-        <section class="section overview-section" aria-labelledby="overview-title">
+        <section class="section overview-section" id="overview-section" aria-labelledby="overview-title">
           <div class="section-heading">
             <div>
               <h2 id="overview-title">Operations at a glance</h2></div>
@@ -389,7 +409,7 @@
         <details class="overview-disclosure overview-deep-details" id="overview-alerts-details">
           <summary>All red / amber alerts</summary>
           <div class="overview-disclosure-body">
-        <section class="section overview-priorities" aria-labelledby="overview-priority-title">
+        <section class="section overview-priorities" id="overview-priorities" aria-labelledby="overview-priority-title">
           <div class="section-heading">
             <div>
               <h2 id="overview-priority-title">Priority signals <span id="overview-priority-count" class="heading-counter">0</span></h2></div>
@@ -1024,6 +1044,7 @@
   <script src="./followup-autopilot.js"></script>
   <script src="./change-brief-view.js"></script>
   <script src="./daily-brief.js"></script>
+  <script src="./command-center.js"></script>
   <script src="./exception-alerts.js"></script>
   <script src="./guild-timeline-view.js"></script>
   <script src="./action-state.js"></script>
