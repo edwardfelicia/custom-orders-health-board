@@ -202,3 +202,15 @@ test('Phase 3 distinguishes user-confirmed replies, uncertain contact and quiet 
  assert.match(app,/followup-next/);
  assert.match(app,/ready&&group.copyEnabled/);
 });
+
+test('Phase 3 does not offer one-click drafts on a stale source even with complete contact history',()=>{
+ const board=index([task('custom','x','Unverified prior message')]);
+ const people=team.pendingPeople(board,null,null);
+ const stale=auto.build(people,()=>({kind:'unverified',draftEligible:true}),{
+   sourceReady:true,unavailable:0,evidenceReady:true,sourceFresh:false});
+ assert.equal(stale.people[0].ready.length,1);
+ assert.equal(stale.people[0].copyEnabled,false);
+ assert.equal(stale.people[0].guidance.lane,'verify');
+ assert.equal(auto.readyDraft(stale.people[0],team.message),'');
+ assert.match(source('board-app.js'),/sourceFresh/);
+});
