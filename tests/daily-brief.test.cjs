@@ -139,8 +139,8 @@ test('Index and PWA wire daily summary before existing Overview without new prov
  assert(html.indexOf('src="./daily-brief.js"')<html.indexOf('src="./board-app.js"'));
  assert.match(sw,/daily-brief\.js/);assert.match(sw,/exception-alerts\.js/);
  assert.match(sw,/daily-brief\.css/);
- assert.match(app,/function drawDailyBrief\(\)/);
- assert.match(app,/drawTeamFollowups\(\);drawDailyBrief\(\)/);
+ assert.match(app,/function drawDailyBrief\(precomputedPortfolio\)/);
+ assert.match(app,/drawTeamFollowups\(\);drawDailyBrief\(overviewModel\)/);
  assert.match(app,/if\(!document\.hidden\|\|exceptionAlerts\?\.enabled\(\)\)loadBoard\(\)/);
  assert.doesNotMatch(read('daily-brief.js'),/fetch\s*\(|sendMessage\s*\(|createActivityEvent|localStorage/);
 });
