@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:''};
+  const state = {board:null, stage:'', parkedOpen:false, tab:'today', guildTab:'today', workspace:'overview', overviewShowAll:false, followupPerson:'', focusKey:'',focusIndex:0,focusChoice:'',focusUserSelected:false};
   const portfolio=window.NFOverview;
   const teamFollowups=window.NFTeamFollowups;
   const followupComposer=window.NFFollowupComposer;
@@ -2166,7 +2166,12 @@
     const healthText=byId('focus-health-filter').selectedOptions[0]?.textContent||'Red + Amber';
     const workspaceText=byId('focus-workspace-filter').selectedOptions[0]?.textContent||'All five';
     txt('focus-filter-status',[queueText,healthText,workspaceText].join(' · '));
-    state.focusIndex=focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
+    // A saved/auto-displayed Focus card is not an explicit user selection:
+    // surface the best current daily exception automatically after each sync.
+    // Only a deliberate First / Previous / Next navigation pins the card.
+    state.focusIndex=useAutoPriority&&!state.focusUserSelected?
+      focusQueue.selectIndex(rows,'',0):
+      focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
     const current=rows[state.focusIndex];
     activeFocusItem=current||null;
     const firstDaily=lastDailyModel?.priorities?.find(x=>
@@ -2205,7 +2210,7 @@
   function moveFocus(direction){
     if(!state.board)return;
     state.focusIndex=Math.max(0,state.focusIndex+direction);
-    state.focusKey='';state.focusChoice='';
+    state.focusKey='';state.focusChoice='';state.focusUserSelected=true;
     showFocusFeedback('');drawFocus();
     if(personalReady)saveCloudPrefs({focusKey:state.focusKey});
     byId('focus-card').focus({preventScroll:true});
@@ -2785,7 +2790,7 @@
     });
     ['focus-queue-filter','focus-health-filter','focus-workspace-filter'].forEach(function(id){
       byId(id).addEventListener('change',function(){
-        state.focusIndex=0;state.focusKey='';drawFocus();
+        state.focusIndex=0;state.focusKey='';state.focusUserSelected=false;drawFocus();
         if(personalReady)saveCloudPrefs({
           focusQueue:byId('focus-queue-filter').value,
           focusHealth:byId('focus-health-filter').value,
@@ -2898,7 +2903,7 @@
         byId('focus-health-filter').value=health;
         byId('focus-workspace-filter').value='all';
         byId('focus-queue-filter').value='all';
-        state.focusIndex=0;state.focusKey='';
+        state.focusIndex=0;state.focusKey='';state.focusUserSelected=false;
         drawFocus();
         scrollToPanel('focus-section');
       });
