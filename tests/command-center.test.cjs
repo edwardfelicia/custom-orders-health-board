@@ -55,3 +55,14 @@ test('Command center and inline evidence preserve existing components and mobile
  assert.match(sw,/command-center\.css/);
  assert(!/fetch\s*\(|sendMessage\s*\(|saveAction\s*\(/.test(get('command-center.js')));
 });
+
+test('Essentials mode changes only presentation and retains full-view recovery',()=>{
+ const html=get('index.html'),app=get('board-app.js'),css=get('command-center.css');
+ assert.match(html,/id="overview-density-toggle"/);
+ assert.match(app,/function setOverviewDensity/);
+ assert.match(app,/nf-overview-essentials/);
+ assert.match(app,/drawDailyBrief\(overviewModel\)/);
+ assert.match(css,/overview-essentials/);
+ assert.match(css,/#overview-actions-details/);
+ assert.match(html,/id="manual-review-guide"/);
+});
