@@ -41,7 +41,7 @@ test('Critical meaning still visible: read-only, scheduled date confirmation, re
  assert.match(html,/Read-only ClickUp snapshot/);
  assert.match(html,/class="review-reset-caption"/);
  assert.match(html,/Review plans stay private/);
- assert.match(html,/title="Prioritized by workstream/);
+ assert.match(html,/title="Starts with the Daily Operations Brief/);
  assert.match(html,/Sheet dates are plans, not confirmed factory commitments/);
  assert.match(app,/Only Confirm saves/);
  assert.match(app,/ClickUp health and status stay unchanged/);
