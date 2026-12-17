@@ -95,3 +95,18 @@ test('Service worker can recover cached public shell offline, not dynamic data',
   assert.equal(await cached.text(),'cached index');
   assert.equal(await offline.request('private/tasks.json'),null);
 });
+
+test('Manual operations guide is discoverable, closed by default and requires no state',()=>{
+  assert.match(html,/<details class="manual-guide" id="manual-review-guide">/);
+  assert.match(html,/Manual operations guide/);
+  assert.match(html,/without AI/);
+  assert.match(html,/all five workstreams/);
+  assert.match(html,/Waiting On/);
+  assert.match(html,/copied draft is not a sent message/);
+  assert.match(html,/specific source playbooks and explicit authorization/);
+  for(const id of ['daily-brief-section','focus-section','followup-auto-section']){
+    assert.match(html,new RegExp('href="#'+id+'"'));
+  }
+  assert.match(css,/manual-guide>summary:focus-visible/);
+  assert.match(worker,/nf-focus-shell-20261217-manual-guide/);
+});
