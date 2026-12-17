@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./followup-autopilot.css">
   <link rel="stylesheet" href="./change-brief.css">
   <link rel="stylesheet" href="./daily-brief.css">
+  <link rel="stylesheet" href="./focus-simplified.css">
   <link rel="stylesheet" href="./button-alignment.css">
 </head>
 <body>
@@ -43,9 +44,19 @@
         <span id="cloud-save-status" class="cloud-save-status" data-status="pending" role="status" aria-live="polite">☁ Sign in to sync</span>
         <div class="sync-meta"><span id="sync-dot" class="sync-dot"></span><span id="sync-state">Loading snapshot</span><small id="sync-time">US Eastern Time</small></div>
         <button id="sync-btn" type="button" class="button button-primary" aria-label="Refresh saved snapshot"><span id="sync-icon">↻</span> Refresh</button>
-        <details class="header-tools">
-          <summary aria-label="Open display and synchronization tools" title="More tools">···</summary>
+        <details class="header-tools" id="board-settings">
+          <summary aria-label="Open board settings and sync tools" title="Board settings">⚙</summary>
           <div class="header-tools-panel">
+            <strong class="board-settings-heading">Board settings</strong>
+            <div class="action-identity header-clickup-identity">
+              <label for="action-person"><strong>My ClickUp account</strong>
+                <span>Used only to sort personal actions, not to assign tasks in ClickUp.</span>
+                <select id="action-person" aria-label="Choose the ClickUp assignee that represents you">
+                  <option value="">Not selected · verify ownership</option>
+                </select>
+              </label>
+              <small id="action-person-status" role="status">No account chosen</small>
+            </div>
             <label class="theme-picker" for="theme-select"><span>Color theme</span>
               <select id="theme-select" aria-label="Color theme">
                 <option value="system">System</option>
@@ -240,40 +251,40 @@
 
         <section class="section focus-section" id="focus-section" tabindex="-1" aria-labelledby="focus-title">
           <div class="section-heading focus-heading">
-            <div><h2 id="focus-title" title="Prioritized by workstream, then red before amber; one non-waiting Improvement Initiative always last">Address the next alert</h2></div>
+            <div><h2 id="focus-title" title="Starts with the Daily Operations Brief when a matching alert is eligible. The improvement action stays last.">Next priority to review</h2>
+              <p class="focus-auto-caption" id="focus-priority-caption">Automatically prioritized from the Daily Operations Brief when available.</p></div>
             <span class="section-subtle" id="focus-queue-status">Preparing priority queue</span>
           </div>
-          <div class="focus-toolbar">
-            <label>Queue
-              <select id="focus-queue-filter" aria-label="Choose which alerts to address">
-                <option value="ready">Needs my review</option>
-                <option value="mine">My next move</option>
-                <option value="all">All red / amber</option>
-              </select>
-            </label>
-            <label>Health
-              <select id="focus-health-filter" aria-label="Choose alert severity">
-                <option value="all">Red + Amber</option>
-                <option value="red">Red only</option>
-                <option value="amber">Amber only</option>
-              </select>
-            </label>
-            <label>Workstream
-              <select id="focus-workspace-filter" aria-label="Choose workstream">
-                <option value="all">All five</option>
-                <option value="guild">The Guild</option>
-                <option value="custom">Custom Orders</option>
-                <option value="roadmap">Product Roadmap</option>
-                <option value="improvements">Improvement Initiatives</option>
-                <option value="adhoc">Ad Hoc Tasks</option>
-              </select>
-            </label>
-          </div>
-          
-                    <div class="action-identity">
-            <label for="action-person"><strong>My ClickUp assignee</strong></label>
-            <select id="action-person" aria-label="Choose which ClickUp assignee represents you"><option value="">Not selected · verify ownership</option></select>
-          </div>
+          <details class="focus-advanced" id="focus-advanced-filters">
+            <summary><span>Advanced filters</span><small id="focus-filter-status">Needs my review · Red + Amber · All five</small></summary>
+            <div class="focus-toolbar">
+              <label>Queue
+                <select id="focus-queue-filter" aria-label="Choose which alerts to address">
+                  <option value="ready">Needs my review</option>
+                  <option value="mine">My next move</option>
+                  <option value="all">All red / amber</option>
+                </select>
+              </label>
+              <label>Health
+                <select id="focus-health-filter" aria-label="Choose alert severity">
+                  <option value="all">Red + Amber</option>
+                  <option value="red">Red only</option>
+                  <option value="amber">Amber only</option>
+                </select>
+              </label>
+              <label>Workstream
+                <select id="focus-workspace-filter" aria-label="Choose workstream">
+                  <option value="all">All five</option>
+                  <option value="guild">The Guild</option>
+                  <option value="custom">Custom Orders</option>
+                  <option value="roadmap">Product Roadmap</option>
+                  <option value="improvements">Improvement Initiatives</option>
+                  <option value="adhoc">Ad Hoc Tasks</option>
+                </select>
+              </label>
+            </div>
+            <p class="focus-filter-explanation">Filters only change the list here. They never update ClickUp tasks.</p>
+          </details>
 
           <p class="hint focus-initiative-hint">One available Improvement Initiative always appears last, even after all other alerts are cleared or filtered. It is a next action, not a warning or performance penalty.</p>
           <div id="focus-feedback" class="focus-feedback" role="status" aria-live="polite" hidden></div>
@@ -284,9 +295,9 @@
               <button type="button" id="focus-prev" class="overview-open" aria-label="Previous alert">← Previous</button>
             </div>
             <span id="focus-position" role="status" aria-live="polite">0 of 0</span>
-            <button type="button" id="focus-next" class="overview-open" aria-label="Next alert">Next →</button>
+            <button type="button" id="focus-next" class="overview-open" aria-label="Next priority">Next priority →</button>
           </div>
-          <p class="focus-footnote">Next moves forward. It does not resolve the alert.</p>
+          <p class="focus-footnote">Next priority is only navigation. It never resolves a ClickUp alert, sends a message, or records a task as reviewed.</p>
         </section>
 
         

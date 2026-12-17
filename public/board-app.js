@@ -1693,6 +1693,10 @@
     if(selection&&!model.assignees.some(a=>a.id===selection)){
       picker.innerHTML+='<option value="'+esc(selection)+'" selected>Previous ClickUp ID '+esc(selection)+' (not in current tasks)</option>';
     }
+    txt('action-person-status',selection?
+      (model.assignees.find(a=>a.id===selection)?.name||'Previous ClickUp account')+
+      ' · Private preference; ClickUp unchanged':
+      'Not selected · ownership is not guessed');
     txt('overview-actions-caption','My move '+model.counts.mine+
       ' · Waiting '+model.counts.waiting+' · Scheduled '+model.counts.planned+
       ' · Verify '+model.counts.verify);
@@ -2151,10 +2155,27 @@
     // All operational alerts keep their current priority. Exactly one
     // available non-waiting improvement is always shown LAST as a neutral
     // action fallback even when the health/workstream filters are narrowed.
-    const rows=focusQueue.withInitiative(projection.items,initiative);
+    const useAutoPriority=byId('focus-queue-filter').value==='ready'&&
+      byId('focus-health-filter').value==='all'&&
+      byId('focus-workspace-filter').value==='all'&&
+      lastDailyModel?.status==='ready';
+    const rows=focusQueue.prioritize(
+      focusQueue.withInitiative(projection.items,initiative),
+      lastDailyModel?.priorities||[],useAutoPriority);
+    const queueText=byId('focus-queue-filter').selectedOptions[0]?.textContent||'Needs my review';
+    const healthText=byId('focus-health-filter').selectedOptions[0]?.textContent||'Red + Amber';
+    const workspaceText=byId('focus-workspace-filter').selectedOptions[0]?.textContent||'All five';
+    txt('focus-filter-status',[queueText,healthText,workspaceText].join(' · '));
     state.focusIndex=focusQueue.selectIndex(rows,state.focusKey,state.focusIndex);
     const current=rows[state.focusIndex];
     activeFocusItem=current||null;
+    const firstDaily=lastDailyModel?.priorities?.find(x=>
+      rows.some(row=>row.isProductGroup?
+        row.alertItems?.some(a=>focusQueue.key(a)===x.key):
+        focusQueue.key(row)===x.key));
+    txt('focus-priority-caption',useAutoPriority&&firstDaily&&rows.length?
+      'Suggested by your Daily Operations Brief. All other alerts remain available.':
+      'Current eligible alerts; use Advanced filters only when needed.');
     const nextKey=current?focusQueue.key(current):'';
     if(nextKey!==state.focusKey)state.focusChoice='';
     state.focusKey=nextKey;
