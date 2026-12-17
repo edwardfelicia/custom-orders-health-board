@@ -133,9 +133,11 @@
            k==='handoff'?'Waiting On reassigned. Check the live task before contacting the new person.':
            k==='new-task'?'New red/amber task observed. Inspect the live source.':
            'A meaningful ClickUp field changed. Review the live task.',
-         exception:true,canCopy:plan?.people?.some(g=>
+         exception:true,canCopy:Boolean(input?.privateReady&&plan?.sourceReady&&
+           plan?.evidenceReady&&plan.unavailable===0&&plan?.people?.some(g=>
            g.person.toLowerCase()===String(ev.waiting_on||'').toLowerCase()&&
-           g.ready?.some(e=>e.item?.key+':'+e.item?.order?.task_id===key))||false});
+           g.ready?.some(e=>e.item?.key+':'+e.item?.order?.task_id===key&&
+             e.item?.order?.url===canonicalUrl(key))))});
      }
    }
    for(const raw of Array.isArray(input?.portfolioPriorities)?input.portfolioPriorities:[]){
