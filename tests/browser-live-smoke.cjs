@@ -647,7 +647,7 @@ async function main(){
     assert.equal(await card.count(),1,'The synthetic Vicky tasks should be grouped into one person');
     assert.match(await card.innerText(),/Vicky/);
     assert.match(await card.innerText(),/1 possible new check-in/);
-    assert.match(await card.innerText(),/1 waiting / scheduled/);
+    assert.match(await card.innerText(),/1 waiting.{0,2}scheduled/);
     assert.match(await page.locator('#followup-auto-summary').innerText(),/1 possible new check-in/);
     await card.locator('button[data-followup-fast-copy]').click();
     await page.waitForFunction(()=>[...document.querySelectorAll('[data-followup-fast-copy]')].some(
