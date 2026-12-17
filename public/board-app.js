@@ -5,6 +5,7 @@
   const teamFollowups=window.NFTeamFollowups;
   const followupComposer=window.NFFollowupComposer;
   const followupTracker=window.NFFollowupTracker;
+  const followupAutopilot=window.NFFollowupAutopilot;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
   const initiativeFocus=window.NFInitiativeFocus;
@@ -849,18 +850,109 @@
         ' · User-confirmed, not independently verified</span></li>';
     }).join('')||'<li><span>No manual Google Chat history for this teammate yet.</span></li>';
   }
+  function autoFollowupPlan(byPerson){
+    const source=state.board?.followup_index,
+      sourceReady=source?.source==='explicit-waiting-on'&&Array.isArray(source.items);
+    const results=byPerson||teamFollowups.pendingPeople(state.board,portfolio,
+      (kind,id)=>reviews.isHidden(reviewed,kind,id,syncId()));
+    return followupAutopilot?.build(results,followupDecision,{
+      sourceReady,unavailable:sourceReady?Math.max(0,5-(source.scanned_sources||0)):5
+    })||null;
+  }
+  function drawAutoFollowups(plan){
+    const panel=byId('followup-auto-list'),footnote=byId('followup-auto-footnote');
+    if(!panel||!footnote)return;
+    if(!plan?.sourceReady){
+      txt('followup-auto-source','ClickUp Waiting On sync unavailable');
+      txt('followup-auto-summary','No verified Waiting On snapshot yet. A missing source is not an all-clear.');
+      panel.innerHTML='<p class="followup-auto-quiet">No draft prepared until a verified ClickUp snapshot is available.</p>';
+      footnote.hidden=true;return;
+    }
+    const t=plan.totals;
+    txt('followup-auto-source',plan.unavailable?
+      (5-plan.unavailable)+' of 5 workstreams scanned · Partial coverage':
+      'All five workstreams scanned · US Eastern');
+    txt('followup-auto-summary',t.ready+' possible new check-in'+(t.ready===1?'':'s')+
+      ' · '+t.review+' existing conversations / sources to review'+
+      (t.waiting?' · '+t.waiting+' waiting quietly':'')+
+      (t.skipped?' · '+t.skipped+' task links need verification':''));
+    const shown=plan.people.filter(group=>group.urgent>0);
+    footnote.hidden=false;
+    if(!shown.length){
+      panel.innerHTML='<p class="followup-auto-quiet">'+
+        (plan.unavailable?'No new contact suggested in the available workstreams. Other sources may be missing.':
+        t.visible?'No new contact suggested. Some Waiting On tasks have recorded holds or future reviews.':
+        'No visible explicit Waiting On tasks in the latest snapshot.')+
+        ' No manual entry needed.</p>';
+      return;
+    }
+    panel.innerHTML=shown.map(function(group){
+      const review=group.review.length,ready=group.ready.length,quiet=group.waiting.length;
+      const highlighted=group.items.filter(entry=>entry.bucket!=='waiting').slice(0,2);
+      return '<article class="followup-auto-card">'+
+        '<div class="followup-auto-card-head"><h3>'+esc(group.person)+'</h3>'+
+        '<span class="followup-auto-card-label">'+group.items.length+
+        ' current Waiting On task'+(group.items.length===1?'':'s')+'</span></div>'+
+        '<div class="followup-auto-counts">'+
+        (ready?'<span class="followup-auto-pill" data-kind="ready">'+ready+
+          ' possible new check-in'+(ready===1?'':'s')+'</span>':'')+
+        (review?'<span class="followup-auto-pill" data-kind="review">'+review+
+          ' to verify first</span>':'')+
+        (quiet?'<span class="followup-auto-pill" data-kind="waiting">'+quiet+
+          ' waiting / scheduled</span>':'')+
+        '</div>'+
+        '<ul class="followup-auto-tasklist">'+highlighted.map(entry=>{
+          return '<li><a href="'+esc(entry.item.order.url)+'" target="_blank" rel="noopener noreferrer">'+
+            esc(entry.item.order.name||'Untitled task')+' ↗</a>'+
+            '<small>'+esc(entry.decision?.text||'Check source first')+'</small></li>';
+        }).join('')+'</ul>'+
+        '<p class="followup-auto-hint">'+
+          (review?'Recorded contact, reply, or uncertainty needs a live check. ':
+            'No contact evidence recorded in this journal. ')+
+          'Google Chat is not synced.</p>'+
+        '<div class="followup-auto-actions">'+
+        (ready?'<button type="button" data-followup-fast-copy="'+esc(group.person)+
+          '">Copy '+ready+' suggested task'+(ready===1?'':'s')+'</button>':'')+
+        '<button type="button" data-followup-fast-review="'+esc(group.person)+
+          '">Preview all '+group.items.length+'</button></div></article>';
+    }).join('');
+  }
+  function copyReady(person,button){
+    const who=teamFollowups?.personName(person);
+    if(!who||!followupAutopilot)return;
+    // Recompute immediately before clipboard use; never trust cached DOM or
+    // stale task selections after a ClickUp snapshot or private note refresh.
+    const plan=autoFollowupPlan();
+    const group=plan?.people?.find(p=>p.person.toLowerCase()===who.toLowerCase());
+    const draft=followupAutopilot.readyDraft(group,teamFollowups.message);
+    if(!plan?.sourceReady||!group||!draft){
+      setNotice('No uncontacted check-in candidates verified in this snapshot. Check previous Chat messages or use Preview all.','error');
+      return;
+    }
+    const label=button.textContent;button.disabled=true;
+    copyText(draft).then(()=>{
+      if(button.isConnected)button.textContent='Copied ✓';
+      setNotice('Copied '+group.ready.length+' possible new check-in task'+
+        (group.ready.length===1?'':'s')+' for '+who+
+        '. Check prior Google Chat messages before sending. Nothing was sent or recorded automatically.');
+    }).catch(()=>{
+      setNotice('Clipboard unavailable. Use Preview all to select and copy manually.','error');
+    }).finally(()=>{
+      setTimeout(()=>{if(button.isConnected){button.disabled=false;button.textContent=label;}},1800);
+    });
+  }
   function drawTeamFollowups(){
     if(!teamFollowups)return;
     const reviewedHere=function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
     };
     const byPerson=teamFollowups.pendingPeople(state.board,portfolio,reviewedHere);
+    const quickPlan=autoFollowupPlan(byPerson);
+    drawAutoFollowups(quickPlan);
     if(!byPerson.some(entry=>entry.person.toLowerCase()===state.followupPerson.toLowerCase())){
-      // A new sync can add or remove options. Prefer the person with the
-      // most outstanding follow-ups instead of a hardcoded default.
-      const top=byPerson.slice().sort((a,b)=>
-        (b.result?.eligible||0)-(a.result?.eligible||0))[0];
-      state.followupPerson=top?.person||'';
+      // Auto-select the most useful next teammate, not the largest busywork list.
+      state.followupPerson=quickPlan?.people?.find(p=>p.urgent>0)?.person||
+        quickPlan?.people?.[0]?.person||'';
     }
     const people=byId('followup-people');
     people.hidden=byPerson.length===0;
@@ -895,7 +987,9 @@
         '<span>'+esc(item.label)+' · '+esc(task.status||'Waiting or blocked')+
         '</span></li>';
     }).join(''):'';
-    const list=byId('followup-items'),copy=byId('followup-copy');
+    const list=byId('followup-items'),copy=byId('followup-copy'),
+      quickCopy=byId('followup-ready-copy');
+    quickCopy.hidden=true;quickCopy.disabled=true;
     if(!byPerson.length){
       // No one with a pending task: remove all teammate chips, including the
       // previously selected person if their outstanding count became zero.
@@ -925,6 +1019,10 @@
       (selected.unavailable?' · '+selected.unavailable+' sources unavailable':''));
     copy.disabled=amount===0;
     copy.textContent='Preview & copy '+amount;
+    quickCopy.hidden=candidate.length===0;
+    quickCopy.disabled=candidate.length===0;
+    quickCopy.textContent='Copy '+candidate.length+' suggested';
+    quickCopy.title='Copy only tasks without a recorded contact hold. A blank journal is not proof no message was sent.';
     copy.title='Preview, select, and edit a Google Chat draft. All visible tasks are initially selected; no message is sent.';
     list.innerHTML=amount?selected.items.map(function(item){
       const order=item.order||{};
@@ -949,6 +1047,7 @@
     if(!selected?.ready||!selected.items?.length){
       setNotice('No visible Waiting On tasks for '+person+' to preview.');return;
     }
+    state.followupPerson=selected.person;
     const entries=selected.items.map(item=>({item,decision:followupDecision(item)}));
     const opened=followupComposer?.open({
       person:selected.person,entries,syncedAt:state.board?.meta?.last_sync||'',
@@ -2562,7 +2661,14 @@
     byId('followup-copy').addEventListener('click',function(){
       copyTeam(state.followupPerson,this);
     });
+    byId('followup-ready-copy').addEventListener('click',function(){
+      copyReady(state.followupPerson,this);
+    });
     byId('overview-workspace').addEventListener('click',function(event){
+      const ready=event.target.closest('button[data-followup-fast-copy]');
+      if(ready){copyReady(ready.dataset.followupFastCopy,ready);return;}
+      const preview=event.target.closest('button[data-followup-fast-review]');
+      if(preview){copyTeam(preview.dataset.followupFastReview,preview);return;}
       const jump=event.target.closest('[data-action-jump]');
       if(jump){scrollToPanel('action-group-'+jump.dataset.actionJump);}
     });
