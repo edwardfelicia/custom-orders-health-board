@@ -1043,7 +1043,7 @@ async function main(){
       assert.deepEqual(isolatedErrors,[]);
     }finally{await isolated.close();}
   });
-  await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{  await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{
+  await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{
     const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:411,height:814});
     ip.on('dialog',dialog=>dialog.accept());
     try{
