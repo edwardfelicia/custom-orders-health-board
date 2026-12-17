@@ -219,6 +219,27 @@ async function main(){
     assert.equal(await page.locator('#overview-sources .overview-stream-card').count(),5);
     assert.equal(await page.locator('#sync-state').innerText(),'Synced');
   });
+  await check('Executive summary integrates with manual mode, old sections and responsive controls',async()=>{
+    await page.locator('[data-workspace="overview"]').first().click();
+    assert.equal(await page.locator('#command-center-cards .command-card').count(),4);
+    assert.equal(await page.locator('#command-center-sources').count(),1);
+    const mode=page.locator('#overview-density-toggle');
+    if((await mode.getAttribute('aria-pressed'))==='true')await mode.click();
+    assert.equal(await page.locator('#overview-section').isVisible(),true);
+    await mode.click();
+    assert.equal(await mode.getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#overview-section').isVisible(),false);
+    assert.equal(await page.locator('#focus-section').isVisible(),true);
+    assert.equal(await page.locator('#manual-review-guide').count(),1);
+    await mode.click();
+    assert.equal(await page.locator('#overview-section').isVisible(),true);
+    assert.equal(await mode.getAttribute('aria-pressed'),'false');
+    const evidence=page.locator('#daily-brief-priorities details.task-evidence').first();
+    if(await evidence.count()){
+      await evidence.locator('summary').click();
+      assert.match(await evidence.innerText(),/ClickUp|Snapshot|Workstream check/);
+    }
+  });
   await check('Weekly trend UI shows verified source totals, baseline and retention',async()=>{
     await page.locator('[data-workspace="overview"]').first().click();
     await page.locator('#overview-trends-details summary').click();
