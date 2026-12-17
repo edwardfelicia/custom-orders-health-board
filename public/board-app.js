@@ -2170,9 +2170,16 @@
     const rows=focusQueue.prioritize(
       focusQueue.withInitiative(projection.items,initiative),
       lastDailyModel?.priorities||[],useAutoPriority);
-    const queueText=byId('focus-queue-filter').selectedOptions?.[0]?.textContent||'Needs my review';
-    const healthText=byId('focus-health-filter').selectedOptions?.[0]?.textContent||'Red + Amber';
-    const workspaceText=byId('focus-workspace-filter').selectedOptions?.[0]?.textContent||'All five';
+    // Read values, not the browser's native dropdown option list. Mobile
+    // browsers may not load a closed <details> native select menu at render time.
+    const queueText={ready:'Needs my review',mine:'My next move',
+      all:'All red / amber'}[byId('focus-queue-filter').value]||'Needs my review';
+    const healthText={all:'Red + Amber',red:'Red only',
+      amber:'Amber only'}[byId('focus-health-filter').value]||'Red + Amber';
+    const workspaceText={all:'All five',guild:'The Guild',
+      custom:'Custom Orders',roadmap:'Product Roadmap',
+      improvements:'Improvement Initiatives',
+      adhoc:'Ad Hoc Tasks'}[byId('focus-workspace-filter').value]||'All five';
     txt('focus-filter-status',[queueText,healthText,workspaceText].join(' · '));
     // A saved/auto-displayed Focus card is not an explicit user selection:
     // surface the best current daily exception automatically after each sync.
