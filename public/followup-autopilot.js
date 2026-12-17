@@ -48,7 +48,8 @@
     const sourceReady=options.sourceReady===true;
     const unavailable=Number.isFinite(options.unavailable)?
       Math.max(0,Math.min(5,Math.floor(options.unavailable))):5;
-    const result={sourceReady,unavailable,people:[],
+    const evidenceReady=options.evidenceReady!==false;
+    const result={sourceReady,unavailable,evidenceReady,people:[],
       totals:{visible:0,ready:0,review:0,waiting:0,checkDue:0,replyReview:0,
         skipped:0,attentionPeople:0}};
     if(!sourceReady||typeof decisionFor!=='function')return result;
@@ -64,7 +65,7 @@
         const item=safeItem(raw);
         if(!item){group.skipped++;result.totals.skipped++;continue;}
         let decision;
-        try{decision=decisionFor(item);}catch(e){decision=null;}
+        try{decision=evidenceReady?decisionFor(item):null;}catch(e){decision=null;}
         const bucket=classify(decision),entry={item,decision:decision||{
           kind:'needs-verification',draftEligible:false,
           text:'Evidence needs verification'},bucket};

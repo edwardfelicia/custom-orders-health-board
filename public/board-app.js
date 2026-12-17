@@ -856,7 +856,8 @@
     const results=byPerson||teamFollowups.pendingPeople(state.board,portfolio,
       (kind,id)=>reviews.isHidden(reviewed,kind,id,syncId()));
     return followupAutopilot?.build(results,followupDecision,{
-      sourceReady,unavailable:sourceReady?Math.max(0,5-(source.scanned_sources||0)):5
+      sourceReady,evidenceReady:personalReady,
+      unavailable:sourceReady?Math.max(0,5-(source.scanned_sources||0)):5
     })||null;
   }
   function drawAutoFollowups(plan){
@@ -869,10 +870,13 @@
       footnote.hidden=true;return;
     }
     const t=plan.totals;
-    txt('followup-auto-source',plan.unavailable?
-      (5-plan.unavailable)+' of 5 workstreams scanned · Partial coverage':
+    txt('followup-auto-source',!plan.evidenceReady?
+      (5-plan.unavailable)+' of 5 workstreams scanned · Contact history loading':
+      plan.unavailable?(5-plan.unavailable)+' of 5 workstreams scanned · Partial coverage':
       'All five workstreams scanned · US Eastern');
-    txt('followup-auto-summary',t.ready+' possible new check-in'+(t.ready===1?'':'s')+
+    txt('followup-auto-summary',!plan.evidenceReady?
+      'Private contact history not ready: full preview available, one-click suggested copy paused.':
+      t.ready+' possible new check-in'+(t.ready===1?'':'s')+
       ' · '+t.review+' existing conversations / sources to review'+
       (t.waiting?' · '+t.waiting+' waiting quietly':'')+
       (t.skipped?' · '+t.skipped+' task links need verification':''));
@@ -907,7 +911,8 @@
             '<small>'+esc(entry.decision?.text||'Check source first')+'</small></li>';
         }).join('')+'</ul>'+
         '<p class="followup-auto-hint">'+
-          (review?'Recorded contact, reply, or uncertainty needs a live check. ':
+          (!plan.evidenceReady?'Private contact history unavailable. ':
+            review?'Recorded contact, reply, or uncertainty needs a live check. ':
             'No contact evidence recorded in this journal. ')+
           'Google Chat is not synced.</p>'+
         '<div class="followup-auto-actions">'+

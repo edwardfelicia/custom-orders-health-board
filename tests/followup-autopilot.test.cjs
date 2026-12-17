@@ -117,6 +117,21 @@ test('Unsafe links, IDs and unknown decisions never enter one-click copy',()=>{
  assert.equal(unknown.totals.ready,0);
  assert.equal(unknown.totals.review,1);
 });
+test('One-click suggestions pause safely until private contact evidence is loaded',()=>{
+ const b=index([task('custom','fresh','Task with unknown contact history')]);
+ const people=team.pendingPeople(b,null,null);
+ const pending=auto.build(people,()=>({kind:'unverified',draftEligible:true}),{
+  sourceReady:true,unavailable:0,evidenceReady:false
+ });
+ assert.equal(pending.evidenceReady,false);
+ assert.equal(pending.totals.ready,0);
+ assert.equal(pending.totals.review,1);
+ assert.equal(auto.readyDraft(pending.people[0],team.message),'');
+ const connected=auto.build(people,()=>({kind:'unverified',draftEligible:true}),{
+  sourceReady:true,unavailable:0,evidenceReady:true
+ });
+ assert.equal(connected.totals.ready,1);
+});
 test('Quiet waiting teammates stay available without crowding new-action list',()=>{
  const b=index([task('custom','e','Emily waiting','Emily'),task('custom','v','Vicky new','Vicky')]);
  const events=[event('event-0001','custom','e','chat-sent','Emily',1000,'2026-12-22')];
@@ -138,6 +153,7 @@ test('The shortcut is clipboard-only and the full-task composer remains intact',
  assert.match(sw,/followup-autopilot\.js/);
  assert.match(sw,/followup-autopilot\.css/);
  assert.match(app,/function drawAutoFollowups\(plan\)/);
+ assert.match(app,/sourceReady,evidenceReady:personalReady/);
  assert.match(app,/function copyReady\(person,button\)/);
  assert.match(app,/copyText\(draft\)\.then\(/);
  assert.match(app,/copyTeam\(state\.followupPerson,this\)/);
