@@ -64,3 +64,14 @@
 }
 html[data-theme="dark"] .followup-auto-actions button[data-followup-fast-copy]{
  background:#315478;border-color:#476c94;color:#fff}
+
+/* Phase 3: distinguish due review, unverified outreach and quiet holds. */
+.followup-next{display:flex;flex-direction:column;gap:3px;padding:9px 10px;
+ border:1px solid var(--line);border-inline-start:3px solid var(--line);
+ background:var(--white);border-radius:8px;overflow-wrap:anywhere;
+ font-size:10px;line-height:1.5;color:var(--ink)}
+.followup-next strong{font-size:10px;font-weight:810}
+.followup-next span{color:var(--muted)}
+.followup-next[data-lane="due"]{border-inline-start-color:var(--red)}
+.followup-next[data-lane="reply"]{border-inline-start-color:var(--blue)}
+.followup-next[data-lane="possible"]{border-inline-start-color:var(--amber)}
