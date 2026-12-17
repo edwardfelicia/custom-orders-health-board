@@ -219,7 +219,7 @@ test('All-zero or unavailable data renders no buttons; app handles empty state',
  const app=fs.readFileSync(path.join(__dirname,'../public/board-app.js'),'utf8');
  const css=fs.readFileSync(path.join(__dirname,'../public/select-controls.css'),'utf8');
  assert.match(app,/people\.hidden=byPerson\.length===0/);
- assert.match(app,/state\.followupPerson=top\?\.person\|\|''/);
+ assert.match(app,/state\.followupPerson=quickPlan\?\.people\?\.find\(p=>p\.urgent>0\)\?\.person\|\|/);
  assert.match(app,/if\(!byPerson\.length\)/);
  assert.match(app,/No one to follow up with right now/);
  assert.match(app,/No verified follow-ups in available sources/);
