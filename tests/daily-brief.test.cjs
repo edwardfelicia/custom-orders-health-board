@@ -119,7 +119,7 @@ test('Only validated matching ClickUp URLs enter copy actions and daily list',()
  const changed=changeBrief([row('custom','fresh','new-waiting')],{
   new:1,new_waiting:1,updated:0,handoff:0,cleared:0,unchanged:0,monitored:1});
  const tampered={...newItem,order:{...newItem.order,url:'https://other.example/t/fresh'}};
- const result=brief.build(input({changes,followupPlan:{
+ const result=brief.build(input({changes:changed,followupPlan:{
   sourceReady:true,evidenceReady:true,unavailable:0,
   people:[group('Emily',{ready:[{item:tampered}]})]
  }}));
