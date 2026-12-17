@@ -1003,7 +1003,47 @@ async function main(){
     await page.locator('[data-adhoc-tab="ontrack"]').click();
     assert.match(await page.locator('#adhoc-ontrack-orders').innerText(),/QA Ad Hoc Green/);
   });
-  await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{
+  await check('Verified daily changes select next focus automatically and user navigation remains stable',async()=>{
+    const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:390,height:844});
+    try{
+      assert.equal(await ip.locator('#focus-advanced-filters').getAttribute('open'),null);
+      await ip.evaluate(()=>{
+        const current=window.__qaBoard,end=current.meta.last_sync;
+        current.change_brief={
+          version:1,source:'successive-readonly-syncs',status:'ready',
+          before:new Date(Date.parse(end)-30*60000).toISOString(),after:end,
+          note:'Verified ClickUp comparison',omitted:0,
+          counts:{new:1,new_waiting:1,updated:0,handoff:0,cleared:0,
+            unchanged:12,monitored:13},
+          events:[{kind:'new-waiting',key:'custom:qa-custom-amber',
+            workstream:'custom',label:'Custom Orders',task_id:'qa-custom-amber',
+            name:'QA Custom Waiting',url:'https://app.clickup.com/t/qa-custom-amber',
+            health:'amber',waiting_on:'Vicky'}]
+        };
+      });
+      await ip.locator('#sync-btn').click();
+      await ip.waitForFunction(()=>document.querySelector('#focus-card')?.textContent
+        .includes('QA Custom Waiting'),null,{timeout:7000});
+      assert.match(await ip.locator('#focus-priority-caption').innerText(),
+        /Suggested by your Daily Operations Brief/);
+      const top=await ip.locator('#focus-card').innerText();
+      await ip.locator('#focus-next').click();
+      const pinned=await ip.locator('#focus-card').innerText();
+      assert.notEqual(top,pinned);
+      await ip.locator('#sync-btn').click();
+      assert.equal(await ip.locator('#focus-card').innerText(),pinned,
+        'Explicit Next should stay selected across a benign refresh');
+      await ip.locator('#board-settings summary').click();
+      const bounds=await ip.evaluate(()=>{
+        const rect=document.querySelector('.header-tools-panel').getBoundingClientRect();
+        return{left:rect.left,right:rect.right,w:document.documentElement.clientWidth};
+      });
+      assert(bounds.left>=-1&&bounds.right<=bounds.w+1,
+        'Settings must remain within the phone viewport');
+      assert.deepEqual(isolatedErrors,[]);
+    }finally{await isolated.close();}
+  });
+  await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{  await check('Evergreen Focus initiative is last, never a red/amber penalty, and advances on handoff',async()=>{
     const {ctx:isolated,p:ip,errors:isolatedErrors}=await syntheticContext({width:411,height:814});
     ip.on('dialog',dialog=>dialog.accept());
     try{
