@@ -73,6 +73,18 @@ test('Successive complete syncs detect new Waiting On, owner/status/deadline cha
  assert(!result.events.some(e=>e.name==='D'),
    'Unchanged tasks must not crowd the attention feed');
 });
+test('Health deterioration and task renaming are important changes, not silent repeats',()=>{
+ const base=brief.build(null,snapshot(1,{
+  roadmap:[task('health','Naming work',{health:'green'})]},[]),at(1)).baseline;
+ const current=snapshot(2,{
+  roadmap:[task('health','Final Naming Work',{health:'red'})]},[]);
+ const diff=brief.build(base,current,at(2)).brief;
+ assert.equal(diff.counts.updated,1);
+ assert.equal(diff.counts.unchanged,0);
+ assert.deepEqual(diff.events[0].fields.map(f=>f.label),['Health','Task name']);
+ assert.equal(diff.events[0].fields[0].from,'green');
+ assert.equal(diff.events[0].fields[0].to,'red');
+});
 test('Missing tasks only clear a verified Waiting On handoff, never imply completion',()=>{
  const prev=snapshot(1,{custom:[task('w','Waiting'),task('green','Other',
   {health:'green'})]},[waiting('custom','w','Emily')]);

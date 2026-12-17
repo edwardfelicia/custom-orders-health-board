@@ -29,6 +29,10 @@ test('Verified change briefing groups only meaningful differences and preserves 
   ['custom:due','custom:fresh','custom:moved','custom:new-task']);
  assert.match(view.details(result.groups.updated[0]),/Emily → Drew/);
  assert.match(view.details(result.groups.updated[1]),/Due date: 2026-12-17 → 2026-12-20/);
+ const health=view.project({...complete,events:[event('updated','health',{
+   fields:[{field:'h',from:'amber',to:'red'},{field:'n',from:'Old name',to:'New name'}]})]});
+ assert.match(view.details(health.groups.updated[0]),/Health: amber → red/);
+ assert.match(view.details(health.groups.updated[0]),/Task name: Old name → New name/);
  assert.match(view.details(result.groups.cleared[0]),/not proof of completion/);
 });
 test('Unknown, malicious or mismatched task links are dropped from the rendered brief',()=>{

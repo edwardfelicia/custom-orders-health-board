@@ -112,7 +112,8 @@ const keyDetails=k=>{
 };
 function fields(before,after){
   const result=[];
-  for(const [key,label] of [['s','Status'],['d','Due date'],['o','Owner']]){
+  for(const [key,label] of [['s','Status'],['d','Due date'],['o','Owner'],
+    ['h','Health'],['n','Task name']]){
     if(before[key]===after[key])continue;
     result.push({field:key,label,from:before[key]||'Not set',to:after[key]||'Not set'});
   }

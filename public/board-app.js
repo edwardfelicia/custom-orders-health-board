@@ -956,7 +956,11 @@
     }
     function renderCard(group){
       const review=group.review.length,ready=group.ready.length,quiet=group.waiting.length;
-      const highlighted=group.items.filter(entry=>entry.bucket!=='waiting').slice(0,2);
+      const highlightRank=entry=>entry.decision?.kind==='check-due'?0:
+        entry.decision?.kind==='reply-review'?1:
+        changed.has(entry.item.key+':'+entry.item.order.task_id)?2:3;
+      const highlighted=group.items.filter(entry=>entry.bucket!=='waiting')
+        .slice().sort((a,b)=>highlightRank(a)-highlightRank(b)).slice(0,2);
       return '<article class="followup-auto-card">'+
         '<div class="followup-auto-card-head"><h3>'+esc(group.person)+'</h3>'+
         '<span class="followup-auto-card-label">'+group.items.length+

@@ -30,9 +30,9 @@
    if(x.kind==='handoff')out.to=clean(x.to,80);
    if(x.kind==='cleared-waiting')out.missing=x.missing===true;
    if(x.kind==='updated')out.fields=(Array.isArray(x.fields)?x.fields:[])
-     .filter(f=>['s','d','o'].includes(f?.field))
-     .slice(0,3).map(f=>({field:f.field,
-       label:{s:'Status',d:'Due date',o:'Owner'}[f.field],
+     .filter(f=>['s','d','o','h','n'].includes(f?.field))
+     .slice(0,5).map(f=>({field:f.field,
+       label:{s:'Status',d:'Due date',o:'Owner',h:'Health',n:'Task name'}[f.field],
        from:clean(f.from,80),to:clean(f.to,80)}));
    return out;
  }
