@@ -57,10 +57,10 @@ test('Reject invalid dates and missing or empty source instead of false green',(
  const empty=values.slice(0,7);
  assert.throws(()=>model.parseTimeline(empty,'now','sheet'),/No timeline/);
 });
-test('Source read error does not discard last valid data, but marks it stale',()=>{
- const good=model.parseTimeline(values,'2026-12-14T08:00:00Z','1CA50uH7F3tvtQt25T_gAnZrNfEiSx8wBoF_Vo3j4DW4');
+test('Source read error retains only prior Client View values and marks them stale',()=>{
+ const good=model.parseClientView(clientFixture(),'2026-12-18T09:00:00Z','synthetic-test-sheet-id-00000000000000');
  const stale=model.unavailable(good,'Unable to read sheet');
- assert.equal(stale.status,'stale');assert.equal(stale.read_at,good.read_at);assert.equal(stale.items.length,2);
+ assert.equal(stale.status,'stale');assert.equal(stale.read_at,good.read_at);assert.equal(stale.items.length,4);
  assert.equal(model.unavailable(null,'Not configured').status,'unavailable');
 });
 test('Render Client View columns and its Gantt without showing legacy Timeline data',()=>{
