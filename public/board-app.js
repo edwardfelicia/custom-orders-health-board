@@ -923,6 +923,7 @@
     if(!context)return '';
     return '<section class="decision-existing" aria-label="Previously registered decision context">'+
       '<strong>'+esc(context.summary)+'</strong>'+
+      '<small>Decision ID: '+esc(context.id)+'</small>'+
       '<ul>'+context.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
       '<small>Private reference only. Verify the original source and current ClickUp task. '+
       'No existing approval or dashboard action is inferred.</small></section>';
