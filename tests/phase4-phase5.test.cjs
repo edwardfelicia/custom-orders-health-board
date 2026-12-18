@@ -66,7 +66,7 @@ test('Phase 5 version is visible in Settings and independent of ClickUp data fre
   assert.match(html,/id="release-notes"/);
   assert.match(html,/App build 2026\.12\.17/);
   assert.match(html,/ClickUp sync timestamp is separate/);
-  assert.match(worker,/nf-focus-shell-20261219-register-reference/);
+  assert.match(worker,/nf-focus-shell-20261219-decision-verified-ids/);
 });
 test('Service worker ignores unknown, query-string, POST and authenticated resources',async()=>{
   const app=fixture();
@@ -108,5 +108,5 @@ test('Manual operations guide is discoverable, closed by default and requires no
     assert.match(html,new RegExp('href="#'+id+'"'));
   }
   assert.match(css,/manual-guide>summary:focus-visible/);
-  assert.match(worker,/nf-focus-shell-20261219-register-reference/);
+  assert.match(worker,/nf-focus-shell-20261219-decision-verified-ids/);
 });
