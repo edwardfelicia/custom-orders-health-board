@@ -57,6 +57,12 @@ try {
   // Optional Shared Decision Register: one bounded read every 60 minutes.
   // Summary is private, contains NO names, links, raw text or message bodies.
   // Permission/configuration failures do not block the five ClickUp feeds.
+  // Verify any cross-channel ClickUp references against the five feeds already
+  // retrieved above. No Gmail/Inventory fetches and NO additional ClickUp calls.
+  const registerTaskIndex=decisionRegister.verifiedTaskIndex({
+    custom:tasks,guild:moldFeed.tasks,roadmap:roadmapSource.tasks,
+    improvements:improvementFeed.tasks,adhoc:adhocFeed.tasks
+  });
   const registerSheetId=String(process.env.DECISION_REGISTER_SHEET_ID||'').trim();
   const registerTag=registerSheetId?
     crypto.createHash('sha256').update(registerSheetId).digest('hex').slice(0,24):'';
@@ -71,6 +77,7 @@ try {
       previous=cache.exists?cache.data()?.payload:null;
     }catch(_){console.warn('Decision reference cache unavailable; read will be retried.');}
     const previousFresh=previous?.status==='ready'&&
+      previous.schema===decisionRegister.SCHEMA&&
       previous.source_id_hash===registerTag&&
       Number.isFinite(Date.parse(previous.read_at||''))&&
       started-Date.parse(previous.read_at)>=0&&
@@ -79,7 +86,8 @@ try {
       registerSummary={...previous,attempted_at:stamp};
     }else try{
       registerSummary=await decisionRegister.request(registerSheetId,credentials,stamp,
-        previous?.source_id_hash===registerTag?previous:null);
+        previous?.source_id_hash===registerTag?previous:null,
+        globalThis.fetch,registerTaskIndex);
       console.log('Shared Decision Register read succeeded (private results withheld).');
     }catch(error){
       registerSummary=decisionRegister.empty(stamp,decisionRegister.reason(error));
