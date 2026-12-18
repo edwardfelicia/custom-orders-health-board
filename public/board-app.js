@@ -9,6 +9,8 @@
   const changeBriefView=window.NFChangeBriefView;
   const dailyBriefCore=window.NFDailyBrief;
   const commandCenter=window.NFCommandCenter;
+  const decisionRegisterView=window.NFDecisionRegisterView;
+  let decisionRegisterSnapshot=null,decisionRegisterGeneration=0;
   const exceptionAlertCore=window.NFExceptionAlerts;
   const guildTimelineView=window.NFGuildTimelineView;
   const focusQueue=window.NFFocusQueue;
@@ -914,6 +916,18 @@
         '</section>';
     }).join('')||(important?'':'<p class="smart-changes-banner">Everything observed is unchanged. No rechecking required just for this sync.</p>');
   }
+  function decisionRegisterCard(entry){
+    if(!decisionRegisterView)return '';
+    const context=decisionRegisterView.issueContext(
+      decisionRegisterSnapshot,entry?.key,Date.now());
+    if(!context)return '';
+    return '<section class="decision-existing" aria-label="Previously registered decision context">'+
+      '<strong>'+esc(context.summary)+'</strong>'+
+      '<small>Decision ID: '+esc(context.id)+'</small>'+
+      '<ul>'+context.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
+      '<small>Private reference only. Verify the original source and current ClickUp task. '+
+      'No existing approval or dashboard action is inferred.</small></section>';
+  }
   function drawCommandCenter(daily,model,plan){
     const panel=byId('command-center-cards'),trust=byId('command-center-trust');
     if(!commandCenter||!panel||!trust)return;
@@ -924,6 +938,12 @@
     const age=result.trust.minutes===null?'':result.trust.minutes+' min since last successful sync · ';
     trust.innerHTML='<strong>'+esc(result.trust.title)+'</strong>'+
       '<span>'+esc(age+result.trust.detail)+'</span>';
+    const reference=byId('decision-register-reference');
+    if(reference&&decisionRegisterView){
+      const info=decisionRegisterView.summaryLabel(decisionRegisterSnapshot,Date.now());
+      reference.dataset.status=info.status;
+      reference.textContent=info.text;
+    }
     panel.innerHTML=result.cards.map(c=>
       '<a class="command-card" href="'+esc(c.href)+'">'+
       '<span class="command-label">'+esc(c.name)+'</span>'+
@@ -977,6 +997,7 @@
           '<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+
             esc(entry.title)+' ↗</a>'+
           '<p>'+esc(entry.reason)+'</p>'+
+          decisionRegisterCard(entry)+
           (commandCenter?
             (function(){
               const ctx=commandCenter.taskContext(entry,prioritized);
@@ -2703,17 +2724,37 @@
     }
     refreshReviewBars();
   }
+  function refreshDecisionReference(){
+    const generation=++decisionRegisterGeneration;
+    decisionRegisterSnapshot=null; // Don't carry old decisions across board snapshots.
+    if(!window.boardBridge?.getDecisionRegister){
+      decisionRegisterSnapshot={status:'unavailable',reason:'not_supported'};
+      if(state.board)render();
+      return;
+    }
+    window.boardBridge.getDecisionRegister().then(value=>{
+      if(generation!==decisionRegisterGeneration)return;
+      decisionRegisterSnapshot=value||{status:'unavailable',reason:'not_synced'};
+      if(state.board)render();
+    }).catch(()=>{
+      if(generation!==decisionRegisterGeneration)return;
+      decisionRegisterSnapshot={status:'unavailable',reason:'access_or_read_failed'};
+      if(state.board)render();
+    });
+  }
   function loadBoard() {
-    // render() -> updateHeader() is authoritative for stale/error notices.
-    // Never dismiss a stale warning merely because a cached read succeeded.
-    window.boardBridge.getBoard().then(function(data){ updateSnapshot(data); })
-      .catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
+    // Browser refresh reads existing snapshots; it NEVER triggers a source sync.
+    window.boardBridge.getBoard().then(function(data){
+      updateSnapshot(data);
+      if(typeof refreshDecisionReference==='function')refreshDecisionReference();
+    }).catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
   }
   function syncBoard() {
-    const button=byId('sync-btn'); button.disabled=true;button.classList.add('syncing');
+    const button=byId('sync-btn');button.disabled=true;button.classList.add('syncing');
     txt('sync-state','Refreshing snapshot');
     window.boardBridge.getBoard().then(function(data){
       updateSnapshot(data);
+      if(typeof refreshDecisionReference==='function')refreshDecisionReference();
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }

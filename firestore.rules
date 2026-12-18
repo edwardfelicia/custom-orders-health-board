@@ -14,6 +14,12 @@ service cloud.firestore {
       allow get: if approved();
       allow list, create, update, delete: if false;
     }
+    // Owner-only, sanitized, server-maintained register reference.
+    // Not part of the broad board payload or any client-facing/public page.
+    match /decisionRegisterSummary/current {
+      allow get: if approved();
+      allow list, create, update, delete: if false;
+    }
     // These are personal operational annotations, not ClickUp task records.
     // No one can read another Firebase user's private document.
     // Server-maintained weekly aggregate history for future historical reporting.

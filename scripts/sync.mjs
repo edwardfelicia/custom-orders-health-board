@@ -9,6 +9,8 @@ const roadmap=require('../src/product-roadmap.cjs');
 const trends=require('../src/trend-health.cjs');
 const etMigration=require('../src/trend-et-migration.cjs');
 const guildTimeline=require('../src/guild-timeline.cjs');
+const decisionRegister=require('../src/decision-register.cjs');
+const crypto=require('node:crypto');
 const firestoreStorage=require('../src/firestore-storage.cjs');
 const syncGrowth=require('../src/sync-growth.cjs');
 const followupIndex=require('../src/followup-index.cjs');
@@ -52,6 +54,43 @@ try {
       console.warn('Guild production timeline not refreshed:',String(error.message||'Read failed').slice(0,140));
     }
   }
+  // Optional Shared Decision Register: one bounded read every 60 minutes.
+  // Summary is private, contains NO names, links, raw text or message bodies.
+  // Permission/configuration failures do not block the five ClickUp feeds.
+  const registerSheetId=String(process.env.DECISION_REGISTER_SHEET_ID||'').trim();
+  const registerTag=registerSheetId?
+    crypto.createHash('sha256').update(registerSheetId).digest('hex').slice(0,24):'';
+  let registerSummary=decisionRegister.empty(stamp,'not_configured');
+  const registerRef=db.doc('decisionRegisterSummary/current');
+  if(registerSheetId){
+    // Cache separately so private register growth cannot inflate syncState.
+    // If this optional Firestore get fails, still run ClickUp normally.
+    let previous=null;
+    try{
+      const cache=await registerRef.get();
+      previous=cache.exists?cache.data()?.payload:null;
+    }catch(_){console.warn('Decision reference cache unavailable; read will be retried.');}
+    const previousFresh=previous?.status==='ready'&&
+      previous.source_id_hash===registerTag&&
+      Number.isFinite(Date.parse(previous.read_at||''))&&
+      started-Date.parse(previous.read_at)>=0&&
+      started-Date.parse(previous.read_at)<60*60000;
+    if(previousFresh){
+      registerSummary={...previous,attempted_at:stamp};
+    }else try{
+      registerSummary=await decisionRegister.request(registerSheetId,credentials,stamp,
+        previous?.source_id_hash===registerTag?previous:null);
+      console.log('Shared Decision Register read succeeded (private results withheld).');
+    }catch(error){
+      registerSummary=decisionRegister.empty(stamp,decisionRegister.reason(error));
+      console.warn('Shared Decision Register unavailable:',registerSummary.reason);
+    }
+  }
+  registerSummary.source_id_hash=registerTag;
+  // Keep the protected projection bounded even if the sheet grows unexpectedly.
+  // A large register MUST NOT prevent an otherwise-valid ClickUp sync.
+  if(Buffer.byteLength(JSON.stringify(registerSummary))>110000)
+    registerSummary={...decisionRegister.empty(stamp,'coverage'),source_id_hash:registerTag};
   // Optional read-only Cloud Monitoring gauge for the exact Firebase project's
   // default Firestore database. Never scan documents or interrupt ClickUp sync
   // if Monitoring API is disabled or IAM has not been granted yet.
@@ -226,6 +265,9 @@ try {
     legacy_et_migration:historyMigration?.changed?historyMigration.marker:
       (old.legacy_et_migration||null),version:4};
   const publishedData={payload:board,synced_at:stamp};
+  // No register records in the broad board/current payload.
+  const privateDecisionData={payload:decisionRegister.publicSafe(registerSummary),
+    synced_at:stamp};
   // Size ONLY the two UTF-8 JSON document payloads already being written by
   // this sync, before inserting the measurement and daily history themselves.
   // This is a PARTIAL growth indicator, never total Firestore/index storage.
@@ -237,7 +279,7 @@ try {
   console.log('Sync JSON growth sample:',growth.summary.current_bytes,
     'bytes, growth level:',growth.summary.level,
     'comparison:',growth.summary.baseline_day||'collecting baseline');
-  for(const data of [privateData,publishedData]) {
+  for(const data of [privateData,publishedData,privateDecisionData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
   }
   const batch=db.batch();
@@ -247,6 +289,7 @@ try {
   }
   batch.set(stateRef,privateData);
   batch.set(db.doc('board/current'),publishedData);
+  batch.set(registerRef,privateDecisionData);
   for(const week of archiveWeeks){
     if(!/^\d{4}-\d\d-\d\d$/.test(week.week_start))
       throw new Error('Invalid weekly history key');
