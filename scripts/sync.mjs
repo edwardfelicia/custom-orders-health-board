@@ -9,6 +9,8 @@ const roadmap=require('../src/product-roadmap.cjs');
 const trends=require('../src/trend-health.cjs');
 const etMigration=require('../src/trend-et-migration.cjs');
 const guildTimeline=require('../src/guild-timeline.cjs');
+const decisionRegister=require('../src/decision-register.cjs');
+const crypto=require('node:crypto');
 const firestoreStorage=require('../src/firestore-storage.cjs');
 const syncGrowth=require('../src/sync-growth.cjs');
 const followupIndex=require('../src/followup-index.cjs');
@@ -50,6 +52,31 @@ try {
       guildSchedule=guildTimeline.unavailable(old.guild_timeline,
         'The latest Client View read failed; check Viewer sharing and Sheets API.');
       console.warn('Guild production timeline not refreshed:',String(error.message||'Read failed').slice(0,140));
+    }
+  }
+  // Optional Shared Decision Register: one bounded read every 60 minutes.
+  // Summary is private, contains NO names, links, raw text or message bodies.
+  // Permission/configuration failures do not block the five ClickUp feeds.
+  const registerSheetId=String(process.env.DECISION_REGISTER_SHEET_ID||'').trim();
+  const registerTag=registerSheetId?
+    crypto.createHash('sha256').update(registerSheetId).digest('hex').slice(0,24):'';
+  let registerSummary=decisionRegister.empty(stamp,'not_configured');
+  if(registerSheetId){
+    const previous=old.decision_register_summary;
+    const previousFresh=previous?.status==='ready'&&
+      old.decision_register_id_tag===registerTag&&
+      Number.isFinite(Date.parse(previous.read_at||''))&&
+      started-Date.parse(previous.read_at)>=0&&
+      started-Date.parse(previous.read_at)<60*60000;
+    if(previousFresh){
+      registerSummary={...previous,attempted_at:stamp};
+    }else try{
+      registerSummary=await decisionRegister.request(registerSheetId,credentials,stamp,
+        old.decision_register_id_tag===registerTag?previous:null);
+      console.log('Shared Decision Register read succeeded (private results withheld).');
+    }catch(error){
+      registerSummary=decisionRegister.empty(stamp,decisionRegister.reason(error));
+      console.warn('Shared Decision Register unavailable:',registerSummary.reason);
     }
   }
   // Optional read-only Cloud Monitoring gauge for the exact Firebase project's
@@ -221,11 +248,15 @@ try {
   const archiveWeeks=trends.archiveRecords(currentTrends,old.trend_archive_version!==1);
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
     trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,
+    decision_register_summary:registerSummary,decision_register_id_tag:registerTag,
     firestore_storage:storageUsage,date_calendar_version:'ET-v3',
     change_brief_baseline:compared.baseline,
     legacy_et_migration:historyMigration?.changed?historyMigration.marker:
       (old.legacy_et_migration||null),version:4};
   const publishedData={payload:board,synced_at:stamp};
+  // No register records in the broad board/current payload.
+  const privateDecisionData={payload:decisionRegister.publicSafe(registerSummary),
+    synced_at:stamp};
   // Size ONLY the two UTF-8 JSON document payloads already being written by
   // this sync, before inserting the measurement and daily history themselves.
   // This is a PARTIAL growth indicator, never total Firestore/index storage.
@@ -237,7 +268,7 @@ try {
   console.log('Sync JSON growth sample:',growth.summary.current_bytes,
     'bytes, growth level:',growth.summary.level,
     'comparison:',growth.summary.baseline_day||'collecting baseline');
-  for(const data of [privateData,publishedData]) {
+  for(const data of [privateData,publishedData,privateDecisionData]) {
     if(Buffer.byteLength(JSON.stringify(data))>900000) throw new Error('Snapshot too large for one Firestore document; stop without overwriting.');
   }
   const batch=db.batch();
@@ -247,6 +278,7 @@ try {
   }
   batch.set(stateRef,privateData);
   batch.set(db.doc('board/current'),publishedData);
+  batch.set(db.doc('decisionRegisterSummary/current'),privateDecisionData);
   for(const week of archiveWeeks){
     if(!/^\d{4}-\d\d-\d\d$/.test(week.week_start))
       throw new Error('Invalid weekly history key');
