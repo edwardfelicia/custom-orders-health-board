@@ -4,7 +4,7 @@
  */
 'use strict';
 const crypto=require('node:crypto');
-const TAB_DECISIONS='Decisions',TAB_ACTIONS='Actions';
+const TAB_DECISIONS='Decisions',TAB_ACTIONS='Actions',SCHEMA=2;
 const decHeaders=['Decision ID','Workstream','Entity key / exact task ID','Issue / decision needed','Status',
  'Priority','Risk','Confidence','Approval readiness','Recommendation','Alternative / preference / conflict',
  'Evidence links','Governing rule / evidence gap','Last verified (ISO 8601)',
@@ -39,25 +39,71 @@ function exactTaskKey(workstream,raw){
  if(stream&&/^[A-Za-z0-9_-]{5,90}$/.test(value))return stream+':'+value;
  return ''; // Never infer from a name, email thread, free-text or supplier identifier.
 }
+const rawTaskIdRx=/^[A-Za-z0-9_-]{5,90}$/;
+const approvedStreams=new Set(['custom','guild','roadmap','improvements','adhoc']);
+// Use the five ALREADY-fetched ClickUp feeds for membership verification.
+// Never make a sixth task API call or infer stream identity from names.
+function verifiedTaskIndex(feeds={}){
+ const map=new Map();
+ for(const stream of approvedStreams){
+   for(const task of Array.isArray(feeds[stream])?feeds[stream]:[]){
+     const id=clean(task?.id??task?.task_id,100);
+     if(!rawTaskIdRx.test(id))continue;
+     if(!map.has(id))map.set(id,stream);
+     else if(map.get(id)!==stream)map.set(id,'ambiguous');
+   }
+ }
+ return map;
+}
+// An external entry may explicitly cite an exact ClickUp task ID alongside
+// its Gmail thread. This is an ID link, NOT a claim that Gmail was re-read.
+// Inventory tasks outside the five tracked feeds remain external only.
+function parseReference(workstream,raw,taskIndex=null){
+ const stream=workstreams[clean(workstream,50).toLowerCase()]||'';
+ const source=clean(workstream,50).toLowerCase();
+ const value=clean(raw,220);
+ const hasGmailThread=source==='gmail'&&
+   /(?:^|;)\s*Gmail\s+thread\s+[a-f0-9]{12,32}\s*(?=;|$)/i.test(value);
+ const asKey=/^(custom|guild|roadmap|improvements|adhoc):([A-Za-z0-9_-]{5,90})$/.exec(value);
+ const explicit=[...value.matchAll(/(?:^|;)\s*ClickUp(?:\s+task(?:\s+ID)?)?\s*[:#-]?\s*([A-Za-z0-9_-]{5,90})\s*(?=;|$)/gi)];
+ const origin=source==='gmail'?'gmail':source==='inventory'?'inventory':'clickup';
+ if(explicit.length>1)return{key:'',status:'ambiguous',origin,hasGmailThread};
+ const candidate=asKey?asKey[2]:
+   explicit.length===1?explicit[0][1]:
+   (stream||source==='inventory')&&rawTaskIdRx.test(value)?value:'';
+ const declared=asKey?asKey[1]:stream;
+ if(!candidate)return{key:'',status:'unrecognized',origin,hasGmailThread};
+ // Tests and offline fixtures can call this without a source index; production
+ // always supplies the five-feed index so a raw source field is NOT trusted.
+ if(!(taskIndex instanceof Map)){
+   const key=asKey?value:stream&&rawTaskIdRx.test(value)?stream+':'+value:'';
+   return{key,status:key?'unverified_fixture':'unrecognized',origin,hasGmailThread};
+ }
+ const verified=taskIndex.get(candidate);
+ if(verified==='ambiguous'||(verified&&declared&&declared!==verified))
+   return{key:'',status:'ambiguous',origin,hasGmailThread};
+ if(!verified)return{key:'',status:'outside_five_feeds',origin,hasGmailThread};
+ return{key:verified+':'+candidate,status:'verified',origin,hasGmailThread};
+}
 function checkHeaders(row,required){
  if(!Array.isArray(row)||required.some((h,i)=>clean(row[i],100)!==h))
    throw Error('REGISTER_LAYOUT_UNRECOGNIZED');
 }
 function empty(stamp,reason='not_configured'){
  return{status:'unavailable',reason,attempted_at:stamp,read_at:'',
-   records:[],counts:{linked:0,unlinked:0,open:0,actions:0},schema:1};
+   records:[],counts:{linked:0,unlinked:0,open:0,actions:0,cross_channel:0,external:0,ambiguous:0,gmail_threads:0},schema:SCHEMA};
 }
 function maybeDue(raw,nowMs){
  const t=iso(raw); if(!t)return {kind:clean(raw,500)?'unstructured':'none',due_at:''};
  // An explicit future trigger must never be called overdue.
  return{kind:Date.parse(t)<=nowMs?'due':'future',due_at:t};
 }
-function project(valueRanges,stamp,previous=null,nowMs=Date.now()){
+function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null){
  if(!Array.isArray(valueRanges)||valueRanges.length!==2)throw Error('REGISTER_TABS_MISSING');
  const dv=valueRanges[0]?.values||[],av=valueRanges[1]?.values||[];
  checkHeaders(dv[0],decHeaders);checkHeaders(av[0],actionHeaders);
  if(dv.length>=501||av.length>=1001)throw Error('REGISTER_TOO_MANY_ROWS');
- const decisionMap=new Map(),actionsByDecision=new Map(),ids=new Set(),actionIds=new Set();
+ const decisionMap=new Map(),actionsByDecision=new Map(),actionIds=new Set();
  for(const [i,row] of dv.slice(1).entries()){
    if(!Array.isArray(row)||!row.some(x=>clean(x)))continue;
    const id=clean(row[0],90);
@@ -79,11 +125,12 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now()){
    const items=actionsByDecision.get(did)||[];items.push(entry);actionsByDecision.set(did,items);
  }
  const prev=previous?.status==='ready'?new Map((previous.records||[]).map(r=>[r.id,r])):new Map();
- const records=[],matchedKeys=new Set(),actionTotal=actionIds.size;
+ const records=[],actionTotal=actionIds.size;
  for(const [id,{row}] of decisionMap){
    const status=clean(row[4],40);
    if(!decisionStates.has(status))throw Error('REGISTER_DECISION_STATUS_UNKNOWN');
-   const key=exactTaskKey(row[1],row[2]),acts=actionsByDecision.get(id)||[];
+   const reference=parseReference(row[1],row[2],taskIndex);
+   const key=reference.key,acts=actionsByDecision.get(id)||[];
    const signature=sha([clean(row[14],1200),clean(row[9],1200),
      clean(row[10],1200),clean(row[18],300),clean(row[21],1000),status,
      ...acts.map(a=>a.status+'|'+a.revision+'|'+a.dedupe)].join('\n'));
@@ -104,7 +151,8 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now()){
    }
    // Alternative details, evidence URLs, recipients and free text NEVER leave server memory.
    const alt=clean(row[10],2000);
-   const decision={id,key,status,priority:['Critical','High','Normal','Low'].includes(clean(row[5],20))?
+   const decision={id,key,status,reference_status:reference.status,
+     reference_origin:reference.origin,has_gmail_thread:reference.hasGmailThread,priority:['Critical','High','Normal','Low'].includes(clean(row[5],20))?
        clean(row[5],20):'Unspecified',
      confidence:['High','Medium','Low','Blocked'].includes(clean(row[7],20))?
        clean(row[7],20):'Unknown',
@@ -118,13 +166,16 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now()){
      has_verified_acknowledgment:acts.some(a=>a.isAcknowledgment&&a.verificationRecorded),
      material_change:!!previousRecord&&previousRecord.signature!==signature,
      signature};
-   if(key)matchedKeys.add(key);
    records.push(decision);
  }
  if(records.length>300||actionTotal>600)throw Error('REGISTER_TOO_MANY_ROWS');
- return{status:'ready',reason:'',schema:1,attempted_at:stamp,read_at:stamp,
+ return{status:'ready',reason:'',schema:SCHEMA,attempted_at:stamp,read_at:stamp,
    records,counts:{linked:records.filter(r=>r.key).length,
      unlinked:records.filter(r=>!r.key).length,
+     cross_channel:records.filter(r=>r.key&&r.reference_origin==='gmail').length,
+     external:records.filter(r=>r.reference_status==='outside_five_feeds').length,
+     ambiguous:records.filter(r=>r.reference_status==='ambiguous').length,
+     gmail_threads:records.filter(r=>r.has_gmail_thread).length,
      open:records.filter(r=>!['Completed','Skipped','Superseded'].includes(r.status)).length,
      actions:actionTotal}};
 }
@@ -134,7 +185,7 @@ function publicSafe(summary){
  return summary;
 }
 function token64(obj){return Buffer.from(JSON.stringify(obj)).toString('base64url');}
-async function request(sheetId,credentials,stamp,previous=null,fetcher=globalThis.fetch){
+async function request(sheetId,credentials,stamp,previous=null,fetcher=globalThis.fetch,taskIndex=null){
  if(!/^[A-Za-z0-9_-]{20,90}$/.test(sheetId||''))throw Error('REGISTER_CONFIG_INVALID');
  if(!credentials?.client_email||!credentials?.private_key)throw Error('REGISTER_CREDENTIALS_MISSING');
  const now=Math.floor(Date.now()/1000);
@@ -156,7 +207,7 @@ async function request(sheetId,credentials,stamp,previous=null,fetcher=globalThi
   signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Error('REGISTER_READ_UNAVAILABLE');
  const valueRanges=(await response.json())?.valueRanges;
- return project(valueRanges,stamp,previous);
+ return project(valueRanges,stamp,previous,Date.now(),taskIndex);
 }
 function reason(error){
  const m=String(error?.message||'');
@@ -165,5 +216,5 @@ function reason(error){
  if(m.includes('REGISTER_DECISION')||m.includes('REGISTER_ACTION'))return'invalid_records';
  return'read_failed'; // Never expose Google API errors, identities or URLs.
 }
-module.exports={TAB_DECISIONS,TAB_ACTIONS,exactTaskKey,iso,maybeDue,project,empty,
- request,reason,publicSafe,decisionStates,actionStates};
+module.exports={TAB_DECISIONS,TAB_ACTIONS,SCHEMA,exactTaskKey,verifiedTaskIndex,
+ parseReference,iso,maybeDue,project,empty,request,reason,publicSafe,decisionStates,actionStates};
