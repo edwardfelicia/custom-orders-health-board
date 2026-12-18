@@ -2744,14 +2744,16 @@
   function loadBoard() {
     // Browser refresh reads existing snapshots; it NEVER triggers a source sync.
     window.boardBridge.getBoard().then(function(data){
-      updateSnapshot(data);refreshDecisionReference();
+      updateSnapshot(data);
+      if(typeof refreshDecisionReference==='function')refreshDecisionReference();
     }).catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
   }
   function syncBoard() {
     const button=byId('sync-btn');button.disabled=true;button.classList.add('syncing');
     txt('sync-state','Refreshing snapshot');
     window.boardBridge.getBoard().then(function(data){
-      updateSnapshot(data);refreshDecisionReference();
+      updateSnapshot(data);
+      if(typeof refreshDecisionReference==='function')refreshDecisionReference();
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }
