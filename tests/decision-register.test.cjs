@@ -125,7 +125,7 @@ test('Client and server architecture keeps raw register out of broad board, publ
  const sync=read('scripts/sync.mjs'),rules=read('firestore.rules'),
   html=read('public/index.html'),auth=read('public/auth.js'),worker=read('public/sw.js');
  assert.match(sync,/decisionRegister\.request/);
- assert.match(sync,/batch\.set\(db\.doc\('decisionRegisterSummary\/current'\)/);
+ assert.match(sync,/batch\.set\(registerRef,privateDecisionData\)/);
  assert.match(sync,/no register records in the broad board/i);
  assert.match(rules,/match \/decisionRegisterSummary\/current/);
  assert.match(rules,/allow get: if approved\(\);/);
