@@ -65,7 +65,7 @@ function parseReference(workstream,raw,taskIndex=null){
  const hasGmailThread=source==='gmail'&&
    /(?:^|;)\s*Gmail\s+thread\s+[a-f0-9]{12,32}\s*(?=;|$)/i.test(value);
  const asKey=/^(custom|guild|roadmap|improvements|adhoc):([A-Za-z0-9_-]{5,90})$/.exec(value);
- const explicit=[...value.matchAll(/(?:^|;)\s*ClickUp(?:\s+task(?:\s+ID)?)?\s*[:#-]?\s*([A-Za-z0-9_-]{5,90})\s*(?=;|$)/gi)];
+ const explicit=[...value.matchAll(/(?:^|;)\s*ClickUp(?:\s+task\b(?:\s+ID\b)?)?\s*[:#-]?\s*([A-Za-z0-9_-]{5,90})\s*(?=;|$)/gi)];
  const origin=source==='gmail'?'gmail':source==='inventory'?'inventory':'clickup';
  if(explicit.length>1)return{key:'',status:'ambiguous',origin,hasGmailThread};
  const candidate=asKey?asKey[2]:
