@@ -1,0 +1,13 @@
+/* Minimal, owner-only register context inside existing exception review. */
+.decision-reference{margin:11px 0 0;padding:8px 10px;border:1px solid var(--line);
+ border-radius:8px;color:var(--muted);font-size:10px;line-height:1.5;
+ overflow-wrap:anywhere;background:var(--bg)}
+.decision-reference[data-status="ready"]{border-left:3px solid var(--blue)}
+.decision-reference[data-status="stale"],
+.decision-reference[data-status="unavailable"]{border-left:3px solid var(--amber)}
+.decision-existing{background:var(--bg);border:1px solid var(--line);
+ border-radius:8px;padding:9px 10px;margin:8px 0;font-size:10px;line-height:1.5}
+.decision-existing strong{display:block;font-size:11px;margin-bottom:5px}
+.decision-existing ul{margin:4px 0 0 18px;padding:0;display:grid;gap:3px}
+.decision-existing small{display:block;margin-top:5px;color:var(--muted)}
+@media(max-width:480px){.decision-existing{padding:9px}}
