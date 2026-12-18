@@ -45,6 +45,12 @@
    if(nonnegative(acts.unknown))points.push('Unknown/unproven outcome: confirm live evidence before any retry.');
    if(nonnegative(acts.deferred))points.push('Deferred action remains distinct from skipped or completed work.');
    if(current.has_alternative)points.push('Alternative or preference recorded; review the private register before deciding.');
+   if(current.has_verified_acknowledgment)points.push('Acknowledgment evidence was recorded; check the original thread before repeating a response.');
+   const checked=safeMs(current.last_verified);
+   if(!Number.isFinite(checked))
+     points.push('No parseable per-decision verification timestamp; inspect source evidence.');
+   else if(nowMs-checked>7*86400000)
+     points.push('Decision evidence last checked over seven days ago; verify material facts live.');
    if(current.has_conflict)points.push('Conflicting evidence or guidance recorded; compare original sources.');
    if(current.confidence==='Low'||current.confidence==='Blocked')points.push('Evidence confidence is limited; investigate before execution.');
    if(current.status==='Completed')points.push('Register records completion, but live ClickUp health is independent.');
@@ -69,7 +75,9 @@
    if(view.status!=='ready')return{status:'unavailable',
      text:'Decision reference unavailable or not configured. No assumption of complete cross-channel coverage.'};
    return{status:'ready',
-     text:'Private decision reference checked · '+view.linked+' exact-ID link'+
+     text:'Private decision reference checked ('+
+       new Date(safeMs(view.read_at)).toISOString().slice(0,16).replace('T',' ')+' UTC) · '+
+       view.linked+' exact-ID link'+
        (view.linked===1?'':'s')+
        (view.unlinked?' · '+view.unlinked+' not linkable by exact task ID':'')+
        '. A missing match does not prove no prior contact.'};
