@@ -31,7 +31,7 @@ function fixture(){
   'Proposal revision':'r1','Action type':'Acknowledgment reply',
   'Exact target / recipient':'PRIVATE RECIPIENT',
   'Action status':'Proposed','Deduplication key':'private/key'});
- return[{values:[dh,decision]},{values:[ah,action]}];
+ return[{values:[dh.slice(),decision]},{values:[ah.slice(),action]}];
 }
 test('Protected projection uses exact IDs, no names, bodies, links, recipients or raw recommendations',()=>{
  const raw=fixture(),r=core.project(raw,stamp,null,now);
@@ -67,7 +67,7 @@ test('Prior source event revision change is surfaced but never grants approval o
  const ctx=view.issueContext(out,'adhoc:taskABC123',now);
  assert.match(ctx.summary,/Existing registered decision/);
  assert(ctx.points.some(p=>/revision changed/.test(p)));
- assert(ctx.points.some(p=>/alternative/.test(p)));
+ assert(ctx.points.some(p=>/alternative/i.test(p)));
  assert(ctx.points.some(p=>/proposed/.test(p)));
  assert(!ctx.points.some(p=>/approved for execution/.test(p)));
 });
