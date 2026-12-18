@@ -61,10 +61,17 @@ try {
   const registerTag=registerSheetId?
     crypto.createHash('sha256').update(registerSheetId).digest('hex').slice(0,24):'';
   let registerSummary=decisionRegister.empty(stamp,'not_configured');
+  const registerRef=db.doc('decisionRegisterSummary/current');
   if(registerSheetId){
-    const previous=old.decision_register_summary;
+    // Cache separately so private register growth cannot inflate syncState.
+    // If this optional Firestore get fails, still run ClickUp normally.
+    let previous=null;
+    try{
+      const cache=await registerRef.get();
+      previous=cache.exists?cache.data()?.payload:null;
+    }catch(_){console.warn('Decision reference cache unavailable; read will be retried.');}
     const previousFresh=previous?.status==='ready'&&
-      old.decision_register_id_tag===registerTag&&
+      previous.source_id_hash===registerTag&&
       Number.isFinite(Date.parse(previous.read_at||''))&&
       started-Date.parse(previous.read_at)>=0&&
       started-Date.parse(previous.read_at)<60*60000;
@@ -72,13 +79,18 @@ try {
       registerSummary={...previous,attempted_at:stamp};
     }else try{
       registerSummary=await decisionRegister.request(registerSheetId,credentials,stamp,
-        old.decision_register_id_tag===registerTag?previous:null);
+        previous?.source_id_hash===registerTag?previous:null);
       console.log('Shared Decision Register read succeeded (private results withheld).');
     }catch(error){
       registerSummary=decisionRegister.empty(stamp,decisionRegister.reason(error));
       console.warn('Shared Decision Register unavailable:',registerSummary.reason);
     }
   }
+  registerSummary.source_id_hash=registerTag;
+  // Keep the protected projection bounded even if the sheet grows unexpectedly.
+  // A large register MUST NOT prevent an otherwise-valid ClickUp sync.
+  if(Buffer.byteLength(JSON.stringify(registerSummary))>110000)
+    registerSummary={...decisionRegister.empty(stamp,'coverage'),source_id_hash:registerTag};
   // Optional read-only Cloud Monitoring gauge for the exact Firebase project's
   // default Firestore database. Never scan documents or interrupt ClickUp sync
   // if Monitoring API is disabled or IAM has not been granted yet.
@@ -248,7 +260,6 @@ try {
   const archiveWeeks=trends.archiveRecords(currentTrends,old.trend_archive_version!==1);
   const privateData={orders,mold_orders:moldOrders,adhoc_orders:workstreams.adhoc.orders,improvement_orders:workstreams.improvements.orders,roadmap_counts:roadmapBoard.counts,changes:changeLog,sync_log:syncLog,
     trend_state:currentTrends,trend_archive_version:1,guild_timeline:guildSchedule,
-    decision_register_summary:registerSummary,decision_register_id_tag:registerTag,
     firestore_storage:storageUsage,date_calendar_version:'ET-v3',
     change_brief_baseline:compared.baseline,
     legacy_et_migration:historyMigration?.changed?historyMigration.marker:
@@ -278,7 +289,7 @@ try {
   }
   batch.set(stateRef,privateData);
   batch.set(db.doc('board/current'),publishedData);
-  batch.set(db.doc('decisionRegisterSummary/current'),privateDecisionData);
+  batch.set(registerRef,privateDecisionData);
   for(const week of archiveWeeks){
     if(!/^\d{4}-\d\d-\d\d$/.test(week.week_start))
       throw new Error('Invalid weekly history key');
