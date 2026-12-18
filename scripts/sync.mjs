@@ -43,9 +43,8 @@ try {
   if(timelineSheetId){
     try{
       guildSchedule=await guildTimeline.requestTimeline(timelineSheetId,credentials,stamp);
-      console.log('Guild Client View read:',guildSchedule.items.length,'products,',
-        guildSchedule.counts.at_risk,'at risk,',guildSchedule.counts.watch,'watch,',
-        guildSchedule.counts.not_on_boat,'excluded from boat shipment.');
+      // Public repository workflow logs must not expose private project counts.
+      console.log('Guild Client View read succeeded; private details withheld.');
     }catch(error){
       // Keep the last successful timeline visibly stale, never falsely green.
       guildSchedule=guildTimeline.unavailable(old.guild_timeline,
