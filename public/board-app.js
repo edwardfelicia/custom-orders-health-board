@@ -916,14 +916,34 @@
         '</section>';
     }).join('')||(important?'':'<p class="smart-changes-banner">Everything observed is unchanged. No rechecking required just for this sync.</p>');
   }
+  function registeredTaskEvidence(key){
+    // Exact task evidence from the five already-loaded ClickUp feeds only.
+    // No outgoing calls, inferred names or fuzzy matching.
+    const match=/^(custom|guild|roadmap|improvements|adhoc):([A-Za-z0-9_-]{1,90})$/
+      .exec(String(key||''));
+    if(!match||!state.board)return null;
+    const kind=match[1],taskId=match[2];
+    const stream=state.board.workstreams?.[kind];
+    const candidates=kind==='guild'?state.board.mold_tracker?.orders:
+      kind==='custom'?[...(state.board.orders||[]),
+        ...(state.board.closeout||[]),...(state.board.parked||[])]:
+      kind==='roadmap'?[...(stream?.orders||[]),
+        ...(stream?.review_tasks||[])]:(stream?.orders||[]);
+    if(!Array.isArray(candidates))return null;
+    const task=candidates.find(o=>String(o?.task_id||'')===taskId);
+    if(!task||typeof task.status!=='string'||!task.status.trim())return null;
+    return{verified:true,status:task.status,health:String(task.health||'unscored')};
+  }
   function decisionRegisterCard(entry){
     if(!decisionRegisterView)return '';
     const context=decisionRegisterView.issueContext(
-      decisionRegisterSnapshot,entry?.key,Date.now());
+      decisionRegisterSnapshot,entry?.key,Date.now(),registeredTaskEvidence(entry?.key));
     if(!context)return '';
-    return '<section class="decision-existing" aria-label="Previously registered decision context">'+
-      '<strong>'+esc(context.summary)+'</strong>'+
-      '<small>Decision ID: '+esc(context.id)+'</small>'+
+    return '<section class="decision-existing" data-open-task="'+
+      String(context.openTaskConflict===true)+'" aria-label="Previously registered decision context">'+
+      '<strong>'+esc(context.openTaskConflict?
+        'Registered decision completed · ClickUp task remains open':context.summary)+'</strong>'+
+      '<small>Decision ID: '+esc(context.id)+' · Decision: '+esc(context.status)+'</small>'+
       '<ul>'+context.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
       '<small>Private reference only. Verify the original source and current ClickUp task. '+
       'No existing approval or dashboard action is inferred.</small></section>';
