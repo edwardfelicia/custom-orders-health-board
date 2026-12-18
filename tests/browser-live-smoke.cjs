@@ -112,14 +112,14 @@ board.guild_timeline={
 // Register records below are synthetic. No internal links, contacts or user data
 // are ever committed into the test fixture.
 const decisionRegisterFixture={
- status:'ready',schema:1,read_at:here,attempted_at:here,reason:'',
- counts:{linked:1,unlinked:1,open:2,actions:1},
+ status:'ready',schema:2,read_at:here,attempted_at:here,reason:'',
+ counts:{linked:1,unlinked:1,open:1,actions:1,cross_channel:0,external:1,ambiguous:0,gmail_threads:0},
  records:[
-  {id:'D-20261219-QA',key:'custom:qa-custom-red',status:'Pending',
+  {id:'D-20261219-QA',key:'custom:qa-custom-red',status:'Completed',
    priority:'High',confidence:'Medium',risk:'Moderate',has_alternative:true,
    has_preference:true,has_conflict:false,has_evidence:true,
    last_verified:here,updated_at:here,trigger:{kind:'unstructured',due_at:''},
-   actions:{proposed:1,approved:0,executing:0,verified:0,blocked:0,failed:0,unknown:0,deferred:0},
+   actions:{proposed:0,approved:0,executing:0,verified:1,blocked:0,failed:0,unknown:0,deferred:0},
    has_approved_reference:false,has_verified_acknowledgment:false,
    material_change:false,signature:'synthetic-private-hash'},
   {id:'D-20261219-QB',key:'',status:'Waiting',priority:'Normal',
@@ -263,11 +263,23 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector('#decision-register-reference')?.dataset.status==='ready');
     const status=await page.locator('#decision-register-reference').innerText();
     assert.match(status,/Private decision reference checked/);
-    assert.match(status,/not linkable by exact task ID/);
+    assert.match(status,/outside the five dashboard feeds/);
     const relation=await page.evaluate(()=>
       window.NFDecisionRegisterView.issueContext(window.__qaDecisionRegister,'custom:qa-custom-red',Date.now()));
     assert.equal(relation.id,'D-20261219-QA');
     assert(relation.points.some(x=>/alternative/i.test(x)));
+    const open=await page.evaluate(()=>window.NFDecisionRegisterView.issueContext(
+      window.__qaDecisionRegister,'custom:qa-custom-red',Date.now(),
+      {verified:true,status:'in progress',health:'red'}));
+    assert.equal(open.openTaskConflict,true);
+    assert.match(open.points[0],/ClickUp task is still/);
+    const visible=page.locator('#daily-brief-priorities .daily-brief-item')
+      .filter({hasText:'QA Custom Red'});
+    if(await visible.count()){
+      assert.match(await visible.first().innerText(),
+        /Registered decision completed.*ClickUp task remains open/);
+      assert.equal(await visible.first().locator('.decision-existing[data-open-task="true"]').count(),1);
+    }
     assert.equal(await page.locator('#decision-register-reference a').count(),0);
     const probe=await page.evaluate(()=>window.__qaCalls.filter(x=>x[0]==='getDecisionRegister').length);
     assert.equal(probe,1,'One private read per board load, no per-card reads');
