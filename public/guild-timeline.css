@@ -9,7 +9,7 @@
   border:1px solid var(--line);border-radius:11px;font-size:12px}
 .guild-timeline-source.stale{background:var(--amber-soft);color:var(--ink)}
 .guild-timeline-source a{color:var(--blue);font-weight:750;margin-left:5px}
-.guild-timeline-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0}
+.guild-timeline-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}
 .guild-timeline-kpis>div{background:var(--white);border:1px solid var(--line);
   border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .guild-timeline-kpis strong{font-size:28px;color:var(--ink);font-weight:850;line-height:1.1}
@@ -52,3 +52,11 @@
 @media(max-width:720px){.guild-timeline-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 .guild-timeline-kpis>div{padding:13px 15px}.guild-timeline-kpis strong{font-size:24px}
 .guild-production-section .section-heading{align-items:flex-start}}
+
+/* Guild Client View: visible presentation statuses, not Timeline sheet scores. */
+.guild-risk-pill.watch{background:var(--amber-soft);color:var(--amber)}
+.guild-risk-pill.excluded{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.guild-gantt-done{background:#8e98a7;z-index:2}
+.guild-gantt-legend .done:before{background:#8e98a7}
+.guild-timeline-updated{font-size:11px;color:var(--muted);margin:9px 0 15px;line-height:1.5}
+@media(max-width:720px){.guild-timeline-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

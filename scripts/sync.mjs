@@ -35,19 +35,20 @@ try {
   const adhocFeed=await fetchClickUp(work.TRACKERS.adhoc.list_id,token);
   const improvementFeed=await fetchClickUp(work.TRACKERS.improvements.list_id,token);
   const roadmapSource=await fetchClickUp(roadmap.LIST_ID,token);
-  // Production planning is a distinct, optional, read-only Google Sheet feed.
-  // It never changes ClickUp task health or makes the five-list sync fail.
+  // Guild production planning comes exclusively from the configured Sheet's
+  // Client View tab, never its internal Timeline calculation tab.
+  // This remains separate from ClickUp health and cannot fail the five-list sync.
   const timelineSheetId=String(process.env.GUILD_TIMELINE_SHEET_ID||'').trim();
   let guildSchedule=guildTimeline.unavailable(null,'Not connected');
   if(timelineSheetId){
     try{
       guildSchedule=await guildTimeline.requestTimeline(timelineSheetId,credentials,stamp);
-      console.log('Guild production timeline read:',guildSchedule.items.length,'products,',
-        guildSchedule.counts.at_risk,'sheet-labeled risks.');
+      // Public repository workflow logs must not expose private project counts.
+      console.log('Guild Client View read succeeded; private details withheld.');
     }catch(error){
       // Keep the last successful timeline visibly stale, never falsely green.
       guildSchedule=guildTimeline.unavailable(old.guild_timeline,
-        'The latest read of the configured Sheet failed; check Viewer sharing and Sheets API.');
+        'The latest Client View read failed; check Viewer sharing and Sheets API.');
       console.warn('Guild production timeline not refreshed:',String(error.message||'Read failed').slice(0,140));
     }
   }

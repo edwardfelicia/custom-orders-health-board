@@ -93,6 +93,22 @@ const board={
     }}]},
  history:{outcomes:{'30':period,'90':period,all:period},stage_times:[],finished:[]}
 };
+// Synthetic Client View from the same tab the sync worker reads.
+// Keep product details fake: this browser smoke test runs on the public origin.
+board.guild_timeline={
+ status:'ok',source:'google-sheet',source_tab:'Client View',
+ read_at:here,source_updated:'Updated synthetic QA snapshot',
+ sheet_url:'https://docs.google.com/spreadsheets/d/synthetic-test-sheet-00000000000000/edit?gid=1253493922',
+ parameters:{project_start:'2026-11-01',chart_end:'2027-05-15',
+   boat_deadline:'2027-05-01',latest_arrival:'2027-04-29',
+   cny_start:'2027-02-03',cny_end:'2027-02-23'},
+ counts:{products:1,on_track:0,watch:1,at_risk:0,late:0,not_on_boat:0,unscored:0},
+ items:[{source_row:6,product:'QA Sample Item',status:'Sample',
+  sheet_status:'Watch',health:'WATCH',notes:'QA source files to confirm.',
+  scope:'factory',on_boat:'2027-03-23',buffer_to_boat_days:39,
+  start:'2026-12-18',done_from:'2026-11-01',mold_end:'2026-12-18',
+  sample_end:'2027-01-02',production_end:'2027-02-01',arrival:'2027-04-29'}]
+};
 // This module is served at auth.js *only in the synthetic browser context*.
 const fakeAuth=[
  "(function(){",
@@ -129,7 +145,7 @@ async function syntheticContext(viewport) {
     'styles.css','dark-mode.css','focus-companion.css','roadmap.css','trends.css',
     'review-brief.css','activity-ui.css','followup-composer.css','followup-tracker.css','followup-autopilot.css','change-brief.css','daily-brief.css','command-center.css','focus-simplified.css','roadmap-decisions.css','button-alignment.css',
     'guild-timeline.css','responsive.css','initiative-focus.css','select-controls.css',
-    'review-state.js','overview-core.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','daily-brief.js','command-center.js','exception-alerts.js','action-state.js','cloud-model.js',
+    'review-state.js','overview-core.js','guild-timeline-view.js','team-followups.js','followup-composer.js','followup-tracker.js','followup-autopilot.js','change-brief-view.js','daily-brief.js','command-center.js','exception-alerts.js','action-state.js','cloud-model.js',
     
     'pomodoro-core.js','action-core.js','focus-queue.js','initiative-focus.js','claude-prompts.js',
     'review-brief.js','review-brief-ui.js','activity-log.js','activity-ui.js',
@@ -239,6 +255,19 @@ async function main(){
       await evidence.locator('summary').click();
       assert.match(await evidence.innerText(),/ClickUp|Snapshot|Workstream check/);
     }
+  });
+  await check('Guild Production Timeline displays only the synthetic Client View payload',async()=>{
+    await page.locator('[data-workspace="guild"]').first().click();
+    await page.locator('[data-guild-tab="timeline"]').click();
+    assert.match(await page.locator('#guild-timeline-status').innerText(),/Source: Client View tab/);
+    const table=page.locator('#guild-timeline-table');
+    assert.match(await table.innerText(),/QA Sample Item/);
+    assert.match(await table.innerText(),/QA source files to confirm/);
+    assert.match(await table.innerText(),/Days to spare/i);
+    assert.match(await table.innerText(),/Watch/);
+    assert.equal(await table.locator('tbody tr').count(),1);
+    assert.match(await page.locator('#guild-timeline-gantt').innerHTML(),/guild-gantt-done/);
+    await page.locator('[data-workspace="overview"]').first().click();
   });
   await check('Weekly trend UI shows verified source totals, baseline and retention',async()=>{
     await page.locator('[data-workspace="overview"]').first().click();
