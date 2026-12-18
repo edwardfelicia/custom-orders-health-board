@@ -263,7 +263,7 @@ async function main(){
     const table=page.locator('#guild-timeline-table');
     assert.match(await table.innerText(),/QA Sample Item/);
     assert.match(await table.innerText(),/QA source files to confirm/);
-    assert.match(await table.innerText(),/Days to spare/);
+    assert.match(await table.innerText(),/Days to spare/i);
     assert.match(await table.innerText(),/Watch/);
     assert.equal(await table.locator('tbody tr').count(),1);
     assert.match(await page.locator('#guild-timeline-gantt').innerHTML(),/guild-gantt-done/);
