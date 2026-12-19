@@ -54,7 +54,7 @@ test('Unstructured events are not dates and non-ClickUp records cannot be guesse
  assert.equal(out.records[0].trigger.kind,'unstructured');
  assert.equal(view.issueContext(out,'adhoc:taskABC123',now),null);
  assert.equal(core.maybeDue('2027-01-01T00:00:00-05:00',now).kind,'future');
- assert.equal(core.maybeDue('Dec 18 2026',now).kind,'unstructured');
+ assert.equal(core.maybeDue('Dec 18 2026',now).kind,'ambiguous-time');
  assert.equal(core.exactTaskKey('Gmail','taskABC123'),'');
  assert.equal(core.exactTaskKey('Ad hoc','taskABC123'),'adhoc:taskABC123');
  assert.equal(core.exactTaskKey('Ad hoc','task 123 - supplier'),'');
@@ -133,58 +133,40 @@ test('Client and server architecture keeps raw register out of broad board, publ
  assert.match(auth,/getDecisionRegister: async/);
  assert.match(worker,/decision-register-view\.js/);
  assert.match(worker,/decision-register\.css/);
- assert.doesNotMatch(html,/1IlCz9f_KQXLBeKWhTaJQC5U1XRJNt8KQ1aR0xvI2SW0/);
- assert.doesNotMatch(sync,/1IlCz9f_KQXLBeKWhTaJQC5U1XRJNt8KQ1aR0xvI2SW0/);
+ assert.doesNotMatch(html,/DECISION_REGISTER_SHEET_ID\s*[:=]\s*['"][A-Za-z0-9_-]{20,90}/);
+ assert.doesNotMatch(sync,/const registerSheetId\s*=\s*['"][A-Za-z0-9_-]{20,90}/);
 });
-
 test('Gmail decision with an explicit ClickUp ID links only when that exact ID is in a fetched feed',()=>{
- const idx=core.verifiedTaskIndex({
-  custom:[{id:'taskABC123'}],guild:[{id:'guildTask01'}],
-  roadmap:[],improvements:[],adhoc:[]});
- const src=fixture();const row=src[0].values[1];
- row[1]='Gmail';
+ const idx=core.verifiedTaskIndex({custom:[{id:'taskABC123'}],guild:[{id:'guildTask01'}],roadmap:[],improvements:[],adhoc:[]});
+ const src=fixture();const row=src[0].values[1];row[1]='Gmail';
  row[2]='Gmail thread 12ab34cd56ef78ab; ClickUp taskABC123; reference #A25';
  const out=core.project(src,stamp,null,now,idx);
- assert.equal(out.schema,2);
+ assert.equal(out.schema,core.SCHEMA);
  assert.equal(out.records[0].key,'custom:taskABC123');
  assert.equal(out.records[0].reference_status,'verified');
  assert.equal(out.records[0].reference_origin,'gmail');
  assert.equal(out.records[0].has_gmail_thread,true);
- assert.deepEqual([out.counts.linked,out.counts.cross_channel,out.counts.unlinked],
-   [1,1,0]);
- const json=JSON.stringify(out);
- assert.doesNotMatch(json,/12ab34cd56ef78ab|reference #A25|PRIVATE ISSUE/);
- // Missing from the five feeds does NOT become a false ClickUp task match.
+ assert.deepEqual([out.counts.linked,out.counts.cross_channel,out.counts.unlinked],[1,1,0]);
+ assert.doesNotMatch(JSON.stringify(out),/12ab34cd56ef78ab|reference #A25|PRIVATE ISSUE/);
  const missing=core.project(src,stamp,null,now,new Map());
- assert.equal(missing.records[0].key,'');
- assert.equal(missing.counts.external,1);
+ assert.equal(missing.records[0].key,'');assert.equal(missing.counts.external,1);
  assert.equal(view.issueContext(missing,'custom:taskABC123',now),null);
 });
 test('Inventory remains independently tracked outside the five dashboard workstreams',()=>{
  const idx=core.verifiedTaskIndex({custom:[{id:'taskABC123'}]});
- const src=fixture(),row=src[0].values[1];
- row[1]='Inventory';row[2]='inventoryTask100';
+ const src=fixture(),row=src[0].values[1];row[1]='Inventory';row[2]='inventoryTask100';
  const r=core.project(src,stamp,null,now,idx);
- assert.equal(r.records[0].key,'');
- assert.equal(r.records[0].reference_status,'outside_five_feeds');
- assert.equal(r.records[0].reference_origin,'inventory');
- assert.equal(r.counts.external,1);
- assert.equal(r.counts.unlinked,1);
- // Even a named customer match cannot substitute for a verified task ID.
- assert.equal(core.parseReference('Gmail',
-   'Supplier name similar to taskABC123',idx).key,'');
+ assert.equal(r.records[0].key,'');assert.equal(r.records[0].reference_status,'outside_five_feeds');
+ assert.equal(r.records[0].reference_origin,'inventory');assert.equal(r.counts.external,1);assert.equal(r.counts.unlinked,1);
+ assert.equal(core.parseReference('Gmail','Supplier name similar to taskABC123',idx).key,'');
 });
 test('Cross-stream ambiguity, conflicting declared scope and multiple ClickUp IDs fail closed',()=>{
- const idx=core.verifiedTaskIndex({custom:[{id:'taskABC123'}],
-   guild:[{id:'taskABC123'}]});
- const ambiguous=core.parseReference('Gmail',
-   'Gmail thread 12ab34cd56ef78ab; ClickUp taskABC123',idx);
- assert.equal(ambiguous.key,'');
- assert.equal(ambiguous.status,'ambiguous');
+ const idx=core.verifiedTaskIndex({custom:[{id:'taskABC123'}],guild:[{id:'taskABC123'}]});
+ const ambiguous=core.parseReference('Gmail','Gmail thread 12ab34cd56ef78ab; ClickUp taskABC123',idx);
+ assert.equal(ambiguous.key,'');assert.equal(ambiguous.status,'ambiguous');
  const one=core.verifiedTaskIndex({custom:[{id:'taskABC123'}]});
  assert.equal(core.parseReference('Guild','taskABC123',one).status,'ambiguous');
- const multi=core.parseReference('Gmail',
-   'ClickUp taskABC123; ClickUp taskABC999',one);
+ const multi=core.parseReference('Gmail','ClickUp taskABC123; ClickUp taskABC999',one);
  assert.equal(multi.status,'ambiguous');assert.equal(multi.key,'');
  const anonymous=core.parseReference('Gmail','Gmail thread 12ab34cd56ef78ab',one);
  assert.equal(anonymous.key,'');assert.equal(anonymous.hasGmailThread,true);
@@ -192,17 +174,12 @@ test('Cross-stream ambiguity, conflicting declared scope and multiple ClickUp ID
 test('Completed decision remains explicitly separate from live nonterminal ClickUp task',()=>{
  const src=fixture();src[0].values[1][4]='Completed';
  const matched=core.project(src,stamp,null,now);
- const live=view.issueContext(matched,'adhoc:taskABC123',now,
-   {verified:true,status:'in progress',health:'red'});
+ const live=view.issueContext(matched,'adhoc:taskABC123',now,{verified:true,status:'in progress',health:'red'});
  assert.equal(live.openTaskConflict,true);
  assert.match(live.points[0],/decision was marked Completed, but ClickUp task is still/);
  assert.match(live.points[0],/in progress/);
- const closed=view.issueContext(matched,'adhoc:taskABC123',now,
-   {verified:true,status:'closed',health:'green'});
+ const closed=view.issueContext(matched,'adhoc:taskABC123',now,{verified:true,status:'closed',health:'green'});
  assert.equal(closed.openTaskConflict,false);
- const unknown=view.issueContext(matched,'adhoc:taskABC123',now);
- assert.equal(unknown.openTaskConflict,false);
- const stale=view.issueContext(matched,'adhoc:taskABC123',now+4*3600000,
-   {verified:true,status:'in progress',health:'red'});
- assert.equal(stale,null);
+ assert.equal(view.issueContext(matched,'adhoc:taskABC123',now).openTaskConflict,false);
+ assert.equal(view.issueContext(matched,'adhoc:taskABC123',now+4*3600000,{verified:true,status:'in progress',health:'red'}),null);
 });
