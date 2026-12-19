@@ -40,7 +40,7 @@ function timestamp(x){
  return iso(x);
 }
 function normalizeStatus(value,allowed,aliases={}){
- const v=clean(value,45),alias=aliases[v.toLowerCase()];
+ const v=clean(value,45),alias=Object.prototype.hasOwnProperty.call(aliases,v.toLowerCase())?aliases[v.toLowerCase()]:'';
  return alias||[...allowed].find(x=>x.toLowerCase()===v.toLowerCase())||'';
 }
 function exactTaskKey(workstream,raw){
@@ -158,13 +158,13 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null
   if(dedupe)dedupes.add(dedupe);
   const entry={id,status,approvalRecorded:!!clean(row[9],200),verificationRecorded:status==='Verified'&&proof,
    isAcknowledgment:/acknowledg|reaction/i.test(type),
-   substantive:!/clear|notification|mark.*read|read.state|reviewed/i.test(type),
+   substantive:!/clear|notification|mark.*read|read.state|reviewed|reaction|acknowledg/i.test(type),
    verifiedAt:status==='Verified'&&proof?iso(row[11]):'',revision:clean(row[2],50),dedupe,duplicate};
   const items=actionsByDecision.get(did)||[];items.push(entry);actionsByDecision.set(did,items);
  }
  const dedupeCounts=new Map();
  for(const a of [...actionsByDecision.values()].flat())if(a.dedupe)dedupeCounts.set(a.dedupe,(dedupeCounts.get(a.dedupe)||0)+1);
- const prev=previous?.status==='ready'?new Map((previous.records||[]).map(r=>[r.id,r])):new Map();
+ const prev=previous?.status==='ready'&&previous.schema===SCHEMA?new Map((previous.records||[]).map(r=>[r.id,r])):new Map();
  const records=[];
  for(const [id,row] of decisionMap){
   // These are source vocabulary aliases, not evidence of business completion.
@@ -179,9 +179,8 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null
     'Unknown outcome':'unknown',Deferred:'deferred',Cancelled:'cancelled'}[a.status];
    if(t)tally[t]++;if(a.status==='Verified')tally[a.verificationRecorded?'verified':'unknown']++;
   }
-  for(const action of acts)action.duplicate=!!action.dedupe&&
-   dedupeCounts.get(action.dedupe)>1;
-  const verifiedTimes=[iso(row[13]),...acts.map(a=>a.verifiedAt)].filter(t=>t&&Date.parse(t)<=nowMs+600000);
+  for(const action of acts)action.duplicate=!!action.dedupe&&dedupeCounts.get(action.dedupe)>1;
+  const verifiedTimes=[iso(row[13]),...acts.filter(a=>a.substantive).map(a=>a.verifiedAt)].filter(t=>t&&Date.parse(t)<=nowMs+600000);
   const verifiedAt=verifiedTimes.sort().at(-1)||'';
   const fact=key&&taskIndex?.evidence?.get(key.split(':')[1]);
   const binding=bindEvidence(prev.get(id)?.binding,fact,verifiedAt,signature);
