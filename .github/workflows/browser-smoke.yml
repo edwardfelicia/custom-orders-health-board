@@ -4,7 +4,11 @@ on:
     branches: [main]
     paths:
       - tests/browser-live-smoke.cjs
+      - tests/catch-all-browser.cjs
       - .github/workflows/browser-smoke.yml
+      - public/decision-register-view.js
+      - public/decision-register.css
+      - public/focus-queue.js
       - public/board-app.js
       - public/action-core.js
       - public/index.html
@@ -38,3 +42,5 @@ jobs:
         run: npx playwright install chromium
       - name: Test candidate public shell with synthetic auth (production availability checked)
         run: node tests/browser-live-smoke.cjs
+      - name: Test coordinated catch-all without provider access
+        run: node tests/catch-all-browser.cjs
