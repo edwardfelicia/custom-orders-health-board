@@ -114,17 +114,16 @@
    Number.isFinite(taskUpdated)&&taskUpdated===safeMs(r.binding.task_updated_at)&&
    taskUpdated<=safeMs(r.binding.verified_at)&&
    Number.isFinite(safeMs(r.binding.verified_at))&&now-safeMs(r.binding.verified_at)<=7*86400000);
-  if(current&&records.some(r=>r.has_pending_acknowledgment||(r.actions?.proposed||0)+(r.actions?.approved||0)>0))
-   return result('approval','approval','Existing approval/acknowledgment remains with its lead operation. Reuse its action IDs; do not create another proposal.',2);
-  // A newer board event must not be quieted by an older cached register read.
+  // Never quiet a newer observed event behind a cached approval or waiting plan.
   if(event?.exception&&safeMs(options.eventObservedAt)>safeMs(summary?.read_at))
    return result('attention','new',event.reason||'New evidence arrived after the decision reference was read.',2);
+  if(current&&records.some(r=>r.has_pending_acknowledgment||(r.actions?.proposed||0)+(r.actions?.approved||0)>0))
+   return result('approval','approval','Existing approval/acknowledgment remains with its lead operation. Reuse its action IDs; do not create another proposal.',2);
   const quiet=current&&records.every(r=>['Waiting','In progress'].includes(r.status)&&r.has_waiting_owner&&
    ['future','unstructured'].includes(r.trigger?.kind)&&r.has_substantive_outcome&&!r.duplicate_action_key&&
    !(r.actions?.blocked||0)&&!(r.actions?.unknown||0)&&!(r.actions?.executing||0)&&!(r.actions?.failed||0)&&
    !(r.actions?.proposed||0)&&!(r.actions?.approved||0)&&!r.has_pending_acknowledgment);
   if(quiet)return result('tracked','handled','Previously handled; source facts unchanged. Waiting on the recorded owner/trigger, not a new investigation.',9);
-  // A fresh, still-unhandled event overrides a personal daily Reviewed flag.
   if(event?.exception)return result('attention','new',event.reason||'A new material exception needs a bounded check.',2);
   const manual=options.personalReady&&options.manual||{},review=validDay(manual.review)?manual.review:
    validDay(o.next_review_on)?o.next_review_on:'';
@@ -221,8 +220,11 @@
   const priorities=eligible.slice(0,3).map(r=>{
    const previous=existing.get(r.key),o=r.item.order||{};
    const item={kind:previous?.kind||'catch-all',key:r.key,url:'https://app.clickup.com/t/'+r.key.split(':')[1],
-    title:o.name||previous?.title||'ClickUp task',person:o.waiting_on||'',workstream:r.item.label||r.item.key,
-    reason:r.reason,health:r.item.health,priority:r.rank,exception:previous?.exception===true,canCopy:false,
+    title:o.name||previous?.title||'ClickUp task',person:o.waiting_on||previous?.person||'',workstream:r.item.label||r.item.key,
+    reason:r.reason,health:r.item.health,priority:r.rank,exception:previous?.exception===true,
+    // Keep the existing optional copy-only shortcut only for an independently
+    // eligible NEW candidate. Never turn a recorded approval into fresh outreach.
+    canCopy:r.code==='new'&&previous?.canCopy===true&&r.decisionIds.length===0,
     catchAllCode:r.code};
    item.nextAction={lane:'verify',label:r.lane==='coverage'?'Check the evidence gap':'Review the remaining obligation',
     next:r.reason,basis:r.decisionIds.length?'Existing decision: '+r.decisionIds.join(', ')+'. Do not restart verified work.':
@@ -242,11 +244,14 @@
  }
  function coordinatedSummary(model,legacy){
   if(!model?.coordination)return typeof legacy==='function'?legacy(model):model?.note||'Source verification required.';
-  const c=model.coordination.counts,n=c.attention+c.coverage;
-  return n?n+' catch-all item(s): '+c.attention+' need attention and '+c.coverage+
+  const c=model.coordination.counts,n=c.attention+c.coverage,newCount=(model.exceptions||[]).length;
+  const prefix=newCount?newCount+' items may need attention from new evidence. ':
+   !model.changesVerified?'No verified new exceptions yet; source comparison is building. ':'';
+  const detail=n?n+' catch-all item(s): '+c.attention+' need attention and '+c.coverage+
    ' need a short evidence check. '+c.tracked+' tracked / waiting; '+c.approval+' existing approvals remain with their lead operation.':
    'No additional dashboard decisions identified within available coverage. '+c.tracked+' tracked / waiting; '+
-   c.approval+' existing approvals remain visible below.'+
+   c.approval+' existing approvals remain visible below.';
+  return prefix+detail+
    (model.coordination.external?' '+model.coordination.external+' external/unmatched references need their lead operation.':'')+
    (model.coordination.coverageComplete?'':' Coverage is limited; this is not a cross-channel all-clear.');
  }
