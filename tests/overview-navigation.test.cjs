@@ -98,9 +98,10 @@ test('Manual and automatic refresh retain stale-warning state until a fresh snap
  let notice='';
  const ctx={window:{boardBridge:{getBoard:async()=>({meta:old})}},
    byId:id=>id==='sync-btn'?button:id==='sync-dot'?dot:{},
-   txt(){},syncTime:()=>'',Date,setNotice:msg=>{notice=msg;}};
+   txt(){},syncTime:()=>'',Date,setNotice:msg=>{notice=msg;},
+   decisionRegisterSnapshot:null,decisionRegisterGeneration:0,decisionRegisterView:{setSource(){}}};
  vm.createContext(ctx);
- vm.runInContext(fn('updateHeader')+'\n'+fn('loadBoard')+'\n'+fn('syncBoard'),ctx);
+ vm.runInContext(fn('updateHeader')+'\n'+fn('refreshDecisionReference')+'\n'+fn('loadBoard')+'\n'+fn('syncBoard'),ctx);
  ctx.updateSnapshot=data=>ctx.updateHeader(data.meta);
  const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
  ctx.loadBoard();await tick();
@@ -179,4 +180,23 @@ test('Green severity badge retains a visible highlight in light and dark themes'
  assert.match(dark,/\.overview-severity\.green/);
  assert.match(dark,/background:#1b4436;color:#9af1c1/);
  assert.match(sw,/const VERSION='nf-focus-shell-\d{8}-[a-z0-9-]+';/);
+});
+
+test('Refresh publishes a matched board and reference only after both reads settle',async()=>{
+ const old={status:'ready',read_at:'old'},next={status:'ready',read_at:'new'};
+ let resolveReference;const commits=[],calls=[];
+ const bridge={getViewerId:()=> 'same-user',getBoard:async()=>({meta:{last_sync:'next'}}),
+   getDecisionRegister:()=>new Promise(resolve=>{resolveReference=resolve;})};
+ const ctx={window:{boardBridge:bridge},decisionRegisterGeneration:0,decisionRegisterSnapshot:old,
+  decisionRegisterView:{setSource:v=>calls.push(v)},updateSnapshot:data=>commits.push([data.meta.last_sync,ctx.decisionRegisterSnapshot]),
+  setNotice:()=>{}};
+ vm.createContext(ctx);
+ vm.runInContext(fn('refreshDecisionReference')+'\n'+fn('loadBoard'),ctx);
+ const done=ctx.loadBoard();await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(ctx.decisionRegisterSnapshot,old);assert.equal(commits.length,0);
+ resolveReference(next);await done;
+ assert.equal(commits.length,1);assert.equal(commits[0][0],'next');assert.equal(commits[0][1],next);
+ assert.equal(calls.length,1);assert.equal(calls[0],next);
+ bridge.getDecisionRegister=async()=>{throw Error('unavailable');};
+ await ctx.loadBoard();assert.equal(commits[1][1].status,'unavailable');
 });

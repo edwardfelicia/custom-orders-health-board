@@ -36,6 +36,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run full read-only regression suite
+        run: node --test tests/*.test.cjs
       - name: Install isolated browser QA dependency
         run: npm install --no-save --no-audit --no-fund --no-package-lock playwright@1.57.0
       - name: Install Chromium

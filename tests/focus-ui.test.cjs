@@ -39,7 +39,7 @@ function fixture(){
   const state={board:board(),focusKey:'',focusIndex:0,focusUserSelected:false},reviewed=new Set();
   let actionPlan=store.initial();
   const deps={state,portfolio,focusQueue:focus,productFocus,activeFocusItem:null,
-    actionCore:core,actionStore:store,lastDailyModel:null,personalReady:false,
+    actionCore:core,actionStore:store,lastDailyModel:null,personalReady:false,decisionRegisterView:null,
     actionPlan,easternISO:()=> '2026-12-13',
     reviews:{isHidden:(_r,kind,id)=>reviewed.has(kind+':'+id)},
     reviewed,syncId:()=> '2026-12-13T01:00:00Z',byId:id=>nodes[id],

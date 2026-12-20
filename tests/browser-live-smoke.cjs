@@ -598,6 +598,10 @@ async function main(){
     assert.equal(await page.locator('#focus-queue-filter').isVisible(),true);
     assert.match(await page.locator('#focus-filter-status').innerText(),/Needs my review/);
     assert.match(await page.locator('#focus-filter-status').innerText(),/All five/);
+    assert.equal(await page.locator('#focus-queue-filter option[value="coverage"]').count(),1);
+    await page.locator('#focus-queue-filter').selectOption('coverage');
+    assert.match(await page.locator('#focus-filter-status').innerText(),/Evidence gaps/);
+    await page.locator('#focus-queue-filter').selectOption('ready');
     assert.equal((await page.locator('#focus-section').innerText()).includes('My ClickUp assignee'),false);
   });
   await check('Overview Review Brief works for grouped or individual Roadmap tasks',async()=>{
@@ -1130,6 +1134,7 @@ async function main(){
       const pinned=await ip.locator('#focus-card').innerText();
       assert.notEqual(top,pinned);
       await ip.locator('#sync-btn').click();
+      await ip.waitForFunction(()=>!document.querySelector('#sync-btn')?.disabled);
       assert.equal(await ip.locator('#focus-card').innerText(),pinned,
         'Explicit Next should stay selected across a benign refresh');
       await ip.locator('#board-settings summary').click();
