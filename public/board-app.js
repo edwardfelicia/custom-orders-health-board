@@ -79,7 +79,7 @@
     };
     for(const [id,value] of Object.entries(filters)){
       const control=document.getElementById(id);
-      if(control&&typeof value==='string'&&[...control.options].some(o=>o.value===value))
+      if(control&&!(id==='focus-queue-filter'&&control.value==='coverage')&&typeof value==='string'&&[...control.options].some(o=>o.value===value))
         control.value=value;
     }
     if(typeof prefs.focusKey==='string'&&prefs.focusKey!==state.focusKey){
@@ -982,7 +982,7 @@
       plan=autoFollowupPlan();
     const daily=dailyBriefCore.build({board:state.board,
       changes:changed,followupPlan:plan,privateReady:personalReady,
-      portfolioPriorities:prioritized.priorities,todayET:easternISO(),nowMs:Date.now()});
+      portfolioPriorities:prioritized.priorities,todayET:easternISO(),nowMs:Date.now(),reference:decisionRegisterSnapshot});
     lastDailyModel=daily;
     drawCommandCenter(daily,prioritized,plan);
     txt('daily-brief-sync',daily.syncedAt?
@@ -1002,6 +1002,7 @@
           ' no longer Waiting On']);
       }
       if(!list.length)list.push(['clear','No new verified exceptions']);
+      if(daily.coordination?.counts.coverage)list.push(['exception',daily.coordination.counts.coverage+' evidence gaps (separate checks)']);
     }else list.push(['exception','Source requires verification']);
     counts.innerHTML=list.map(([kind,text])=>
       '<span class="daily-brief-counter" data-kind="'+kind+'">'+esc(text)+'</span>').join('');
@@ -1045,8 +1046,8 @@
               'Copy suggested '+esc(entry.person)+' follow-up</button></div>':'')+
         '</article>').join(''):
       '<p class="daily-brief-empty">'+(daily.status==='ready'?
-        'No new verified exceptions or unresolved red priorities in the current evidence. '+
-        'There may still be Waiting On tasks in their usual workstreams.':
+        'No immediate priority identified within available coverage. '+
+        'Evidence gaps, tracked commitments and open risks remain available separately.':
         'A dependable top-three brief cannot be prepared until the latest ClickUp source is verified.')+
       '</p>';
     txt('daily-brief-limit',daily.note+
@@ -2222,6 +2223,7 @@
     const model=portfolio.build(state.board,function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
     },initiative);
+    if(decisionRegisterView?.needsRefresh?.())drawDailyBrief(model);
     const now=easternISO(),groupIds=new Map();
     function productPlanId(item){
       const parent=productFocus?.parentId(item);
@@ -2267,7 +2269,7 @@
     // Read values, not the browser's native dropdown option list. Mobile
     // browsers may not load a closed <details> native select menu at render time.
     const queueText={ready:'Needs my review',mine:'My next move',
-      all:'All red / amber'}[byId('focus-queue-filter').value]||'Needs my review';
+      all:'All red / amber',coverage:'Evidence gaps'}[byId('focus-queue-filter').value]||'Needs my review';
     const healthText={all:'Red + Amber',red:'Red only',
       amber:'Amber only'}[byId('focus-health-filter').value]||'Red + Amber';
     const workspaceText={all:'All five',guild:'The Guild',
@@ -2288,18 +2290,19 @@
         row.alertItems?.some(a=>focusQueue.key(a)===x.key):
         focusQueue.key(row)===x.key));
     txt('focus-priority-caption',useAutoPriority&&firstDaily&&rows.length?
-      'Suggested by your Daily Operations Brief. All other alerts remain available.':
+      'Suggested by your Daily Operations Brief. Other immediate obligations and evidence gaps remain accessible.':
       'Current eligible alerts; use Advanced filters only when needed.');
     const nextKey=current?focusQueue.key(current):'';
     if(nextKey!==state.focusKey)state.focusChoice='';
     state.focusKey=nextKey;
     txt('focus-position',rows.length?(state.focusIndex+1)+' of '+rows.length+
       (projection.groupedProducts?' review items':''):'0 of 0');
-    txt('focus-queue-status',filtered.counts.ready+' to review'+
-      (filtered.counts.planned?' · '+filtered.counts.planned+' scheduled':'')+
-      (filtered.counts.reviewed?' · '+filtered.counts.reviewed+' reviewed':'')+
-      (projection.groupedProducts?' · '+filtered.items.length+
-        ' task alerts / '+rows.length+' review items':'')+
+    const fc=filtered.counts,urgent=fc.urgentCoverage||0,gaps=fc.coverage||0,attention=fc.attention||0;
+    txt('focus-queue-status',attention+' need attention'+
+      (urgent?' · '+urgent+' urgent evidence checks':'')+' · '+(gaps-urgent)+' other evidence gaps'+
+      (fc.tracked?' · '+fc.tracked+' tracked / waiting':'')+(fc.approval?' · '+fc.approval+' existing approvals':'')+
+      ' · '+fc.total+' open alerts'+
+      (projection.groupedProducts?' · '+filtered.items.length+' task alerts / '+rows.length+' review items':'')+
       (rows.some(x=>x.isInitiative)?' · 1 improvement always last (not an alert)':''));
     const card=byId('focus-card');
     if(current){
@@ -2310,7 +2313,8 @@
     }else if(filtered.counts.total===0&&model.totals.unavailable===0){
       card.innerHTML=empty('No red or amber alerts','Nothing needs review right now.');
     }else{
-      card.innerHTML=empty('No tasks in this selection','Try a different filter.');
+      card.innerHTML=empty('No tasks in this selection',byId('focus-queue-filter').value==='ready'?
+        'No immediate obligations match this selection. Evidence gaps and open risks are available under Advanced filters.':'Try a different filter.');
     }
     byId('focus-first').disabled=!rows.length||state.focusIndex===0;
     byId('focus-prev').disabled=!rows.length||state.focusIndex===0;
@@ -2765,6 +2769,8 @@
   function loadBoard() {
     // Browser refresh reads existing snapshots; it NEVER triggers a source sync.
     window.boardBridge.getBoard().then(function(data){
+      decisionRegisterSnapshot=null; // New board, new reference.
+      decisionRegisterView?.setSource(null);
       updateSnapshot(data);
       if(typeof refreshDecisionReference==='function')refreshDecisionReference();
     }).catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
@@ -2773,6 +2779,8 @@
     const button=byId('sync-btn');button.disabled=true;button.classList.add('syncing');
     txt('sync-state','Refreshing snapshot');
     window.boardBridge.getBoard().then(function(data){
+      decisionRegisterSnapshot=null; // New board, new reference.
+      decisionRegisterView?.setSource(null);
       updateSnapshot(data);
       if(typeof refreshDecisionReference==='function')refreshDecisionReference();
     }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
@@ -2940,7 +2948,7 @@
       byId(id).addEventListener('change',function(){
         state.focusIndex=0;state.focusKey='';state.focusUserSelected=false;drawFocus();
         if(personalReady)saveCloudPrefs({
-          focusQueue:byId('focus-queue-filter').value,
+          ...(byId('focus-queue-filter').value==='coverage'?{}:{focusQueue:byId('focus-queue-filter').value}),
           focusHealth:byId('focus-health-filter').value,
           focusWorkspace:byId('focus-workspace-filter').value,focusKey:''
         });
