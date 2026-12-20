@@ -196,10 +196,11 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null
   // proposed, not approved; an unmatched waiting owner is not inferred.
   const matchingOwner=reviewContext.ownerMatches(owner,fact?.waiting_on);
   const waitingName=String(fact?.waiting_on||'').trim().toLowerCase();
-  const proposalGated=matchingOwner&&acts.filter(a=>a.status==='Proposed').every(a=>{
-   const pre=a.prerequisite.toLowerCase();
-   return ['answer','reply','response'].some(word=>pre.startsWith(waitingName+"'s "+word)||pre.startsWith(waitingName+'’s '+word));
+  const waitsForOwner=text=>['answer','reply','response'].some(word=>{
+   const pre=String(text||'').toLowerCase();
+   return pre.startsWith(waitingName+"'s "+word)||pre.startsWith(waitingName+'’s '+word);
   });
+  const proposalGated=matchingOwner&&acts.filter(a=>a.status==='Proposed').every(a=>waitsForOwner(a.prerequisite));
   const latestProof=type=>acts.filter(a=>a[type]&&a.verifiedAt&&Date.parse(a.verifiedAt)<=nowMs&&
    (type!=='assignedReply'||a.result.toLowerCase().includes('assigned to '+waitingName))).map(a=>a.verifiedAt).sort().at(-1)||'';
   records.push({id,key,status,reference_status:reference.status,reference_origin:reference.origin,
@@ -216,6 +217,7 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null
    has_pending_acknowledgment:acts.some(a=>a.isAcknowledgment&&!['Verified','Skipped','Superseded','Cancelled'].includes(a.status)),
    has_substantive_outcome:acts.some(a=>a.substantive&&a.verificationRecorded),
    ...(matchingOwner?{waiting_owner_matches_source:true,proposals_wait_for_reply:proposalGated,
+    trigger_waits_for_owner:waitsForOwner(row[16]),
     assigned_reply_verified_at:latestProof('assignedReply'),review_context_verified_at:latestProof('confirmedReview')}:{}),
    action_ids:acts.map(a=>a.id),duplicate_action_key:acts.some(a=>a.duplicate),
    binding,material_change:!!prev.get(id)&&prev.get(id).signature!==signature,signature});
