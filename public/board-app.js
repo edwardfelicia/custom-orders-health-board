@@ -91,6 +91,7 @@
   }
   function receiveCloud(kind,values,fromCache){
     cloudData[kind]=values||{};
+    decisionRegisterView?.setPersonal(kind,values,fromCache);
     if(kind==='prefs')applyCloudPrefs(cloudData.prefs);
     else if(kind==='actions')actionPlan.entries=cloudModel.actionPlan(cloudData.prefs,cloudData.actions).entries;
     else if(kind==='reviews')reviewed=cloudModel.reviews(cloudData.reviews);
@@ -140,6 +141,7 @@
             throw new Error('Legacy review verification failed: '+entry.kind);
       }
       cloudData=current;
+      decisionRegisterView?.setPersonal('all',current,false);
       actionViewer=id;
       actionPlan=cloudModel.actionPlan(current.prefs,current.actions);
       reviewed=cloudModel.reviews(current.reviews);
@@ -149,6 +151,7 @@
       cloudConnecting=false;
       activityUI?.update(activityEvents,true);
       personalUnsubscribe=bridge.subscribePersonal(receiveCloud,function(error){
+        decisionRegisterView?.setPersonal('actions',{},true);
         cloudStatus('☁ Cloud connection interrupted','error');
         setNotice('Personal sync interrupted: '+(error.code||error.message||'Unknown error'),'error');
       });
@@ -965,10 +968,15 @@
       reference.textContent=info.text;
     }
     panel.innerHTML=result.cards.map(c=>
-      '<a class="command-card" href="'+esc(c.href)+'">'+
+      '<a class="command-card" data-command-key="'+esc(c.key)+'" href="'+esc(c.href)+'">'+
       '<span class="command-label">'+esc(c.name)+'</span>'+
       '<strong class="command-value">'+esc(c.value)+'</strong>'+
       '<small>'+esc(c.detail)+'</small></a>').join('');
+    panel.querySelectorAll('a[href="#catch-all-summary"]').forEach(link=>link.addEventListener('click',()=>{
+      const detail=byId('catch-all-summary');if(!detail)return;detail.open=true;
+      const lane=link.dataset.commandKey==='gaps'?'coverage':link.dataset.commandKey==='waiting'?'tracked':'';
+      if(lane){const group=detail.querySelector('details[data-group="'+lane+'"]');if(group)group.open=true;}
+    }));
     byId('command-center-source-list').innerHTML=result.sources.map(s=>
       '<li data-available="'+String(s.available)+'">'+esc(s.name)+' · '+
       (s.available?esc(s.red+' red / '+s.amber+' amber'):'unavailable')+'</li>').join('');
@@ -980,9 +988,20 @@
       prioritized=precomputedPortfolio||portfolio.build(state.board,(kind,id)=>
         reviews.isHidden(reviewed,kind,id,syncId()),initiativeView()),
       plan=autoFollowupPlan();
+    const productReviewKeys={};
+    if(productFocus&&personalReady&&decisionRegisterView?.hasPersonalReady?.()){
+      const groupIds=new Map();
+      for(const item of prioritized.priorities){
+        const parent=item.key==='roadmap'&&productFocus.parentId(item);
+        if(!parent||!state.board?.workstreams?.roadmap?.products?.some(p=>String(p.task_id)===parent))continue;
+        if(!groupIds.has(parent))groupIds.set(parent,productFocus.groupActionId(parent,prioritized.priorities));
+        const id=groupIds.get(parent);if(id)productReviewKeys[item.key+':'+item.order.task_id]='roadmap:'+id;
+      }
+    }
     const daily=dailyBriefCore.build({board:state.board,
       changes:changed,followupPlan:plan,privateReady:personalReady,
-      portfolioPriorities:prioritized.priorities,todayET:easternISO(),nowMs:Date.now(),reference:decisionRegisterSnapshot});
+      portfolioPriorities:prioritized.priorities,todayET:easternISO(),nowMs:Date.now(),reference:decisionRegisterSnapshot,
+      productReviewKeys,...(personalReady&&decisionRegisterView?.hasPersonalReady?.()?{personalActions:actionPlan.entries}:{})});
     lastDailyModel=daily;
     drawCommandCenter(daily,prioritized,plan);
     txt('daily-brief-sync',daily.syncedAt?
@@ -2181,6 +2200,7 @@
         '<span class="focus-product-label">PRODUCT</span>'+
         '<strong>'+esc(o.product_name||'Product not identified')+'</strong></div>':'';
     return '<article class="focus-task">'+
+      (item.catchAll?'<p class="catch-all-focus-reason">'+esc(item.catchAll.lane==='coverage'?(item.catchAll.urgentCheck?'Urgent evidence check: ':'Evidence gap only: '):'Catch-all: ')+esc(item.catchAll.reason)+'</p>':'')+
       '<div class="focus-task-meta"><span class="overview-severity '+esc(o.health)+'">'+esc(o.health)+'</span>'+
         '<span class="overview-task-workspace">'+esc(item.label)+'</span>'+
         '<span class="focus-action-kind">'+esc(names[action.group]||'Check ownership')+'</span></div>'+
@@ -2223,7 +2243,7 @@
     const model=portfolio.build(state.board,function(kind,id){
       return reviews.isHidden(reviewed,kind,id,syncId());
     },initiative);
-    if(decisionRegisterView?.needsRefresh?.())drawDailyBrief(model);
+    if(decisionRegisterView?.needsRefresh?.(model.priorities))drawDailyBrief(model);
     const now=easternISO(),groupIds=new Map();
     function productPlanId(item){
       const parent=productFocus?.parentId(item);
@@ -2298,7 +2318,7 @@
     txt('focus-position',rows.length?(state.focusIndex+1)+' of '+rows.length+
       (projection.groupedProducts?' review items':''):'0 of 0');
     const fc=filtered.counts,urgent=fc.urgentCoverage||0,gaps=fc.coverage||0,attention=fc.attention||0;
-    txt('focus-queue-status',attention+' need attention'+
+    txt('focus-queue-status',(lastDailyModel?.status==='ready'?'':'Source check required · ')+attention+' need attention'+
       (urgent?' · '+urgent+' urgent evidence checks':'')+' · '+(gaps-urgent)+' other evidence gaps'+
       (fc.tracked?' · '+fc.tracked+' tracked / waiting':'')+(fc.approval?' · '+fc.approval+' existing approvals':'')+
       ' · '+fc.total+' open alerts'+
@@ -3201,6 +3221,8 @@
     // A live tab resets at next midnight ET; suspended tabs catch up on focus.
     scheduleReviewRollover();
     window.setInterval(reviewDayRollover,60000);
+    // Local reclassification only; no additional provider or Firestore reads.
+    window.setInterval(()=>{if(state.board&&!document.hidden&&decisionRegisterView?.needsRefresh?.())drawFocus();},60000);
     // Browser-local clocks update without Firestore or ClickUp requests.
     window.setInterval(updateDateTiles,15000);
     window.addEventListener('focus',reviewDayRollover);

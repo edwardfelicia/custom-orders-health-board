@@ -38,7 +38,7 @@
     followup=input.followup||{},nowMs=input.nowMs;
   const trust=confidence(board,daily,nowMs);
   const verified=daily.status==='ready'&&trust.status==='ready';
-  const cards=[
+  const legacyCards=[
    {key:'priorities',name:'Review next',value:daily.status==='ready'?
      String((daily.priorities||[]).length):'—',
      detail:daily.status==='ready'?'Ranked checks, not assumed personal approvals.':
@@ -54,8 +54,23 @@
      String(portfolio.totals.red||0):'—',
      detail:'Health warnings include reviewed items; verify actual ownership.',href:'#focus-section'}
   ];
+  const cc=daily.coordination?.counts;
+  const ready=verified&&daily.coordination?.sourceReady===true;
+  const risk=portfolio.totals?.unavailable===0?String((portfolio.totals.red||0)+(portfolio.totals.amber||0)):'—';
+  const cards=cc?[
+   {key:'priorities',name:'Needs attention',value:ready?String(cc.attention+cc.urgentCoverage):'—',
+    detail:ready?(cc.attention+' obligations · '+cc.urgentCoverage+' urgent evidence checks · up to 3 next'):'Verify the source; no all-clear.',href:'#daily-brief-section'},
+   {key:'waiting',name:'Tracked / waiting',value:ready?String(cc.tracked):'—',
+    detail:ready?(cc.handled+' handled waits · '+cc.scheduled+' scheduled · '+cc.reviewed+' temporarily reviewed'):'Coverage must be verified.',href:'#catch-all-summary'},
+   {key:'gaps',name:'Other evidence gaps',value:ready?String(cc.coverage-cc.urgentCoverage):'—',
+    detail:ready?'Targeted evidence checks, not new assignments.':'Verify the source once.',href:'#catch-all-summary'},
+   {key:'risk',name:'All open risks',value:risk,detail:'Red / amber task alerts, including tracked and reviewed items.',href:'#focus-section'}
+  ]:legacyCards;
   return{trust,cards,verified,
-   summary:trust.status==='ready'?
+   summary:trust.status==='ready'&&cc?
+     (cc.approval+' existing approvals stay with their original operation. '+
+      (daily.coordination.coverageComplete?'Use the immediate shortlist; open risks remain visible.':'Coverage is limited; an empty shortlist is not an all-clear.')):
+     trust.status==='ready'?
      (daily.priorities?.length?
        'Review the highest-impact verified exceptions first. Most other work can remain in its workstream.':
        'No new verified brief priorities; unresolved Waiting On and health warnings can still exist.'):

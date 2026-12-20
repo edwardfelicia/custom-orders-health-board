@@ -18,6 +18,7 @@
  function setPersonal(kind,value,fromCache=false){
   if(kind==='all')personal={actions:value?.actions||{},ready:!fromCache};
   else if(kind==='actions')personal={actions:value||{},ready:!fromCache};
+  if(kind==='all'||kind==='actions')latest=null;
  }
  function state(summary,nowMs=Date.now()){
   if(!summary||![2,3].includes(summary.schema)||summary.status!=='ready'||!Array.isArray(summary.records))
@@ -94,8 +95,10 @@
   const o=item?.order||{},dueDay=validDay(o.due_date)?o.due_date:'',today=options.todayET||'';
   // Ordinary evidence gaps are not new assignments. Independent urgent source
   // evidence can require a targeted check without claiming previous handling.
-  const urgentEvidence=options.sourceFresh!==false&&item?.health==='red'&&!o.is_terminal&&
-   ((dueDay&&today&&dueDay<=today)||/^(urgent|1)$/i.test(String(o.priority?.id??o.priority??'')));
+  const urgentEvidence=options.sourceFresh!==false&&!o.is_terminal&&
+   (Boolean(dueDay&&today&&dueDay<=today)||
+    (item?.health==='red'&&(/^(urgent|critical|1)$/i.test(String(o.priority?.id??o.priority?.priority??o.priority??''))||
+     records.some(r=>r.risk==='Critical'||r.priority==='Critical'))));
   const result=(lane,code,reason,rank=5)=>({key,lane,code,reason,rank,token:token(item),
    urgentCheck:lane==='coverage'&&Boolean(urgentEvidence),
    attentionType:lane!=='attention'?'':(['due','deadline','checkback','uncovered-due'].includes(code)?'due-check':
@@ -117,6 +120,11 @@
       safeMs(r.binding.task_due_at)>safeMs(r.binding.verified_at)))
    return result('attention','deadline','The task deadline passed after the last verified review.',0);
   if(event&&['checkback','reply'].includes(event.kind))return result('attention',event.kind,event.reason,1);
+  const manual=options.personalReady&&options.manual||{},review=validDay(manual.review)?manual.review:
+   validDay(o.next_review_on)?o.next_review_on:'';
+  const groupReview=options.personalReady&&validDay(options.groupReview)?options.groupReview:'';
+  const checkbacks=[review,groupReview].filter(Boolean).sort();
+  if(checkbacks[0]&&today&&checkbacks[0]<=today)return result('attention','checkback','An explicitly scheduled internal review is due.',1);
   const current=records.length>0&&v.schema===3&&records.every(r=>r.binding?.unchanged===true&&r.has_evidence&&
    Number.isFinite(taskUpdated)&&taskUpdated===safeMs(r.binding.task_updated_at)&&
    taskUpdated<=safeMs(r.binding.verified_at)&&
@@ -132,11 +140,9 @@
    !(r.actions?.proposed||0)&&!(r.actions?.approved||0)&&!r.has_pending_acknowledgment);
   if(quiet)return result('tracked','handled','Previously handled; source facts unchanged. Waiting on the recorded owner/trigger, not a new investigation.',9);
   if(event?.exception)return result('attention','new',event.reason||'A new material exception needs a bounded check.',2);
-  const manual=options.personalReady&&options.manual||{},review=validDay(manual.review)?manual.review:
-   validDay(o.next_review_on)?o.next_review_on:'';
-  if(review&&today&&review<=today)return result('attention','checkback','An explicitly scheduled internal review is due.',1);
-  if(review&&today&&review>today)return result('tracked','scheduled','An explicit future check-back is scheduled; source risk remains visible in All open risks.',9);
-  if(item?.reviewed)return result('tracked','reviewed','Temporarily Reviewed in this dashboard. This is not operational completion.',9);
+  if(checkbacks[0]&&today&&checkbacks[0]>today&&!urgentEvidence)
+   return result('tracked','scheduled','An explicit future check-back is scheduled; source risk remains visible in All open risks.',9);
+  if(item?.reviewed&&!urgentEvidence)return result('tracked','reviewed','Temporarily Reviewed in this dashboard. This is not operational completion.',9);
   if(records.some(r=>r.status==='Completed')&&!o.is_terminal)
    return result('attention','scope','A decision was completed, but the task is still open. Check the specific remaining obligation or needed record correction.',3);
   if(v.status!=='ready')return result('coverage','register','Prior decision coverage is unavailable. Do not repeat outreach or infer that this issue is new.',4);
@@ -155,8 +161,12 @@
    personalReady:input.personalReady??personal.ready,eventObservedAt:input.eventObservedAt};
   const events=new Map((input.events||[]).map(x=>[x.key,x]));
   const manual=input.personalActions||personal.actions||{};
-  const rows=(input.priorities||[]).filter(x=>keyRx.test(taskKey(x))).map(item=>{
-   const a=assess(summary,item,{...opts,event:events.get(taskKey(item)),manual:manual[taskKey(item)]});
+  const seenKeys=new Set();
+  const rows=(input.priorities||[]).filter(x=>{
+   const key=taskKey(x);if(!keyRx.test(key)||seenKeys.has(key))return false;seenKeys.add(key);return true;
+  }).map(item=>{
+   const a=assess(summary,item,{...opts,event:events.get(taskKey(item)),manual:manual[taskKey(item)],
+    groupReview:manual[input.productReviewKeys?.[taskKey(item)]]?.review});
    return{...a,title:String(item.order?.name||'ClickUp task'),due:item.order?.due_date||'',item};
   });
   const rank=(a,b)=>Number(immediate(b))-Number(immediate(a))||a.rank-b.rank||(a.item.health==='red'?0:1)-(b.item.health==='red'?0:1)||
@@ -187,7 +197,8 @@
   if(input.publish===true){latest=model;renderCoordination(model);}
   return model;
  }
- function needsRefresh(){return !latest||Date.now()-latest.asOf>=180000;}
+ function needsRefresh(items=[]){return !latest||Date.now()-latest.asOf>=180000||
+  items.some(item=>latest.byKey.get(taskKey(item))?.token!==token(item));}
  function assessmentFor(item){
   const found=latest?.byKey?.get(taskKey(item));
   // A missing or expired assessment must not restore the old inbox-like queue.
@@ -202,7 +213,8 @@
   let panel=doc.getElementById('catch-all-summary');
   if(!panel){panel=doc.createElement('details');panel.id='catch-all-summary';panel.className='command-sources';
    panel.setAttribute('aria-label','Cross-operation catch-all coverage');reference.after(panel);}
-  const wasOpen=panel.open;panel.replaceChildren();panel.open=wasOpen;
+  const wasOpen=panel.open,openGroups=new Set(Array.from(panel.querySelectorAll('details[data-group][open]'),el=>el.dataset.group));
+  panel.replaceChildren();panel.open=wasOpen;
   const c=model.counts;
   const heading=doc.createElement('summary');
   heading.textContent=c.attention+' need attention now · '+c.tracked+' tracked / waiting · '+
@@ -222,14 +234,14 @@
   for(const [lane,label] of groups){
    const rows=model.rows.filter(x=>x.lane===lane);
    if(!rows.length)continue;
-   const group=doc.createElement('details');group.className='catch-all-lane';
+   const group=doc.createElement('details');group.className='catch-all-lane';group.dataset.group=lane;group.open=openGroups.has(lane);
    const h=doc.createElement('summary');h.textContent=label+' — '+rows.length;group.append(h);
    const reasons=new Map();
    for(const row of rows){
     const bucket=reasons.get(row.code)||{reason:row.reason,rows:[]};bucket.rows.push(row);reasons.set(row.code,bucket);
    }
-   for(const bucket of reasons.values()){
-    const sub=doc.createElement('details');sub.className='catch-all-reason';
+   for(const [code,bucket] of reasons){
+    const sub=doc.createElement('details');sub.className='catch-all-reason';sub.dataset.group=lane+':'+code;sub.open=openGroups.has(sub.dataset.group);
     const title=doc.createElement('summary');title.textContent=bucket.rows.length+' · '+bucket.reason;sub.append(title);
     for(const row of bucket.rows.slice(0,100)){
      const p=doc.createElement('p'),a=doc.createElement('a');
@@ -253,14 +265,14 @@
  function coordinateBrief(input,base){
   if(!base){latest=null;return base;}
   const rows=(input.portfolioPriorities||[]).slice(),seen=new Set(rows.map(taskKey));
-  const events=base.exceptions||[];
+  const events=base.status==='ready'?(base.exceptions||[]):[];
   for(const e of events)if(keyRx.test(e.key)&&!seen.has(e.key)){
    rows.push({key:e.key.split(':')[0],health:e.health,reviewed:false,label:e.workstream,
     order:{task_id:e.key.split(':')[1],url:e.url,name:e.title,waiting_on:e.person,status:''}});seen.add(e.key);
   }
   const args={priorities:rows,events,sourceFresh:base.status==='ready',nowMs:input.nowMs,todayET:input.todayET,
    eventObservedAt:input.board?.meta?.last_sync,
-   personalReady:input.privateReady&&personal.ready,publish:!!root?.document};
+   personalReady:input.privateReady&&personal.ready,productReviewKeys:input.productReviewKeys,publish:!!root?.document};
   if(Object.prototype.hasOwnProperty.call(input,'reference'))args.reference=input.reference;
   if(input.personalActions){args.personalActions=input.personalActions;args.personalReady=true;}
   const coordinated=plan(args);
@@ -318,6 +330,6 @@
   daily.summary=model=>coordinatedSummary(model,summary);
   daily.coordinated=true;
  }
- return{state,byTask,issueContext,summaryLabel,setSource,getSource,setPersonal,reset,assess,plan,assessmentFor,needsRefresh,immediate,
+ return{state,byTask,issueContext,summaryLabel,setSource,getSource,setPersonal,hasPersonalReady:()=>personal.ready,reset,assess,plan,assessmentFor,needsRefresh,immediate,
   coordinateBrief,coordinatedSummary};
 }));
