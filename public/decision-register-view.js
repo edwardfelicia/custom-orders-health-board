@@ -95,7 +95,7 @@
   const o=item?.order||{},dueDay=validDay(o.due_date)?o.due_date:'',today=options.todayET||'';
   const context=o.review_context||{},suggested=item?.key==='adhoc'&&context.kind==='suggested-review'&&context.review_on===dueDay&&!!dueDay;
   const inventory=suggested&&context.specialist==='inventory';
-  const critical=/^(urgent|critical|1)$/i.test(String(o.priority?.id??o.priority?.priority??''))||
+  const critical=/^(urgent|critical|1)$/i.test(String(o.priority?.id??o.priority?.priority??o.priority??''))||
    records.some(r=>r.risk==='Critical'||r.priority==='Critical')||(o.flags||[]).some(f=>f.id==='W0'||f.id==='W5');
   const urgentEvidence=options.sourceFresh!==false&&!o.is_terminal&&
    (Boolean(!suggested&&dueDay&&today&&dueDay<=today)||critical);
