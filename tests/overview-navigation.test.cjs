@@ -98,7 +98,8 @@ test('Manual and automatic refresh retain stale-warning state until a fresh snap
  let notice='';
  const ctx={window:{boardBridge:{getBoard:async()=>({meta:old})}},
    byId:id=>id==='sync-btn'?button:id==='sync-dot'?dot:{},
-   txt(){},syncTime:()=>'',Date,setNotice:msg=>{notice=msg;}};
+   txt(){},syncTime:()=>'',Date,setNotice:msg=>{notice=msg;},
+   decisionRegisterSnapshot:null,decisionRegisterView:{setSource(){}},refreshDecisionReference(){}};
  vm.createContext(ctx);
  vm.runInContext(fn('updateHeader')+'\n'+fn('loadBoard')+'\n'+fn('syncBoard'),ctx);
  ctx.updateSnapshot=data=>ctx.updateHeader(data.meta);
