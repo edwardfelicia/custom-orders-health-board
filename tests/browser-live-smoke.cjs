@@ -598,6 +598,10 @@ async function main(){
     assert.equal(await page.locator('#focus-queue-filter').isVisible(),true);
     assert.match(await page.locator('#focus-filter-status').innerText(),/Needs my review/);
     assert.match(await page.locator('#focus-filter-status').innerText(),/All five/);
+    assert.equal(await page.locator('#focus-queue-filter option[value="coverage"]').count(),1);
+    await page.locator('#focus-queue-filter').selectOption('coverage');
+    assert.match(await page.locator('#focus-filter-status').innerText(),/Evidence gaps/);
+    await page.locator('#focus-queue-filter').selectOption('ready');
     assert.equal((await page.locator('#focus-section').innerText()).includes('My ClickUp assignee'),false);
   });
   await check('Overview Review Brief works for grouped or individual Roadmap tasks',async()=>{

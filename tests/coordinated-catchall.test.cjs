@@ -99,3 +99,52 @@ test('Snapshot projection never contains raw prose, people, evidence links or so
  const serialized=JSON.stringify(project());
  for(const text of ['PRIVATE ISSUE','PRIVATE OWNER','PRIVATE RECOMMENDATION','PRIVATE OUTCOME','PRIVATE RECIPIENT','private.invalid','private-source-event'])assert.equal(serialized.includes(text),false,text);
 });
+
+test('Forty ordinary evidence gaps are not forty immediate assignments',()=>{
+ const subjects=Array.from({length:40},(_,i)=>item({task_id:'gap'+i,due_date:'2027-01-15'}));
+ const reference={schema:3,status:'ready',read_at:stamp,records:[],counts:{linked:0,unlinked:0}};
+ const args={reference,priorities:subjects,nowMs:now,todayET:'2026-12-20',sourceFresh:true};
+ const p=view.plan(args);
+ assert.equal(p.counts.attention,0);assert.equal(p.counts.coverage,40);assert.equal(p.counts.urgentCoverage,0);
+ assert.equal(p.coverageComplete,false);
+ const base={status:'ready',priorities:[],exceptions:[],counts:{}};
+ const daily=view.coordinateBrief({...args,portfolioPriorities:subjects},base);
+ assert.equal(daily.priorities.length,0);assert.match(view.coordinatedSummary(daily),/40 other evidence gaps/);
+ assert.match(view.coordinatedSummary(daily),/not a cross-channel all-clear/);
+ const options={assessment:p.byKey,health:'all',workspace:'all'};
+ assert.equal(focus.build(subjects,{...options,queue:'ready'}).items.length,0);
+ assert.equal(focus.build(subjects,{...options,queue:'coverage'}).items.length,40);
+ assert.equal(focus.build(subjects,{...options,queue:'all'}).items.length,40);
+ const missing=view.plan({...args,reference:null});
+ assert.equal(missing.counts.coverage,40);assert.equal(missing.counts.urgentCoverage,0);
+ assert(missing.rows.every(r=>r.code==='register'));
+ const stale=view.coordinateBrief({...args,portfolioPriorities:subjects},{...base,status:'stale',note:'Stale source'});
+ assert.equal(stale.priorities.length,0);assert.equal(stale.coordination.counts.coverage,40);
+ assert.match(view.coordinatedSummary(stale),/Stale source/);
+});
+test('Due and independently urgent uncovered obligations remain visible even with a missing register',()=>{
+ const base={status:'ready',priorities:[],exceptions:[],counts:{}};
+ const due={...item({task_id:'due',due_date:'2026-12-20'}),health:'amber',reviewed:true};
+ const urgent=item({task_id:'urgent',due_date:'2027-01-01',priority:'urgent'});
+ const normal=item({task_id:'normal',due_date:'2027-01-01'});
+ const subjects=[due,urgent,normal],input={reference:null,portfolioPriorities:subjects,nowMs:now,todayET:'2026-12-20'};
+ const p=view.plan({...input,priorities:subjects,sourceFresh:true});
+ assert.equal(p.counts.coverage,3);assert.equal(p.counts.urgentCoverage,2);
+ assert.equal(view.coordinateBrief(input,base).priorities.length,2);
+ assert.equal(focus.build(subjects,{queue:'ready',assessment:p.byKey}).items.length,2);
+ assert.equal(assess(null,due,{manual:{review:'2027-01-02'},personalReady:true}).urgentCheck,true);
+});
+test('Due personal and product check-backs reopen a verified waiting obligation',()=>{
+ const r=project();
+ assert.equal(assess(r,item(),{manual:{review:'2026-12-20'},personalReady:true}).code,'checkback');
+ assert.equal(assess(r,item(),{groupReview:'2026-12-20',personalReady:true}).code,'checkback');
+ assert.equal(assess(r,item(),{groupReview:'2026-12-20',personalReady:false}).lane,'tracked');
+});
+test('Repeated task identity is counted once and missing classification never becomes a new task',()=>{
+ const t=item();view.reset();
+ assert.equal(view.assessmentFor(t).lane,'coverage');
+ const p=view.plan({reference:project(),priorities:[t,t],nowMs:now,todayET:'2026-12-20',publish:true});
+ assert.equal(p.rows.length,1);assert.equal(view.assessmentFor(t).lane,'tracked');
+ assert.equal(view.needsRefresh([{...t,order:{...t.order,status:'changed'}}]),true);
+ view.setPersonal('actions',{},true);assert.equal(view.assessmentFor(t).code,'assessment');
+});

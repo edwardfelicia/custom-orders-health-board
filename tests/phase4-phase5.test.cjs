@@ -31,8 +31,8 @@ test('Phase 4 navigation has three reachable, accessible direct links without ex
  assert.match(css,/focus-visible/);assert.match(css,/prefers-reduced-motion/);
 });
 test('Phase 5 version is visible in Settings and independent of ClickUp data freshness',()=>{
- assert.match(html,/id="release-notes"/);assert.match(html,/App build 2026\.12\.17/);
- assert.match(html,/ClickUp sync timestamp is separate/);assert.match(worker,/nf-focus-shell-20261220-coordinated-catchall/);
+ assert.match(html,/id="release-notes"/);assert.match(html,/App build 2026\.12\.20/);
+ assert.match(html,/ClickUp sync timestamp is separate/);assert.match(worker,/nf-focus-shell-20261220-smart-catchall/);
 });
 test('Service worker ignores unknown, query-string, POST and authenticated resources',async()=>{
  const app=fixture();assert.equal(await app.request('private/tasks.json'),null);
@@ -56,5 +56,5 @@ test('Manual operations guide is discoverable, closed by default and requires no
  assert.match(html,/without AI/);assert.match(html,/all five workstreams/);assert.match(html,/Waiting On/);
  assert.match(html,/copied draft is not a sent message/);assert.match(html,/specific source playbooks and explicit authorization/);
  for(const id of ['daily-brief-section','focus-section','followup-auto-section'])assert.match(html,new RegExp('href="#'+id+'"'));
- assert.match(css,/manual-guide>summary:focus-visible/);assert.match(worker,/nf-focus-shell-20261220-coordinated-catchall/);
+ assert.match(css,/manual-guide>summary:focus-visible/);assert.match(worker,/nf-focus-shell-20261220-smart-catchall/);
 });

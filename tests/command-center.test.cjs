@@ -66,3 +66,11 @@ test('Essentials mode changes only presentation and retains full-view recovery',
  assert.match(css,/#overview-actions-details/);
  assert.match(html,/id="manual-review-guide"/);
 });
+
+test('Smart Catch-All overview separates all immediate checks, waiting, gaps and source health',()=>{
+ const f=fixture();f.portfolio.totals.amber=38;
+ f.daily.coordination={sourceReady:true,coverageComplete:false,counts:{attention:4,urgentCoverage:1,coverage:24,tracked:12,approval:0,handled:9,scheduled:2,reviewed:1}};
+ const m=center.build(f);assert.deepEqual(m.cards.map(x=>x.value),['5','12','23','40']);
+ assert.match(m.cards[0].detail,/up to 3/);assert.match(m.summary,/not an all-clear/);
+ f.daily.status='stale';assert.equal(center.build(f).cards[0].value,'—');
+});

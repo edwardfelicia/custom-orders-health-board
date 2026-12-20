@@ -47,12 +47,18 @@ const assert=require('node:assert/strict'),path=require('node:path');
    view.setSource({status:'unavailable',reason:'action_status'});
    const gap=window.NFDailyBrief.build(input);
    const gapLabel=view.summaryLabel(view.getSource());
+   const many=Array.from({length:40},(_,i)=>({...row,order:{...task,task_id:'gap'+i,due_date:'2099-01-01'}}));
+   const manyBrief=window.NFDailyBrief.build({...input,portfolioPriorities:many});
+   const gapQueue=window.NFFocusQueue.build(many,{queue:'coverage'},()=>({group:'waiting'}));
+   const immediateQueue=window.NFFocusQueue.build(many,{queue:'ready'},()=>({group:'waiting'}));
+   const gapText=document.getElementById('catch-all-summary').textContent;
    view.setSource(source);source.records[0].binding.unchanged=true;
    source.records[0].actions={verified:1};source.records[0].has_pending_acknowledgment=false;
    window.NFDailyBrief.build(input);
    return{quiet:quiet.priorities.length,filtered:filtered.items.length,all:all.items.length,
     quietText,pending:pending.priorities.length,pendingText,changed:changed.priorities.length,
     reopened:reopened.items.length,gap:gap.priorities.length,gapLabel:gapLabel.text,
+    many:manyBrief.priorities.length,gaps:gapQueue.items.length,immediate:immediateQueue.items.length,gapText,
     images:document.querySelectorAll('#catch-all-summary img').length,
     duplicatePanels:document.querySelectorAll('#catch-all-summary').length,
     health:task.health,adapter:window.NFDailyBrief.coordinated};
@@ -62,9 +68,11 @@ const assert=require('node:assert/strict'),path=require('node:path');
   assert.equal(result.pending,0);assert.match(result.pendingText,/1 existing approvals/);
   assert.match(result.pendingText,/Gmail/);assert.equal(result.changed,1);assert.equal(result.reopened,1);
   assert.equal(result.gap,1);assert.match(result.gapLabel,/Unsupported action status/);
+  assert.equal(result.many,0);assert.equal(result.gaps,40);assert.equal(result.immediate,0);
+  assert.match(result.gapText,/40 evidence gaps/);assert.match(result.gapText,/Verify the source once/);
   assert.equal(result.images,0);assert.equal(result.duplicatePanels,1);assert.equal(result.health,'red');
   await page.setViewportSize({width:390,height:844});
-  await page.locator('#catch-all-summary summary').click();
+  await page.locator('#catch-all-summary > summary').click();
   assert.equal(await page.locator('#catch-all-summary').evaluate(el=>el.open),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true);
   assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
