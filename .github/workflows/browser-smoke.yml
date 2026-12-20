@@ -6,6 +6,10 @@ on:
       - tests/browser-live-smoke.cjs
       - tests/catch-all-browser.cjs
       - .github/workflows/browser-smoke.yml
+      - src/review-context.cjs
+      - src/decision-register.cjs
+      - src/workstream-tracker.cjs
+      - src/board-core.cjs
       - public/decision-register-view.js
       - public/decision-register.css
       - public/focus-queue.js

@@ -27,3 +27,5 @@
 #catch-all-summary .catch-all-reason{margin-left:3px}
 #catch-all-summary .catch-all-source-warning,.catch-all-focus-reason{border-left:3px solid var(--amber);background:var(--bg);padding:8px 10px;overflow-wrap:anywhere}
 .catch-all-focus-reason{font-size:12px;line-height:1.5;margin:0 0 8px}
+
+.decision-existing>summary{cursor:pointer;line-height:1.45}.decision-existing>summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}.daily-brief-item>.daily-brief-next{margin-top:8px}
