@@ -181,13 +181,14 @@ function normalizeTask_(task, defs, prev, stamp) {
     (prev ? 'snapshot' : 'estimate');
   const waitingSince = waitingUnchanged && prev.waiting_since ? prev.waiting_since :
     (prev ? stamp : statusSince);
-  return {
+  const normalized={
     task_id:id, name:String(task.name || '(untitled)'), url:safeTaskUrl_(task),
     assignees:(Array.isArray(task.assignees)?task.assignees:[])
       .filter(a=>a&&/^\d{1,30}$/.test(String(a.id||'')))
       .slice(0,12).map(a=>({id:String(a.id),name:String(a.username||'').includes('@')?
         'ClickUp member '+String(a.id):String(a.username||('ClickUp member '+a.id)).slice(0,75)})),
     status:status, stage:getStage_(status), waiting_on:waiting, payment_status:pay,
+    priority:String(task.priority?.priority||'').toLowerCase(),
     due_date:clickUpDateISO_(task.due_date),
     production_eta:clickUpDateISO_(fieldText_(task, BOARD_FIELD_IDS.production_eta, defs, false)),
     // These are optional while EJ completes the ClickUp setup. Never fill a
@@ -204,6 +205,8 @@ function normalizeTask_(task, defs, prev, stamp) {
     status_since:statusSince, status_since_source:source, waiting_since:waitingSince,
     health:'green', flags_json:'[]', synced_at:stamp
   };
+  const context=require('./review-context.cjs').sourceReview(task,'custom',normalized);
+  return context?{...normalized,review_context:context}:normalized;
 }
 
 /** Health rules H1 through H12. Pure functions, easily tested offline. */

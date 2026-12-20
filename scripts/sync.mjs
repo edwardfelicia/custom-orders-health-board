@@ -62,7 +62,8 @@ try {
   const registerTaskIndex=decisionRegister.verifiedTaskIndex({
     custom:tasks,guild:moldFeed.tasks,roadmap:roadmapSource.tasks,
     improvements:improvementFeed.tasks,adhoc:adhocFeed.tasks
-  });
+  },{custom:definitions,guild:moldFeed.definitions,roadmap:roadmapSource.definitions,
+    improvements:improvementFeed.definitions,adhoc:adhocFeed.definitions});
   const registerSheetId=String(process.env.DECISION_REGISTER_SHEET_ID||'').trim();
   const registerTag=registerSheetId?
     crypto.createHash('sha256').update(registerSheetId).digest('hex').slice(0,24):'';
@@ -78,6 +79,7 @@ try {
     }catch(_){console.warn('Decision reference cache unavailable; read will be retried.');}
     const previousFresh=previous?.status==='ready'&&
       previous.schema===decisionRegister.SCHEMA&&
+      previous.review_context_version===decisionRegister.REVIEW_CONTEXT_VERSION&&
       previous.source_id_hash===registerTag&&
       Number.isFinite(Date.parse(previous.read_at||''))&&
       started-Date.parse(previous.read_at)>=0&&
