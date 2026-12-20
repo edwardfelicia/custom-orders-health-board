@@ -11,12 +11,14 @@
   if(filter?.assessment instanceof Map)return filter.assessment.get(key(item))||null;
   return root?.document?root.NFDecisionRegisterView?.assessmentFor(item):null;
  }
+ function immediate(a){return a?.lane==='attention'||(a?.lane==='coverage'&&a.urgentCheck===true);}
  function allowed(item,filter,action){
   if(!item||!['red','amber'].includes(item.health))return false;
   if(filter.health!=='all'&&filter.health!==item.health)return false;
   if(filter.workspace!=='all'&&filter.workspace!==item.key)return false;
   const a=coordination(item,filter);
-  if(filter.queue==='ready'&&a)return a.lane==='attention'||a.lane==='coverage';
+  if(filter.queue==='ready'&&a)return immediate(a);
+  if(filter.queue==='coverage')return a?.lane==='coverage';
   // Existing explicit user filters retain their prior meaning.
   if(item.reviewed)return false;
   const group=action&&action.group||'verify';
@@ -25,7 +27,7 @@
   return true;
  }
  function build(priorities,filter,classify){
-  const opts={queue:['ready','all','mine'].includes(filter&&filter.queue)?filter.queue:'ready',
+  const opts={queue:['ready','all','mine','coverage'].includes(filter&&filter.queue)?filter.queue:'ready',
    health:['all','red','amber'].includes(filter&&filter.health)?filter.health:'all',
    workspace:filter&&typeof filter.workspace==='string'?filter.workspace:'all',
    ...(filter?.assessment instanceof Map?{assessment:filter.assessment}:{})};
@@ -34,12 +36,13 @@
   for(const item of all){
    if(!item||!['red','amber'].includes(item.health))continue;
    const action=typeof classify==='function'?classify(item):{group:'verify'},a=coordination(item,opts);
-   const enriched={...item,action};counts.total++;
+   const enriched={...item,action,...(a?{catchAll:a}:{})};counts.total++;
    if(a){
-    if(a.lane==='attention'||a.lane==='coverage')counts.ready++;
-    else if(a.code==='reviewed')counts.reviewed++;
+    if(immediate(a))counts.ready++;
+    counts[a.lane]=(counts[a.lane]||0)+1;
+    if(a.urgentCheck)counts.urgentCoverage=(counts.urgentCoverage||0)+1;
+    if(a.code==='reviewed')counts.reviewed++;
     else if(a.code==='scheduled')counts.planned++;
-    else counts[a.lane]=(counts[a.lane]||0)+1;
    }else if(item.reviewed)counts.reviewed++;
    else if(action.group==='planned')counts.planned++;
    else counts.ready++;
