@@ -1,7 +1,8 @@
 /**
  * Read-only ClickUp tracking for Ad Hoc Tasks and Improvement Initiatives.
  * Different from Custom Orders (payment gates) and The Guild (mold stages).
- * No comments, descriptions, customer records, emails, attachments or credentials.
+ * No raw comments, descriptions, customer records, emails, attachments or credentials.
+ * Only a bounded, typed review-target marker may be derived from the existing feed.
  */
 const core=require('./board-core.cjs');
 const actions=require('./action-metadata.cjs');
@@ -32,7 +33,7 @@ function normalizeTask_(task,kind,stamp,definitions) {
   const names=(Array.isArray(task.assignees)?task.assignees:[])
     .map(a=>String(a&&a.username||'').trim())
     .filter(name=>name&&!name.includes('@')).slice(0,8);
-  return {
+  const normalized={
     task_id:String(task.id),name:String(task.name||'(untitled)'),
     url:/^https:\/\/app\.clickup\.com\//.test(url)?url:
       'https://app.clickup.com/t/'+encodeURIComponent(String(task.id)),
@@ -41,6 +42,8 @@ function normalizeTask_(task,kind,stamp,definitions) {
     updated_at:core.dateTimeISO_(task.date_updated),
     is_terminal:status==='complete',synced_at:stamp
   };
+  const context=require('./review-context.cjs').sourceReview(task,kind,normalized);
+  return context?{...normalized,review_context:context}:normalized;
 }
 function scoreTask_(input,today) {
   const o={...input},flags=[];

@@ -86,37 +86,59 @@
  }
  function taskKey(item){return String(item?.key||'')+':'+String(item?.order?.task_id||'');}
  function token(item){const o=item?.order||{};return JSON.stringify([taskKey(item),o.status,o.due_date,item?.health,
-  o.waiting_on,o.updated_at,o.date_updated,o.next_review_on,o.is_terminal,item?.reviewed,o.priority,(o.flags||[]).map(f=>[f.id,f.severity,f.reason])]);}
+  o.waiting_on,o.updated_at,o.date_updated,o.next_review_on,o.is_terminal,item?.reviewed,o.priority,o.review_context,(o.flags||[]).map(f=>[f.id,f.severity,f.reason])]);}
  function validDay(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&
   new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;}
  function assess(summary,item,options={}){
   const now=Number.isFinite(options.nowMs)?options.nowMs:Date.now(),v=state(summary,now);
   const key=taskKey(item),records=v.records.filter(r=>r.key===key),event=options.event;
   const o=item?.order||{},dueDay=validDay(o.due_date)?o.due_date:'',today=options.todayET||'';
-  // Ordinary evidence gaps are not new assignments. Independent urgent source
-  // evidence can require a targeted check without claiming previous handling.
+  const context=o.review_context||{},suggested=item?.key==='adhoc'&&context.kind==='suggested-review'&&context.review_on===dueDay&&!!dueDay;
+  const inventory=suggested&&context.specialist==='inventory';
+  const critical=/^(urgent|critical|1)$/i.test(String(o.priority?.id??o.priority?.priority??o.priority??''))||
+   records.some(r=>r.risk==='Critical'||r.priority==='Critical')||(o.flags||[]).some(f=>f.id==='W0'||f.id==='W5');
   const urgentEvidence=options.sourceFresh!==false&&!o.is_terminal&&
-   (Boolean(dueDay&&today&&dueDay<=today)||
-    (item?.health==='red'&&(/^(urgent|critical|1)$/i.test(String(o.priority?.id??o.priority?.priority??o.priority??''))||
-     records.some(r=>r.risk==='Critical'||r.priority==='Critical'))));
+   (Boolean(!suggested&&dueDay&&today&&dueDay<=today)||critical);
   const result=(lane,code,reason,rank=5)=>({key,lane,code,reason,rank,token:token(item),
    urgentCheck:lane==='coverage'&&Boolean(urgentEvidence),
    attentionType:lane!=='attention'?'':(['due','deadline','checkback','uncovered-due'].includes(code)?'due-check':
     ['conflict','scope','plan','outcome'].includes(code)?'decision-check':'change-check'),
    decisionIds:records.map(r=>r.id),leads:[...new Set(records.map(r=>r.lead_operation||'Unspecified'))],
+   specialist:inventory?'Inventory':'',pendingProposals:records.reduce((n,r)=>n+(r.actions?.proposed||0),0),
+   reviewOn:validDay(context.review_on)?context.review_on:'',
    eventWait:records.some(r=>r.trigger?.kind==='unstructured'),hasAlternative:records.some(r=>r.has_alternative)});
   if(options.sourceFresh===false)return result('coverage','source','ClickUp coverage is incomplete. Verify the source before deciding.',0);
-  if(records.some(r=>r.has_conflict))return result('attention','conflict','Conflicting evidence remains recorded. Reuse the existing decision and resolve only the conflict.',1);
   if(records.some(r=>(r.actions?.unknown||0)+(r.actions?.executing||0)+(r.actions?.failed||0)>0))
    return result('attention','outcome','An action outcome is uncertain. Reconcile it without re-executing.',0);
   const taskUpdated=safeMs(o.updated_at||o.date_updated);
+  // A dated assigned clarification must be independently corroborated.
+  // Preserve each decision, conflict and gated proposal; do not declare
+  // completion or waive an independent deadline, approval or new event.
+  const proof=records.filter(r=>r.binding?.unchanged===true&&r.binding?.anchor&&
+    safeMs(r.binding.task_updated_at)===taskUpdated&&safeMs(r.binding.verified_at)>=taskUpdated&&
+    r.assigned_reply_verified_at?.slice(0,10)===context.contact_on&&
+    r.review_context_verified_at?.slice(0,10)===context.contact_on&&
+    safeMs(r.review_context_verified_at)>=taskUpdated&&
+    safeMs(r.assigned_reply_verified_at)<=now&&safeMs(r.review_context_verified_at)<=now&&
+    now-safeMs(r.binding.verified_at)<=7*86400000)
+    .sort((a,b)=>safeMs(b.binding.verified_at)-safeMs(a.binding.verified_at))[0];
+  const assignedWait=v.status==='ready'&&v.schema===3&&item?.key==='custom'&&context.kind==='assigned-checkback'&&
+    validDay(context.contact_on)&&validDay(context.review_on)&&context.review_on>today&&context.contact_on<=today&&
+    context.review_on===(o.next_review_on||dueDay)&&!critical&&!urgentEvidence&&!!proof&&
+    !event?.exception&&records.every(r=>r.status==='Waiting'&&r.has_evidence&&r.has_waiting_owner&&
+      r.waiting_owner_matches_source===true&&r.trigger_waits_for_owner===true&&r.has_substantive_outcome&&!r.duplicate_action_key&&
+      !(r.actions?.unknown||r.actions?.executing||r.actions?.failed||r.actions?.blocked||r.actions?.approved||r.has_pending_acknowledgment)&&
+      (!(r.actions?.proposed)||r.proposals_wait_for_reply===true)&&
+      Number.isFinite(safeMs(r.updated_at))&&safeMs(r.updated_at)<=safeMs(proof.binding.verified_at)+60000&&
+      (!r.trigger?.due_at||safeMs(r.trigger.due_at)>now));
+  if(records.some(r=>r.has_conflict)&&!assignedWait)return result('attention','conflict','Conflicting evidence remains recorded. Reuse the existing decision and resolve only the conflict.',1);
   const changedSinceReference=records.some(r=>r.binding?.anchor&&Number.isFinite(taskUpdated)&&
    taskUpdated!==safeMs(r.binding.task_updated_at));
-  if(changedSinceReference||records.some(r=>r.binding?.anchor&&r.binding?.unchanged===false))
+  if(!assignedWait&&(changedSinceReference||records.some(r=>r.binding?.anchor&&r.binding?.unchanged===false)))
    return result('attention','changed','Evidence changed since the recorded review. Check only the changed facts and remaining obligation.',1);
   if(records.some(r=>r.trigger?.due_at&&safeMs(r.trigger.due_at)<=now&&!['Completed','Skipped','Superseded'].includes(r.status)))
    return result('attention','due','A recorded commitment/check-back is due. Reuse the previous investigation.',1);
-  if(records.some(r=>r.binding?.task_due_at&&safeMs(r.binding.task_due_at)<=now&&
+  if(!suggested&&records.some(r=>r.binding?.task_due_at&&safeMs(r.binding.task_due_at)<=now&&
       safeMs(r.binding.task_due_at)>safeMs(r.binding.verified_at)))
    return result('attention','deadline','The task deadline passed after the last verified review.',0);
   if(event&&['checkback','reply'].includes(event.kind))return result('attention',event.kind,event.reason,1);
@@ -125,6 +147,9 @@
   const groupReview=options.personalReady&&validDay(options.groupReview)?options.groupReview:'';
   const checkbacks=[review,groupReview].filter(Boolean).sort();
   if(checkbacks[0]&&today&&checkbacks[0]<=today)return result('attention','checkback','An explicitly scheduled internal review is due.',1);
+  if(assignedWait)return result('tracked','assigned-wait',
+    'Assigned clarification already verified. Await the existing reply or review on '+context.review_on+
+    '. Unresolved conflicts and reply-gated proposals remain open; no approval or completion inferred.',9);
   const current=records.length>0&&v.schema===3&&records.every(r=>r.binding?.unchanged===true&&r.has_evidence&&
    Number.isFinite(taskUpdated)&&taskUpdated===safeMs(r.binding.task_updated_at)&&
    taskUpdated<=safeMs(r.binding.verified_at)&&
@@ -145,6 +170,9 @@
   if(item?.reviewed&&!urgentEvidence)return result('tracked','reviewed','Temporarily Reviewed in this dashboard. This is not operational completion.',9);
   if(records.some(r=>r.status==='Completed')&&!o.is_terminal)
    return result('attention','scope','A decision was completed, but the task is still open. Check the specific remaining obligation or needed record correction.',3);
+  if(suggested&&!critical&&v.status==='ready')return result('coverage',inventory?'inventory-review':'suggested-review',
+    inventory?'Inventory intake: reconcile existing PO/restock or meeting evidence first. The date is a suggested internal review target, not a verified external deadline.':
+     'Suggested internal review target: confirm the next action or actual external commitment; not a new emergency.',5);
   if(v.status!=='ready')return result('coverage','register','Prior decision coverage is unavailable. Do not repeat outreach or infer that this issue is new.',4);
   if(records.length)return result('coverage','evidence','A prior decision exists, but its current scope, trigger or verification is incomplete. Use a short evidence check, not a fresh full investigation.',4);
   if(dueDay&&today&&dueDay<=today)return result('attention','uncovered-due','A due task has no matching verified outcome/check-back. Check the uncovered obligation.',3);
@@ -174,11 +202,14 @@
   rows.sort(rank);
   const status=state(summary,opts.nowMs);
   const counts={attention:0,tracked:0,approval:0,coverage:0,urgentCoverage:0,handled:0,scheduled:0,reviewed:0,
-   dueChecks:0,decisionChecks:0,changeChecks:0};
+   dueChecks:0,decisionChecks:0,changeChecks:0,assignedWaits:0,inventoryReviews:0,suggestedReviews:0};
   for(const row of rows){
    counts[row.lane]++;
    if(row.urgentCheck)counts.urgentCoverage++;
    if(row.lane==='tracked'&&['handled','scheduled','reviewed'].includes(row.code))counts[row.code]++;
+   if(row.code==='assigned-wait')counts.assignedWaits++;
+   if(row.code==='inventory-review')counts.inventoryReviews++;
+   if(row.code==='suggested-review')counts.suggestedReviews++;
    if(row.attentionType==='due-check')counts.dueChecks++;
    if(row.attentionType==='decision-check')counts.decisionChecks++;
    if(row.attentionType==='change-check')counts.changeChecks++;
@@ -186,7 +217,7 @@
   const model={rows,byKey:new Map(rows.map(x=>[x.key,x])),referenceStatus:status.status,
    sourceReady:input.sourceFresh!==false,
    coverageComplete:status.status==='ready'&&status.schema===3&&input.sourceFresh!==false&&
-    !rows.some(x=>x.lane==='coverage'||x.eventWait)&&status.unlinked===0,
+    !rows.some(x=>x.lane==='coverage'||x.eventWait||x.code==='assigned-wait')&&status.unlinked===0,
    counts,
    external:status.unlinked||0,externalRecords:status.records.filter(r=>!r.key).map(r=>({
     id:r.id,status:r.status,lead:r.lead_operation||'Unspecified',
@@ -247,7 +278,9 @@
      const p=doc.createElement('p'),a=doc.createElement('a');
      a.href='https://app.clickup.com/t/'+row.key.split(':')[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent=row.title;
      p.append(a,doc.createTextNode(' — '+(row.item.label||row.item.key)+(row.urgentCheck?' · Urgent evidence check':'')+
-      (row.decisionIds.length?' · '+row.decisionIds.join(', ')+' / '+row.leads.join(', '):'')));
+      (row.decisionIds.length?' · '+row.decisionIds.join(', ')+' / '+row.leads.join(', '):'')+
+      (row.pendingProposals?' · '+row.pendingProposals+' proposed actions remain open':'')+
+      (row.specialist?' · '+row.specialist+' review':'')+(row.code==='assigned-wait'?' · Check-back '+row.reviewOn:'')));
      sub.append(p);
     }
     if(bucket.rows.length>100){const p=doc.createElement('p');p.textContent=(bucket.rows.length-100)+' more available in the existing workstream and Focus filters.';sub.append(p);}
@@ -318,7 +351,7 @@
    (n>3?(n-3)+' more remain beyond the top three. ':''):
    'No additional dashboard decisions identified within available coverage. ';
   const detail=c.tracked+' tracked / waiting; '+c.approval+' existing approvals; '+
-   (c.coverage-c.urgentCoverage)+' other evidence gaps. '+(model.coordination.referenceStatus!=='ready'?
+   (c.coverage-c.urgentCoverage)+' other evidence gaps. '+(c.inventoryReviews?c.inventoryReviews+' for Inventory reconciliation. ':'')+(model.coordination.referenceStatus!=='ready'?
     'Verify the shared reference source rather than repeating each investigation. ':'');
   return changeNote+prefix+detail+
    (model.coordination.external?' '+model.coordination.external+' external/unmatched references need their lead operation.':'')+

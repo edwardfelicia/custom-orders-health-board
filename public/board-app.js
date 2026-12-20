@@ -942,14 +942,14 @@
     const context=decisionRegisterView.issueContext(
       decisionRegisterSnapshot,entry?.key,Date.now(),registeredTaskEvidence(entry?.key));
     if(!context)return '';
-    return '<section class="decision-existing" data-open-task="'+
+    return '<details class="decision-existing" data-open-task="'+
       String(context.openTaskConflict===true)+'" aria-label="Previously registered decision context">'+
-      '<strong>'+esc(context.openTaskConflict?
-        'Registered decision completed · ClickUp task remains open':context.summary)+'</strong>'+
+      '<summary><strong>'+esc(context.openTaskConflict?
+        'Registered decision completed · ClickUp task remains open':context.summary)+'</strong></summary>'+
       '<small>Decision ID: '+esc(context.id)+' · Decision: '+esc(context.status)+'</small>'+
       '<ul>'+context.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
       '<small>Private reference only. Verify the original source and current ClickUp task. '+
-      'No existing approval or dashboard action is inferred.</small></section>';
+      'No existing approval or dashboard action is inferred.</small></details>';
   }
   function drawCommandCenter(daily,model,plan){
     const panel=byId('command-center-cards'),trust=byId('command-center-trust');
@@ -1036,7 +1036,9 @@
             ' · '+esc(entry.workstream||'ClickUp')+'</span>'+
           '<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+
             esc(entry.title)+' ↗</a>'+
-          '<p>'+esc(entry.reason)+'</p>'+
+          (entry.nextAction?'<div class="daily-brief-next" data-lane="'+esc(entry.nextAction.lane)+'">'+
+             '<strong>'+esc(entry.nextAction.label)+'</strong><span>'+esc(entry.nextAction.next)+'</span></div>':
+             '<p>'+esc(entry.reason)+'</p>')+
           decisionRegisterCard(entry)+
           (commandCenter?
             (function(){
@@ -1050,15 +1052,11 @@
                   '<p><strong>Waiting On:</strong> '+esc(ctx.waiting)+'</p>':
                   '<p>Not in the current red/amber task projection; verify the linked ClickUp task.</p>')+
                 '<p><strong>Workstream check:</strong> '+esc(ctx.playbook)+'</p>'+
+                (entry.nextAction?.basis?'<p>'+esc(entry.nextAction.basis)+'</p>':'')+
                 '<p>Snapshot-only context. Open the linked ClickUp task to confirm live comments and approvals.</p>'+
                 '</div></details>';
             })():'')+
-          (entry.nextAction?
-            '<div class="daily-brief-next" data-lane="'+esc(entry.nextAction.lane)+'">'+
-              '<strong>'+esc(entry.nextAction.label)+'</strong>'+
-              '<span>'+esc(entry.nextAction.next)+'</span>'+
-              '<small>'+esc(entry.nextAction.basis)+'</small>'+
-            '</div>':'')+
+
           (entry.canCopy&&entry.person?
             '<div class="daily-brief-actions"><button type="button" '+
               'class="daily-brief-copy" data-daily-copy="'+esc(entry.person)+'">'+

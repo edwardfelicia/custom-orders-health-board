@@ -2,6 +2,9 @@
  * contacts, evidence URLs, credentials or original provider event IDs. */
 'use strict';
 const crypto=require('node:crypto');
+const reviewContext=require('./review-context.cjs');
+const actionMetadata=require('./action-metadata.cjs');
+const REVIEW_CONTEXT_VERSION=1;
 const TAB_DECISIONS='Decisions',TAB_ACTIONS='Actions',SCHEMA=3;
 const decHeaders=['Decision ID','Workstream','Entity key / exact task ID','Issue / decision needed','Status',
  'Priority','Risk','Confidence','Approval readiness','Recommendation','Alternative / preference / conflict',
@@ -53,7 +56,7 @@ function stable(value){
  if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])]));
  return value??null;
 }
-function taskEvidence(task){
+function taskEvidence(task,definitions){
  const updated=timestamp(task.date_updated||task.updated_at);
  const due=timestamp(task.due_date);
  const status=clean(task.status?.status??task.status,80).toLowerCase();
@@ -64,14 +67,15 @@ function taskEvidence(task){
   dependencies:(task.dependencies||[]).map(x=>stable(x)).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),
   parent:task.parent||null};
  return {fingerprint:sha(JSON.stringify(facts)),updated_at:updated,due_at:due,
+  waiting_on:actionMetadata.waitingOn_(task,definitions),
   terminal:['done','complete','completed','closed','cancelled','canceled','archived'].includes(status)};
 }
-function verifiedTaskIndex(feeds={}){
+function verifiedTaskIndex(feeds={},definitions={}){
  const map=new Map();map.evidence=new Map();
  for(const stream of ['custom','guild','roadmap','improvements','adhoc']){
   for(const task of Array.isArray(feeds[stream])?feeds[stream]:[]){
    const id=clean(task?.id??task?.task_id,100);if(!rawTaskIdRx.test(id))continue;
-   if(!map.has(id)){map.set(id,stream);map.evidence.set(id,taskEvidence(task));}
+   if(!map.has(id)){map.set(id,stream);map.evidence.set(id,taskEvidence(task,definitions[stream]));}
    else if(map.get(id)!==stream){map.set(id,'ambiguous');map.evidence.delete(id);}
   }
  }
@@ -159,7 +163,10 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null
   const entry={id,status,approvalRecorded:!!clean(row[9],200),verificationRecorded:status==='Verified'&&proof,
    isAcknowledgment:/acknowledg|reaction/i.test(type),
    substantive:!/clear|notification|mark.*read|read.state|reviewed|reaction|acknowledg/i.test(type),
-   verifiedAt:status==='Verified'&&proof?iso(row[11]):'',revision:clean(row[2],50),dedupe,duplicate};
+   verifiedAt:status==='Verified'&&proof?iso(row[11]):'',revision:clean(row[2],50),dedupe,duplicate,
+   assignedReply:/^(?:clickup )?threaded (?:comment|reply), assigned(?:\b|$)/i.test(type)&&/read back/i.test(clean(row[10],800)),
+   confirmedReview:/^description \+ due$/i.test(type)&&/read back/i.test(clean(row[10],800)),
+   result:clean(row[10],800),prerequisite:clean(row[12],500)};
   const items=actionsByDecision.get(did)||[];items.push(entry);actionsByDecision.set(did,items);
  }
  const dedupeCounts=new Map();
@@ -185,6 +192,17 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null
   const fact=key&&taskIndex?.evidence?.get(key.split(':')[1]);
   const binding=bindEvidence(prev.get(id)?.binding,fact,verifiedAt,signature);
   const alt=clean(row[10],2000),owner=clean(row[15],100);
+  // Persist only booleans and timestamps. A reply-gated proposal remains
+  // proposed, not approved; an unmatched waiting owner is not inferred.
+  const matchingOwner=reviewContext.ownerMatches(owner,fact?.waiting_on);
+  const waitingName=String(fact?.waiting_on||'').trim().toLowerCase();
+  const waitsForOwner=text=>['answer','reply','response'].some(word=>{
+   const pre=String(text||'').toLowerCase();
+   return pre.startsWith(waitingName+"'s "+word)||pre.startsWith(waitingName+'’s '+word);
+  });
+  const proposalGated=matchingOwner&&acts.filter(a=>a.status==='Proposed').every(a=>waitsForOwner(a.prerequisite));
+  const latestProof=type=>acts.filter(a=>a[type]&&a.verifiedAt&&Date.parse(a.verifiedAt)<=nowMs&&
+   (type!=='assignedReply'||a.result.toLowerCase().includes('assigned to '+waitingName))).map(a=>a.verifiedAt).sort().at(-1)||'';
   records.push({id,key,status,reference_status:reference.status,reference_origin:reference.origin,
    has_gmail_thread:reference.hasGmailThread,
    priority:['Critical','High','Normal','Low'].includes(clean(row[5],20))?clean(row[5],20):'Unspecified',
@@ -198,11 +216,14 @@ function project(valueRanges,stamp,previous=null,nowMs=Date.now(),taskIndex=null
    has_verified_acknowledgment:acts.some(a=>a.isAcknowledgment&&a.verificationRecorded),
    has_pending_acknowledgment:acts.some(a=>a.isAcknowledgment&&!['Verified','Skipped','Superseded','Cancelled'].includes(a.status)),
    has_substantive_outcome:acts.some(a=>a.substantive&&a.verificationRecorded),
+   ...(matchingOwner?{waiting_owner_matches_source:true,proposals_wait_for_reply:proposalGated,
+    trigger_waits_for_owner:waitsForOwner(row[16]),
+    assigned_reply_verified_at:latestProof('assignedReply'),review_context_verified_at:latestProof('confirmedReview')}:{}),
    action_ids:acts.map(a=>a.id),duplicate_action_key:acts.some(a=>a.duplicate),
    binding,material_change:!!prev.get(id)&&prev.get(id).signature!==signature,signature});
  }
  if(records.length>300||actionIds.size>600)throw Error('REGISTER_TOO_MANY_ROWS');
- return{status:'ready',reason:'',schema:SCHEMA,attempted_at:stamp,read_at:stamp,records,
+ return{status:'ready',reason:'',schema:SCHEMA,review_context_version:REVIEW_CONTEXT_VERSION,attempted_at:stamp,read_at:stamp,records,
   counts:{linked:records.filter(r=>r.key).length,unlinked:records.filter(r=>!r.key).length,
    cross_channel:records.filter(r=>r.key&&r.reference_origin==='gmail').length,
    external:records.filter(r=>r.reference_status==='outside_five_feeds').length,
@@ -240,5 +261,5 @@ function reason(error){
  if(m.includes('REGISTER_DECISION')||m.includes('REGISTER_ACTION'))return'invalid_records';
  return'read_failed';
 }
-module.exports={TAB_DECISIONS,TAB_ACTIONS,SCHEMA,exactTaskKey,verifiedTaskIndex,parseReference,iso,maybeDue,
+module.exports={TAB_DECISIONS,TAB_ACTIONS,SCHEMA,REVIEW_CONTEXT_VERSION,exactTaskKey,verifiedTaskIndex,parseReference,iso,maybeDue,
  project,empty,request,reason,publicSafe,decisionStates,actionStates,bindEvidence};

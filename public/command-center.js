@@ -61,9 +61,9 @@
    {key:'priorities',name:'Needs attention',value:ready?String(cc.attention+cc.urgentCoverage):'—',
     detail:ready?(cc.attention+' obligations · '+cc.urgentCoverage+' urgent evidence checks · up to 3 next'):'Verify the source; no all-clear.',href:'#daily-brief-section'},
    {key:'waiting',name:'Tracked / waiting',value:ready?String(cc.tracked):'—',
-    detail:ready?(cc.handled+' handled waits · '+cc.scheduled+' scheduled · '+cc.reviewed+' temporarily reviewed'):'Coverage must be verified.',href:'#catch-all-summary'},
+    detail:ready?(cc.handled+' handled waits · '+(cc.scheduled+(cc.assignedWaits||0))+' scheduled · '+cc.reviewed+' temporarily reviewed'):'Coverage must be verified.',href:'#catch-all-summary'},
    {key:'gaps',name:'Other evidence gaps',value:ready?String(cc.coverage-cc.urgentCoverage):'—',
-    detail:ready?'Targeted evidence checks, not new assignments.':'Verify the source once.',href:'#catch-all-summary'},
+    detail:ready?((cc.inventoryReviews||0)?cc.inventoryReviews+' Inventory checks; other targeted evidence checks, not new assignments.':'Targeted evidence checks, not new assignments.'):'Verify the source once.',href:'#catch-all-summary'},
    {key:'risk',name:'All open risks',value:risk,detail:'Red / amber task alerts, including tracked and reviewed items.',href:'#focus-section'}
   ]:legacyCards;
   return{trust,cards,verified,
