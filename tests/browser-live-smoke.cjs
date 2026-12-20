@@ -1134,6 +1134,7 @@ async function main(){
       const pinned=await ip.locator('#focus-card').innerText();
       assert.notEqual(top,pinned);
       await ip.locator('#sync-btn').click();
+      await ip.waitForFunction(()=>!document.querySelector('#sync-btn')?.disabled);
       assert.equal(await ip.locator('#focus-card').innerText(),pinned,
         'Explicit Next should stay selected across a benign refresh');
       await ip.locator('#board-settings summary').click();

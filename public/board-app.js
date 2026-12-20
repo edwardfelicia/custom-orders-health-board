@@ -2768,42 +2768,39 @@
     }
     refreshReviewBars();
   }
-  function refreshDecisionReference(){
-    const generation=++decisionRegisterGeneration;
-    decisionRegisterSnapshot=null; // Don't carry old decisions across board snapshots.
-    if(!window.boardBridge?.getDecisionRegister){
-      decisionRegisterSnapshot={status:'unavailable',reason:'not_supported'};
-      if(state.board)render();
-      return;
-    }
-    window.boardBridge.getDecisionRegister().then(value=>{
-      if(generation!==decisionRegisterGeneration)return;
+  function refreshDecisionReference(data,generation){
+    // Publish the board and its reference together. While reading, retain the
+    // preceding displayed pair, not a partially classified new board.
+    if(generation!==decisionRegisterGeneration)return Promise.resolve();
+    const viewer=window.boardBridge.getViewerId?.();
+    const commit=value=>{
+      if(generation!==decisionRegisterGeneration||
+        (viewer!==undefined&&window.boardBridge.getViewerId?.()!==viewer))return;
       decisionRegisterSnapshot=value||{status:'unavailable',reason:'not_synced'};
-      if(state.board)render();
-    }).catch(()=>{
-      if(generation!==decisionRegisterGeneration)return;
-      decisionRegisterSnapshot={status:'unavailable',reason:'access_or_read_failed'};
-      if(state.board)render();
-    });
+      decisionRegisterView?.setSource(decisionRegisterSnapshot);
+      updateSnapshot(data);
+    };
+    if(!window.boardBridge?.getDecisionRegister){
+      commit({status:'unavailable',reason:'not_supported'});
+      return Promise.resolve();
+    }
+    return window.boardBridge.getDecisionRegister().then(commit,()=>
+      commit({status:'unavailable',reason:'access_or_read_failed'}));
   }
   function loadBoard() {
     // Browser refresh reads existing snapshots; it NEVER triggers a source sync.
-    window.boardBridge.getBoard().then(function(data){
-      decisionRegisterSnapshot=null; // New board, new reference.
-      decisionRegisterView?.setSource(null);
-      updateSnapshot(data);
-      if(typeof refreshDecisionReference==='function')refreshDecisionReference();
-    }).catch(function(err){setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
+    const generation=++decisionRegisterGeneration;
+    return window.boardBridge.getBoard().then(data=>refreshDecisionReference(data,generation))
+      .catch(function(err){if(generation===decisionRegisterGeneration)
+        setNotice('Unable to load board: '+(err.message||'Unknown error'),'error');});
   }
   function syncBoard() {
     const button=byId('sync-btn');button.disabled=true;button.classList.add('syncing');
     txt('sync-state','Refreshing snapshot');
-    window.boardBridge.getBoard().then(function(data){
-      decisionRegisterSnapshot=null; // New board, new reference.
-      decisionRegisterView?.setSource(null);
-      updateSnapshot(data);
-      if(typeof refreshDecisionReference==='function')refreshDecisionReference();
-    }).catch(function(err){setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
+    const generation=++decisionRegisterGeneration;
+    return window.boardBridge.getBoard().then(data=>refreshDecisionReference(data,generation))
+      .catch(function(err){if(generation===decisionRegisterGeneration)
+        setNotice('Refresh failed: '+(err.message||'Unknown error'),'error');})
       .finally(function(){button.disabled=false;button.classList.remove('syncing');});
   }
   function openAttentionQueue(kind,health) {

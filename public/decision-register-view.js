@@ -311,13 +311,16 @@
   const c=model.coordination.counts,n=c.attention+c.urgentCoverage;
   if(model.status!=='ready')return (model.note||'ClickUp source verification required.')+
    ' '+c.coverage+' source-dependent evidence gaps, not new tasks.';
+  const newCount=(model.exceptions||[]).length;
+  const changeNote=newCount?newCount+' items may need attention from new evidence. ':
+   !model.changesVerified?'No verified new exceptions yet; source comparison is building. ':'';
   const prefix=n?n+' immediate checks ('+c.attention+' obligations; '+c.urgentCoverage+' urgent evidence checks). '+
    (n>3?(n-3)+' more remain beyond the top three. ':''):
    'No additional dashboard decisions identified within available coverage. ';
   const detail=c.tracked+' tracked / waiting; '+c.approval+' existing approvals; '+
    (c.coverage-c.urgentCoverage)+' other evidence gaps. '+(model.coordination.referenceStatus!=='ready'?
     'Verify the shared reference source rather than repeating each investigation. ':'');
-  return prefix+detail+
+  return changeNote+prefix+detail+
    (model.coordination.external?' '+model.coordination.external+' external/unmatched references need their lead operation.':'')+
    (model.coordination.coverageComplete?'':' Coverage is limited; this is not a cross-channel all-clear.');
  }
