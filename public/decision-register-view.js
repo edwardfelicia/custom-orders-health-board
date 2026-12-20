@@ -85,14 +85,21 @@
  }
  function taskKey(item){return String(item?.key||'')+':'+String(item?.order?.task_id||'');}
  function token(item){const o=item?.order||{};return JSON.stringify([taskKey(item),o.status,o.due_date,item?.health,
-  o.waiting_on,o.updated_at,o.date_updated,(o.flags||[]).map(f=>[f.id,f.severity,f.reason])]);}
+  o.waiting_on,o.updated_at,o.date_updated,o.next_review_on,o.is_terminal,item?.reviewed,o.priority,(o.flags||[]).map(f=>[f.id,f.severity,f.reason])]);}
  function validDay(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&
   new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;}
  function assess(summary,item,options={}){
   const now=Number.isFinite(options.nowMs)?options.nowMs:Date.now(),v=state(summary,now);
   const key=taskKey(item),records=v.records.filter(r=>r.key===key),event=options.event;
   const o=item?.order||{},dueDay=validDay(o.due_date)?o.due_date:'',today=options.todayET||'';
+  // Ordinary evidence gaps are not new assignments. Independent urgent source
+  // evidence can require a targeted check without claiming previous handling.
+  const urgentEvidence=options.sourceFresh!==false&&item?.health==='red'&&!o.is_terminal&&
+   ((dueDay&&today&&dueDay<=today)||/^(urgent|1)$/i.test(String(o.priority?.id??o.priority??'')));
   const result=(lane,code,reason,rank=5)=>({key,lane,code,reason,rank,token:token(item),
+   urgentCheck:lane==='coverage'&&Boolean(urgentEvidence),
+   attentionType:lane!=='attention'?'':(['due','deadline','checkback','uncovered-due'].includes(code)?'due-check':
+    ['conflict','scope','plan','outcome'].includes(code)?'decision-check':'change-check'),
    decisionIds:records.map(r=>r.id),leads:[...new Set(records.map(r=>r.lead_operation||'Unspecified'))],
    eventWait:records.some(r=>r.trigger?.kind==='unstructured'),hasAlternative:records.some(r=>r.has_alternative)});
   if(options.sourceFresh===false)return result('coverage','source','ClickUp coverage is incomplete. Verify the source before deciding.',0);
@@ -138,9 +145,10 @@
   const noOwner=(!o.waiting_on||/^(none|nobody|unknown|unassigned)$/i.test(o.waiting_on))&&
    !(o.assignees||[]).some(a=>a&&/^\d{1,30}$/.test(String(a.id||'')));
   if(!dueDay&&!review&&noOwner)return result('attention','plan','Active warning has no due date, next checkpoint or clear next owner. Verify the necessary plan once.',4);
-  return result(item?.health==='red'?'attention':'coverage','uncovered',
+  return result('coverage','uncovered',
    'No current issue-level review evidence covers this warning. Verify only the missing decision or commitment.',4);
  }
+ function immediate(row){return row?.lane==='attention'||(row?.lane==='coverage'&&row.urgentCheck===true);}
  function plan(input={}){
   const summary=Object.prototype.hasOwnProperty.call(input,'reference')?input.reference:source;
   const opts={nowMs:input.nowMs,todayET:input.todayET,sourceFresh:input.sourceFresh,
@@ -151,15 +159,25 @@
    const a=assess(summary,item,{...opts,event:events.get(taskKey(item)),manual:manual[taskKey(item)]});
    return{...a,title:String(item.order?.name||'ClickUp task'),due:item.order?.due_date||'',item};
   });
-  const rank=(a,b)=>a.rank-b.rank||(a.item.health==='red'?0:1)-(b.item.health==='red'?0:1)||
+  const rank=(a,b)=>Number(immediate(b))-Number(immediate(a))||a.rank-b.rank||(a.item.health==='red'?0:1)-(b.item.health==='red'?0:1)||
    (a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||a.key.localeCompare(b.key);
   rows.sort(rank);
   const status=state(summary,opts.nowMs);
+  const counts={attention:0,tracked:0,approval:0,coverage:0,urgentCoverage:0,handled:0,scheduled:0,reviewed:0,
+   dueChecks:0,decisionChecks:0,changeChecks:0};
+  for(const row of rows){
+   counts[row.lane]++;
+   if(row.urgentCheck)counts.urgentCoverage++;
+   if(row.lane==='tracked'&&['handled','scheduled','reviewed'].includes(row.code))counts[row.code]++;
+   if(row.attentionType==='due-check')counts.dueChecks++;
+   if(row.attentionType==='decision-check')counts.decisionChecks++;
+   if(row.attentionType==='change-check')counts.changeChecks++;
+  }
   const model={rows,byKey:new Map(rows.map(x=>[x.key,x])),referenceStatus:status.status,
+   sourceReady:input.sourceFresh!==false,
    coverageComplete:status.status==='ready'&&status.schema===3&&input.sourceFresh!==false&&
     !rows.some(x=>x.lane==='coverage'||x.eventWait)&&status.unlinked===0,
-   counts:{attention:rows.filter(x=>x.lane==='attention').length,tracked:rows.filter(x=>x.lane==='tracked').length,
-    approval:rows.filter(x=>x.lane==='approval').length,coverage:rows.filter(x=>x.lane==='coverage').length},
+   counts,
    external:status.unlinked||0,externalRecords:status.records.filter(r=>!r.key).map(r=>({
     id:r.id,status:r.status,lead:r.lead_operation||'Unspecified',
     uncertain:(r.actions?.unknown||0)+(r.actions?.executing||0)+(r.actions?.failed||0)>0,
@@ -169,9 +187,13 @@
   if(input.publish===true){latest=model;renderCoordination(model);}
   return model;
  }
+ function needsRefresh(){return !latest||Date.now()-latest.asOf>=180000;}
  function assessmentFor(item){
   const found=latest?.byKey?.get(taskKey(item));
-  return found&&found.token===token(item)&&Date.now()-latest.asOf<180000?found:null;
+  // A missing or expired assessment must not restore the old inbox-like queue.
+  return found&&found.token===token(item)&&!needsRefresh()?found:
+   {key:taskKey(item),lane:'coverage',code:'assessment',urgentCheck:false,
+    reason:'Classification needs refresh; do not treat this warning as a new obligation.'};
  }
  function renderCoordination(model){
   if(!root?.document)return;
@@ -181,19 +203,46 @@
   if(!panel){panel=doc.createElement('details');panel.id='catch-all-summary';panel.className='command-sources';
    panel.setAttribute('aria-label','Cross-operation catch-all coverage');reference.after(panel);}
   const wasOpen=panel.open;panel.replaceChildren();panel.open=wasOpen;
+  const c=model.counts;
   const heading=doc.createElement('summary');
-  heading.textContent=model.counts.attention+' need attention now · '+model.counts.tracked+' tracked / waiting · '+
-   model.counts.approval+' existing approvals · '+model.counts.coverage+' evidence gaps';panel.append(heading);
-  const note=doc.createElement('p');note.textContent='Same eligibility is used by the Daily Brief and default Focus queue. '+
-   'Recorded approvals stay with their lead operation. Read or cleared does not mean acknowledged, executed or completed. '+
-   (model.coverageComplete?'':'Coverage is limited; event-based waits and external work remain with their original operations.');panel.append(note);
-  const rows=model.rows.filter(x=>['tracked','approval'].includes(x.lane)).slice(0,40);
-  for(const row of rows){const p=doc.createElement('p'),a=doc.createElement('a');
-   a.href='https://app.clickup.com/t/'+row.key.split(':')[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent=row.title;
-   p.append(a,doc.createTextNode(' — '+row.reason+' '+(row.decisionIds.length?row.decisionIds.join(', ')+' / '+row.leads.join(', '):'')));
-   panel.append(p);
+  heading.textContent=c.attention+' need attention now · '+c.tracked+' tracked / waiting · '+
+   c.approval+' existing approvals · '+c.coverage+' evidence gaps'+
+   (c.urgentCoverage?' ('+c.urgentCoverage+' urgent checks)':'');panel.append(heading);
+  const note=doc.createElement('p');note.textContent='Daily Brief and default Focus show immediate obligations or independently urgent evidence checks. '+
+   'Ordinary gaps are not new work. Existing approvals stay with their lead operation; open risks remain visible. '+
+   (model.coverageComplete?'':'Coverage is limited; this is not an all-clear.');panel.append(note);
+  if(!model.sourceReady||model.referenceStatus!=='ready'){
+   const warning=doc.createElement('p');warning.className='catch-all-source-warning';
+   warning.textContent=!model.sourceReady?
+    'ClickUp coverage is incomplete. Verify the source once; task-level warnings below are not newly assigned work.':
+    'Shared Decision Register reference is '+model.referenceStatus+'. Verify the source once, not each affected item. Independent urgent deadlines may still need a targeted check.';
+   panel.append(warning);
   }
-  if(model.counts.tracked+model.counts.approval>40){const p=doc.createElement('p');p.textContent='Additional tracked items remain available in their existing workstream views.';panel.append(p);}
+  const groups=[['attention','Immediate obligations'],['tracked','Tracked / waiting'],['approval','Existing approvals'],['coverage','Evidence gaps / targeted checks']];
+  for(const [lane,label] of groups){
+   const rows=model.rows.filter(x=>x.lane===lane);
+   if(!rows.length)continue;
+   const group=doc.createElement('details');group.className='catch-all-lane';
+   const h=doc.createElement('summary');h.textContent=label+' — '+rows.length;group.append(h);
+   const reasons=new Map();
+   for(const row of rows){
+    const bucket=reasons.get(row.code)||{reason:row.reason,rows:[]};bucket.rows.push(row);reasons.set(row.code,bucket);
+   }
+   for(const bucket of reasons.values()){
+    const sub=doc.createElement('details');sub.className='catch-all-reason';
+    const title=doc.createElement('summary');title.textContent=bucket.rows.length+' · '+bucket.reason;sub.append(title);
+    for(const row of bucket.rows.slice(0,100)){
+     const p=doc.createElement('p'),a=doc.createElement('a');
+     a.href='https://app.clickup.com/t/'+row.key.split(':')[1];a.target='_blank';a.rel='noopener noreferrer';a.textContent=row.title;
+     p.append(a,doc.createTextNode(' — '+(row.item.label||row.item.key)+(row.urgentCheck?' · Urgent evidence check':'')+
+      (row.decisionIds.length?' · '+row.decisionIds.join(', ')+' / '+row.leads.join(', '):'')));
+     sub.append(p);
+    }
+    if(bucket.rows.length>100){const p=doc.createElement('p');p.textContent=(bucket.rows.length-100)+' more available in the existing workstream and Focus filters.';sub.append(p);}
+    group.append(sub);
+   }
+   panel.append(group);
+  }
   if(model.external){const p=doc.createElement('p');p.textContent=model.external+' register references are outside the five tracked task feeds or not uniquely matched. No Inventory rescan was launched.';panel.append(p);
    for(const row of model.externalRecords.slice(0,12)){const p=doc.createElement('p');
     p.textContent=row.id+' / '+row.lead+' / '+row.status+' - '+(row.uncertain?'Outcome needs reconciliation':
@@ -202,20 +251,23 @@
   }
  }
  function coordinateBrief(input,base){
-  if(!base||base.status!=='ready'){latest=null;return base;}
+  if(!base){latest=null;return base;}
   const rows=(input.portfolioPriorities||[]).slice(),seen=new Set(rows.map(taskKey));
   const events=base.exceptions||[];
   for(const e of events)if(keyRx.test(e.key)&&!seen.has(e.key)){
    rows.push({key:e.key.split(':')[0],health:e.health,reviewed:false,label:e.workstream,
     order:{task_id:e.key.split(':')[1],url:e.url,name:e.title,waiting_on:e.person,status:''}});seen.add(e.key);
   }
-  const args={priorities:rows,events,sourceFresh:true,nowMs:input.nowMs,todayET:input.todayET,
+  const args={priorities:rows,events,sourceFresh:base.status==='ready',nowMs:input.nowMs,todayET:input.todayET,
    eventObservedAt:input.board?.meta?.last_sync,
    personalReady:input.privateReady&&personal.ready,publish:!!root?.document};
   if(Object.prototype.hasOwnProperty.call(input,'reference'))args.reference=input.reference;
   if(input.personalActions){args.personalActions=input.personalActions;args.personalReady=true;}
   const coordinated=plan(args);
-  const eligible=coordinated.rows.filter(r=>r.lane==='attention'||r.lane==='coverage');
+  const coordination={counts:coordinated.counts,coverageComplete:coordinated.coverageComplete,
+   referenceStatus:coordinated.referenceStatus,sourceReady:coordinated.sourceReady,external:coordinated.external};
+  if(base.status!=='ready')return{...base,coordination};
+  const eligible=coordinated.rows.filter(immediate);
   const existing=new Map([...(base.priorities||[]),...events].map(e=>[e.key,e]));
   const priorities=eligible.slice(0,3).map(r=>{
    const previous=existing.get(r.key),o=r.item.order||{};
@@ -225,8 +277,9 @@
     // Keep the existing optional copy-only shortcut only for an independently
     // eligible NEW candidate. Never turn a recorded approval into fresh outreach.
     canCopy:r.code==='new'&&previous?.canCopy===true&&r.decisionIds.length===0,
-    catchAllCode:r.code};
-   item.nextAction={lane:'verify',label:r.lane==='coverage'?'Check the evidence gap':'Review the remaining obligation',
+    catchAllCode:r.code,catchAllLane:r.lane,attentionType:r.attentionType};
+   item.nextAction={lane:'verify',label:r.lane==='coverage'?'Urgent evidence check':
+    r.attentionType==='due-check'?'Check the due obligation':r.attentionType==='decision-check'?'Verify the decision or blocker':'Review the material change',
     next:r.reason,basis:r.decisionIds.length?'Existing decision: '+r.decisionIds.join(', ')+'. Do not restart verified work.':
      'No sufficient current issue-level outcome is available. A missing match is not proof of no prior contact.'};
    return item;
@@ -237,20 +290,21 @@
    counts:{...base.counts,due:exceptions.filter(x=>x.kind==='checkback').length,
     replies:exceptions.filter(x=>x.kind==='reply').length,critical:priorities.filter(x=>x.kind==='critical').length},
    canNotify:exceptions.length>0,notificationKeys:exceptions.map(x=>x.kind+':'+x.key),
-   coordination:{counts:coordinated.counts,coverageComplete:coordinated.coverageComplete,
-    referenceStatus:coordinated.referenceStatus,external:coordinated.external},
-   note:'Catch-all: reuse verified outcomes; review only changed, due or uncovered obligations. '+
+   coordination,
+   note:'Catch-all: reuse verified outcomes; separate non-urgent evidence gaps from changed or due obligations. '+
     'Maximum three, never a quota. Original inboxes and event triggers are not independently monitored.'};
  }
  function coordinatedSummary(model,legacy){
   if(!model?.coordination)return typeof legacy==='function'?legacy(model):model?.note||'Source verification required.';
-  const c=model.coordination.counts,n=c.attention+c.coverage,newCount=(model.exceptions||[]).length;
-  const prefix=newCount?newCount+' items may need attention from new evidence. ':
-   !model.changesVerified?'No verified new exceptions yet; source comparison is building. ':'';
-  const detail=n?n+' catch-all item(s): '+c.attention+' need attention and '+c.coverage+
-   ' need a short evidence check. '+c.tracked+' tracked / waiting; '+c.approval+' existing approvals remain with their lead operation.':
-   'No additional dashboard decisions identified within available coverage. '+c.tracked+' tracked / waiting; '+
-   c.approval+' existing approvals remain visible below.';
+  const c=model.coordination.counts,n=c.attention+c.urgentCoverage;
+  if(model.status!=='ready')return (model.note||'ClickUp source verification required.')+
+   ' '+c.coverage+' source-dependent evidence gaps, not new tasks.';
+  const prefix=n?n+' immediate checks ('+c.attention+' obligations; '+c.urgentCoverage+' urgent evidence checks). '+
+   (n>3?(n-3)+' more remain beyond the top three. ':''):
+   'No additional dashboard decisions identified within available coverage. ';
+  const detail=c.tracked+' tracked / waiting; '+c.approval+' existing approvals; '+
+   (c.coverage-c.urgentCoverage)+' other evidence gaps. '+(model.coordination.referenceStatus!=='ready'?
+    'Verify the shared reference source rather than repeating each investigation. ':'');
   return prefix+detail+
    (model.coordination.external?' '+model.coordination.external+' external/unmatched references need their lead operation.':'')+
    (model.coordination.coverageComplete?'':' Coverage is limited; this is not a cross-channel all-clear.');
@@ -264,6 +318,6 @@
   daily.summary=model=>coordinatedSummary(model,summary);
   daily.coordinated=true;
  }
- return{state,byTask,issueContext,summaryLabel,setSource,getSource,setPersonal,reset,assess,plan,assessmentFor,
+ return{state,byTask,issueContext,summaryLabel,setSource,getSource,setPersonal,reset,assess,plan,assessmentFor,needsRefresh,immediate,
   coordinateBrief,coordinatedSummary};
 }));
